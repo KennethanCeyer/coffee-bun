@@ -1,0 +1,320 @@
+import { useState } from 'react'
+import { AsciiHeroCanvas } from '../components/AsciiHeroCanvas.upx'
+import { CodeBlock } from '../components/CodeBlock.upx'
+
+const ASCII_MARK = `      ▄▄██████▄▄         ▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀
+   ▄██▀▀▀▀▀▀▀▀▀▀██▄      █    █  █ █▀▀  █▀▀  █▀▀  █▀▀
+  ██▀ ▄▄██████▄▄ ▀██     ▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄
+ ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    █▀▀▄ █  █ █▄ █
+▄██▄▄████████████▄▄██▄   █▀▀▄ █  █ █ ▀█
+ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀   ▀▀  ▀  ▀`
+
+const UNIX_INSTALL = "curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.sh | bash"
+const WIN_INSTALL = "irm https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.ps1 | iex"
+
+const TUI_PREVIEW = `  [OK] All 32 packages are installed and up to date! (Toggle [Space] to reinstall)
+  ------------------------------------------------------------------------
+  > [-] [shell] Terminal & Shell (iTerm2, Fonts, OMZ, p10k) (8/8 up to date) [ ]
+      [x] iTerm2                   3.7.6            - Terminal emulator for macOS
+      [x] MesloLGS NF Font         Installed        - Nerd Font with icons
+      [x] iTerm2 Font Config       MesloLGS 16      - Configure iTerm2 default font
+      [x] Brogrammer Theme         Preset Ready     - High-contrast aesthetic theme
+      [x] Oh My Zsh                964ddf7          - Community zsh framework
+      [x] Powerlevel10k            d05a1b0          - Fast, aesthetic zsh theme
+      [x] Zsh Autosuggestions      v0.7.1           - Fish-like autosuggestions
+      [x] Zsh Syntax Highlighting  0.8.0            - Syntax highlighting
+
+  ------------------------------------------------------------------------
+  [ < Exit ]                                        [ All Up to Date > ]
+  [j/k/g/G] Move | [Space] Toggle | [m/u/a] Missing/Updates/All | [?] Help | [q] Quit`
+
+const DOCTOR_PREVIEW = `  [System & Platform]
+  --------------------------------------------------------------------
+  [OK]    Operating System           macOS 26.5.2 (darwin/arm64)
+  [OK]    Terminal Locale            en_US.UTF-8 (UTF-8 ready)
+  [OK]    Local Bin PATH             /Users/user/.local/bin is in PATH
+  [OK]    Network (github.com)       Reachable (HTTPS 200 OK)
+
+  [Package Managers & Toolchains]
+  --------------------------------------------------------------------
+  [OK]    Xcode CLI Tools            /Library/Developer/CommandLineTools
+  [OK]    Homebrew                   Homebrew 7.0.9
+  [OK]    Git                        git version 2.56.0
+  [OK]    SSH Key                    ~/.ssh/id_ed25519 present
+
+  [Terminal, Shell & Fonts]
+  --------------------------------------------------------------------
+  [OK]    MesloLGS NF Nerd Font      Installed (/Users/user/Library/Fonts)
+  [OK]    Oh My Zsh                  Installed (964ddf7)
+  [OK]    Powerlevel10k Theme        Active in ~/.zshrc
+  [OK]    Zoxide Shell Hook          Configured in ~/.zshrc
+
+  [Bundle & Update Status]
+  --------------------------------------------------------------------
+  [OK]    Bundled Packages           All 32/32 supported packages are installed
+  [OK]    Package Updates            All installed packages are at their latest versions (0 outdated)
+
+  Diagnostic Summary: 22 passed, 0 warning(s), 0 issue(s)
+  [OK] Your workstation is healthy and all packages are up to date!`
+
+const TUI_HIGHLIGHTS = [
+    {
+        icon: "ri-radar-line",
+        title: "Concurrent Environment Inspection",
+        text: "Probes installed binaries, version numbers, and package manager updates in parallel on launch, pre-selecting missing or outdated tools."
+    },
+    {
+        icon: "ri-node-tree",
+        title: "Foldable Tree & Vim Navigation",
+        text: "Browse seven logical domains with j/k, g/G, Ctrl+d/Ctrl+u, H/M/L viewport jumps, h/l folding, o/c group toggles, and in-app help (?)."
+    },
+    {
+        icon: "ri-layout-bottom-line",
+        title: "Focusable Action Bar",
+        text: "Switch cleanly between the package tree and bottom action buttons via Tab, Shift+Tab, or arrow keys without touching the mouse."
+    },
+    {
+        icon: "ri-speed-up-line",
+        title: "Parallel Installs with Live Output",
+        text: "Independent Git clones, Nerd Font downloads, and package manager runs execute concurrently with live streaming status output."
+    },
+    {
+        icon: "ri-shield-user-line",
+        title: "Prerequisite & Sudo Watcher",
+        text: "Explains Why elevated action is needed, How to complete it, and the exact copyable Cmd, polling every 2 seconds to resume automatically."
+    },
+    {
+        icon: "ri-file-settings-line",
+        title: "Declarative bun.yaml & MDM",
+        text: "Layer internal CLIs, corporate VPN profiles, private registries, and post-install hooks from repository or /etc/coffee-bun/bun.yaml."
+    }
+]
+
+const PLATFORM_ROWS = [
+    {
+        platform: "macOS (darwin)",
+        managers: "Homebrew (brew formulae & casks), xcode-select",
+        fonts: "~/Library/Fonts",
+        features: "Full suite, iTerm2, Brogrammer theme, Chrome default browser, .zshrc"
+    },
+    {
+        platform: "Linux & WSL (linux)",
+        managers: "apt-get, dnf, apk, or Linuxbrew (brew)",
+        fonts: "~/.local/share/fonts",
+        features: "Toolchains, Fonts, OMZ & p10k, Vim, Languages, Cloud & Modern CLIs, Desktop Apps"
+    },
+    {
+        platform: "Windows (windows)",
+        managers: "winget & Chocolatey (choco) via PowerShell",
+        fonts: "%LOCALAPPDATA%\\Microsoft\\Windows\\Fonts",
+        features: "Git, Nerd Fonts, Vim Runtime, Languages, Cloud & Modern CLIs, VS Code, Chrome"
+    }
+]
+
+export func HomePage({ navigate, theme }) {
+    const [bootOs, setBootOs] = useState("unix")
+    const [copiedInstall, setCopiedInstall] = useState(false)
+
+    const activeCmd = bootOs === "windows" ? WIN_INSTALL : UNIX_INSTALL
+
+    const copyInstall = () => {
+        if typeof navigator !== "undefined" && navigator.clipboard {
+            navigator.clipboard.writeText(activeCmd).catch(() => {})
+        }
+        setCopiedInstall(true)
+        setTimeout(() => setCopiedInstall(false), 1600)
+    }
+
+    const go = (e, path) => {
+        e.preventDefault()
+        navigate(path)
+    }
+
+    return <div>
+        <section className="hero-wrap">
+            <AsciiHeroCanvas theme={theme} />
+            <div className="container">
+                <div className="hero-grid">
+                    <div>
+                        <p className="section-eyebrow">Cross-Platform Workstation Bootstrapper</p>
+                        <h1 className="hero-title">Fresh machine.<br />One command.</h1>
+                        <p className="hero-desc">
+                            Automated workstation setup, interactive tree TUI, concurrent upgrades, and system diagnostics across macOS, Linux, WSL, and Windows PowerShell.
+                        </p>
+                        <div className="btn-row">
+                            <a href="/playground" className="btn-primary" onClick={(e) => go(e, "/playground")}>
+                                <i className="ri-equalizer-line" aria-hidden="true" />
+                                <span>Workstation Configurator</span>
+                            </a>
+                            <a href="/install" className="btn-secondary" onClick={(e) => go(e, "/install")}>
+                                <i className="ri-download-line" aria-hidden="true" />
+                                <span>Install Guide</span>
+                            </a>
+                            <a href="/docs" className="btn-secondary" onClick={(e) => go(e, "/docs")}>
+                                <i className="ri-book-open-line" aria-hidden="true" />
+                                <span>Reference Docs</span>
+                            </a>
+                        </div>
+
+                        <div className="bootstrap-wrap">
+                            <div className="tab-strip" role="tablist" aria-label="Bootstrap operating system">
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={bootOs === "unix"}
+                                    className={bootOs === "unix" ? "tab-btn is-active" : "tab-btn"}
+                                    onClick={() => setBootOs("unix")}
+                                >
+                                    <i className="ri-terminal-line" aria-hidden="true" />
+                                    <span>macOS / Linux / WSL</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={bootOs === "windows"}
+                                    className={bootOs === "windows" ? "tab-btn is-active" : "tab-btn"}
+                                    onClick={() => setBootOs("windows")}
+                                >
+                                    <i className="ri-windows-line" aria-hidden="true" />
+                                    <span>Windows PowerShell</span>
+                                </button>
+                            </div>
+                            <div className="install-bar">
+                                <code className="install-cmd">{activeCmd}</code>
+                                <button type="button" className="code-action-btn" onClick={copyInstall} aria-label="Copy bootstrap command">
+                                    <i className={copiedInstall ? "ri-check-line" : "ri-file-copy-line"} aria-hidden="true" />
+                                    <span>{copiedInstall ? "Copied" : "Copy"}</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="ascii-mark-box">
+                        <pre className="ascii-mark-pre" aria-label="Coffee Bun half-block ASCII emblem">{ASCII_MARK}</pre>
+                        <div className="ascii-mark-meta">
+                            <span>bun / coffee-bun</span>
+                            <span>macOS, Linux & WSL, Windows</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section className="container">
+            <div className="metric-strip">
+                <div className="metric-item">
+                    <span className="metric-value tnum">32</span>
+                    <span className="metric-label">Bundled developer packages</span>
+                </div>
+                <div className="metric-item">
+                    <span className="metric-value tnum">3 OS</span>
+                    <span className="metric-label">macOS, Linux & WSL, Windows</span>
+                </div>
+                <div className="metric-item">
+                    <span className="metric-value tnum">7</span>
+                    <span className="metric-label">Foldable TUI package domains</span>
+                </div>
+                <div className="metric-item">
+                    <span className="metric-value tnum">22</span>
+                    <span className="metric-label">Automated bun doctor checks</span>
+                </div>
+            </div>
+        </section>
+
+        <section className="section">
+            <div className="container">
+                <p className="section-eyebrow">The Story Behind the Name</p>
+                <h2 className="section-title">Step away, brew a cup, return to a ready machine</h2>
+                <div className="story-grid">
+                    <div className="story-copy">
+                        <p>
+                            Unpacking a brand-new workstation usually means hours of repetitive setup: installing package managers, tracking down Nerd Fonts, tuning terminal color presets, linking the VS Code CLI, configuring programming languages, wiring <code>.zshrc</code>, and chasing missing PATH entries.
+                        </p>
+                        <p>
+                            The command name <strong>bun</strong> comes directly from <strong>bundle</strong> | grouping every core developer runtime, CLI utility, font, and shell framework into one automated workflow.
+                        </p>
+                        <p>
+                            Setting up your machine should feel like taking a short break with hot coffee and a warm coffee bun while the heavy lifting finishes in the background across macOS, Linux, WSL, and Windows PowerShell.
+                        </p>
+                    </div>
+                    <div className="story-callout">
+                        <span className="story-callout-term">bun = bundle</span>
+                        <p className="story-callout-text">
+                            Both <code>bun</code> and <code>coffee-bun</code> install to <code>~/.local/bin</code> (or <code>%USERPROFILE%\.local\bin</code> on Windows). Launch the interactive TUI with <code>bun</code>, script headless provisioning with <code>bun install all</code>, or verify health with <code>bun doctor</code>.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section className="section section-muted">
+            <div className="container">
+                <p className="section-eyebrow">Cross-Platform Support</p>
+                <h2 className="section-title">One catalog across native package managers</h2>
+                <p className="section-lead">
+                    Coffee Bun detects your operating system, active package manager, and OS fonts directory automatically without fragile platform-specific shell scripts.
+                </p>
+                <div className="table-wrap">
+                    <table className="docs-table">
+                        <thead>
+                            <tr>
+                                <th>Platform</th>
+                                <th>Native Package Managers</th>
+                                <th>Fonts Directory</th>
+                                <th>Supported Features</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {PLATFORM_ROWS.map((row) => <tr key={row.platform}>
+                                <td><code>{row.platform}</code></td>
+                                <td>{row.managers}</td>
+                                <td><code>{row.fonts}</code></td>
+                                <td>{row.features}</td>
+                            </tr>)}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section className="section">
+            <div className="container">
+                <p className="section-eyebrow">Interactive Tree UI</p>
+                <h2 className="section-title">Keyboard-first terminal ergonomics</h2>
+                <p className="section-lead">
+                    Inspect versions, fold categories, select updates, and watch concurrent installations stream live with full Vim keybindings.
+                </p>
+                <div className="feature-grid">
+                    {TUI_HIGHLIGHTS.map((f) => <div key={f.title} className="feature-item">
+                        <i className={f.icon + " feature-icon"} aria-hidden="true" />
+                        <h3 className="feature-title">{f.title}</h3>
+                        <p className="feature-text">{f.text}</p>
+                    </div>)}
+                </div>
+                <div style={{ marginTop: "32px" }}>
+                    <CodeBlock title="bun | interactive tree mode" lang="text" code={TUI_PREVIEW} />
+                </div>
+            </div>
+        </section>
+
+        <section className="section section-muted">
+            <div className="container">
+                <p className="section-eyebrow">System Diagnostics</p>
+                <h2 className="section-title">Verify every layer with bun doctor</h2>
+                <p className="section-lead">
+                    Audit OS health, UTF-8 locale, PATH, GitHub connectivity, package managers, Git identity, SSH keys, Nerd Fonts, shell hooks, and language runtimes in one pass.
+                </p>
+                <CodeBlock title="bun doctor" lang="text" code={DOCTOR_PREVIEW} />
+                <div className="btn-row" style={{ marginTop: "24px" }}>
+                    <a href="/playground" className="btn-primary" onClick={(e) => go(e, "/playground")}>
+                        <span>Build Your bun.yaml & Doctor Preview</span>
+                        <i className="ri-arrow-right-line" aria-hidden="true" />
+                    </a>
+                    <a href="/docs/doctor-diagnostics" className="btn-secondary" onClick={(e) => go(e, "/docs/doctor-diagnostics")}>
+                        <span>Read Diagnostics Reference</span>
+                    </a>
+                </div>
+            </div>
+        </section>
+    </div>
+}

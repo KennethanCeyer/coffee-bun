@@ -1,0 +1,80 @@
+import { CodeBlock } from '../components/CodeBlock.upx'
+
+export func InstallPage({ navigate }) {
+    const go = (e, path) => {
+        e.preventDefault()
+        navigate(path)
+    }
+
+    return <div className="section">
+        <div className="container" style={{ maxWidth: "820px" }}>
+            <p className="section-eyebrow">Install</p>
+            <h1 className="section-title">Install Coffee Bun</h1>
+            <p className="section-lead">
+                Bootstrap Coffee Bun with a single command on macOS, Linux, WSL, or Windows PowerShell. Both <code>bun</code> and <code>coffee-bun</code> are installed to your user PATH.
+            </p>
+
+            <h2 className="install-section-heading">1. macOS, Linux & WSL (One-Line Bootstrap)</h2>
+            <p className="install-note">
+                Checks for Go (installing via Homebrew, apt-get, dnf, or apk if needed), compiles the binary into <code>~/.local/bin/bun</code>, symlinks <code>coffee-bun</code>, and updates shell RC files.
+            </p>
+            <CodeBlock
+                title="bash / zsh"
+                lang="bash"
+                code="curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.sh | bash"
+            />
+
+            <h2 className="install-section-heading">2. Windows PowerShell (One-Line Bootstrap)</h2>
+            <p className="install-note">
+                Installs Go via winget when absent, builds <code>bun.exe</code> and <code>coffee-bun.exe</code> in <code>%USERPROFILE%\.local\bin</code>, and registers the directory on your User PATH.
+            </p>
+            <CodeBlock
+                title="powershell"
+                lang="powershell"
+                code="irm https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.ps1 | iex"
+            />
+
+            <h2 className="install-section-heading">3. Build from Source</h2>
+            <p className="install-note">
+                Requires Go 1.24+ and Git. Builds a stripped static binary and links both command aliases locally.
+            </p>
+            <CodeBlock
+                title="shell"
+                lang="bash"
+                code={`git clone https://github.com/KennethanCeyer/coffee-bun.git
+cd coffee-bun
+make install`}
+            />
+
+            <h2 className="install-section-heading">4. Verify bun & coffee-bun on PATH</h2>
+            <p className="install-note">
+                Open a new terminal session (or reload <code>~/.zshrc</code> / <code>~/.bashrc</code>) and verify that both commands resolve before running diagnostics.
+            </p>
+            <CodeBlock
+                title="verify"
+                lang="bash"
+                code={`# Confirm binaries are on PATH
+which bun coffee-bun
+
+# Inspect installed tools and pending updates
+bun check
+
+# Run full 22-point workstation diagnostics
+bun doctor
+
+# Launch the interactive Tree TUI
+bun`}
+            />
+
+            <div className="btn-row" style={{ marginTop: "32px" }}>
+                <a href="/playground" className="btn-primary" onClick={(e) => go(e, "/playground")}>
+                    <span>Open Workstation Configurator</span>
+                    <i className="ri-arrow-right-line" aria-hidden="true" />
+                </a>
+                <a href="/docs/tree-tui" className="btn-secondary" onClick={(e) => go(e, "/docs/tree-tui")}>
+                    <span>Read TUI & Vim Controls</span>
+                </a>
+            </div>
+        </div>
+    </div>
+}

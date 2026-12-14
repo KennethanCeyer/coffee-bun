@@ -1,0 +1,81 @@
+import { useState } from 'react'
+
+func highlightLine(line, lang, lineIdx) {
+    const trimmed = line.trim()
+
+    if lang === "text" {
+        if trimmed.startsWith("[OK]") {
+            return <span key={lineIdx} className="tok-kw">{line}</span>
+        }
+        if trimmed.startsWith("[") && trimmed.endsWith("]") {
+            return <span key={lineIdx} className="tok-type">{line}</span>
+        }
+        if trimmed.startsWith("---") {
+            return <span key={lineIdx} className="tok-cmt">{line}</span>
+        }
+        return <span key={lineIdx}>{line}</span>
+    }
+
+    if lang === "bash" || lang === "powershell" {
+        if trimmed.startsWith("#") {
+            return <span key={lineIdx} className="tok-cmt">{line}</span>
+        }
+        return <span key={lineIdx}>{line}</span>
+    }
+
+    if lang === "yaml" {
+        if trimmed.startsWith("#") {
+            return <span key={lineIdx} className="tok-cmt">{line}</span>
+        }
+        const colonIdx = line.indexOf(":")
+        if colonIdx > 0 && !trimmed.startsWith("- \"") && !trimmed.startsWith("- '") {
+            const keyPart = line.slice(0, colonIdx)
+            const valPart = line.slice(colonIdx)
+            if new RegExp("^[\\s-]*[A-Za-z0-9_.-]+$").test(keyPart) {
+                return <span key={lineIdx}>
+                    <span className="tok-kw">{keyPart}</span>
+                    <span className="tok-str">{valPart}</span>
+                </span>
+            }
+        }
+        return <span key={lineIdx}>{line}</span>
+    }
+
+    return <span key={lineIdx}>{line}</span>
+}
+
+export func CodeBlock({ code, title, lang }) {
+    const [copied, setCopied] = useState(false)
+    const lines = code.split("\n")
+    const effectiveLang = lang || "bash"
+
+    const handleCopy = () => {
+        if typeof navigator !== "undefined" && navigator.clipboard {
+            navigator.clipboard.writeText(code).catch(() => {})
+        }
+        setCopied(true)
+        setTimeout(() => setCopied(false), 1600)
+    }
+
+    const iconClass = effectiveLang === "yaml"
+        ? "ri-file-list-3-line"
+        : effectiveLang === "text"
+            ? "ri-terminal-box-line"
+            : "ri-terminal-line"
+
+    return <div className="code-block">
+        <div className="code-header">
+            <span className="code-title">
+                <i className={iconClass} aria-hidden="true" />
+                <span>{title || effectiveLang}</span>
+            </span>
+            <div className="code-actions">
+                <button type="button" className="code-action-btn" onClick={handleCopy} aria-label="Copy snippet">
+                    <i className={copied ? "ri-check-line" : "ri-file-copy-line"} aria-hidden="true" />
+                    <span>{copied ? "Copied" : "Copy"}</span>
+                </button>
+            </div>
+        </div>
+        <pre className="code-pre"><code>{lines.map((ln, idx) => <span key={idx}>{highlightLine(ln, effectiveLang, idx)}{idx < lines.length - 1 ? "\n" : ""}</span>)}</code></pre>
+    </div>
+}

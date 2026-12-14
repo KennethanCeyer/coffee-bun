@@ -1,0 +1,51 @@
+const ECOSYSTEM_SITES = [
+    { label: "uplang.dev", href: "https://uplang.dev" },
+    { label: "upx.uplang.dev", href: "https://upx.uplang.dev" },
+    { label: "uptrans.uplang.dev", href: "https://uptrans.uplang.dev" },
+    { label: "upkg.uplang.dev", href: "https://upkg.uplang.dev" },
+    { label: "uplift.uplang.dev", href: "https://uplift.uplang.dev" },
+    { label: "upkit.uplang.dev", href: "https://upkit.uplang.dev" },
+    { label: "upterm.uplang.dev", href: "https://upterm.uplang.dev" },
+    { label: "upped.uplang.dev", href: "https://upped.uplang.dev" },
+    { label: "upcom.uplang.dev", href: "https://upcom.uplang.dev" },
+    { label: "termrec.uplang.dev", href: "https://termrec.uplang.dev" },
+    { label: "coffee-bun.uplang.dev", href: "https://coffee-bun.uplang.dev", current: true }
+]
+
+export func Footer({ navigate }) {
+    const go = (e, path) => {
+        e.preventDefault()
+        navigate(path)
+    }
+
+    return <footer className="site-footer">
+        <div className="footer-inner">
+            <div className="footer-top">
+                <div>
+                    <strong>coffee-bun</strong> | MIT License. Cross-platform workstation bootstrapper and maintenance CLI.
+                </div>
+                <div className="footer-links">
+                    <a href="/install" onClick={(e) => go(e, "/install")}>Install</a>
+                    <a href="/docs" onClick={(e) => go(e, "/docs")}>Docs</a>
+                    <a href="/playground" onClick={(e) => go(e, "/playground")}>Configurator</a>
+                    <a href="https://github.com/KennethanCeyer/coffee-bun" target="_blank" rel="noopener noreferrer">GitHub</a>
+                </div>
+            </div>
+
+            <div className="footer-eco">
+                <span className="footer-eco-label">Ecosystem</span>
+                <div className="footer-eco-links">
+                    {ECOSYSTEM_SITES.map((site) => <a
+                        key={site.label}
+                        href={site.href}
+                        className={site.current ? "is-current" : ""}
+                        target={site.current ? undefined : "_blank"}
+                        rel={site.current ? undefined : "noopener noreferrer"}
+                    >
+                        {site.label}
+                    </a>)}
+                </div>
+            </div>
+        </div>
+    </footer>
+}

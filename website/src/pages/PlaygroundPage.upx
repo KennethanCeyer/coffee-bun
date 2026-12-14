@@ -1,0 +1,224 @@
+import { useState } from 'react'
+import {
+    OS_TARGETS,
+    PACKAGE_GROUPS,
+    CONFIG_PRESETS,
+    isGroupSupportedOnOs,
+    generateInstallCli,
+    generateBunYaml,
+    generateDoctorReport
+} from '../data/configurator.upx'
+
+export func PlaygroundPage({ navigate }) {
+    const [osId, setOsId] = useState("macos")
+    const [selectedIds, setSelectedIds] = useState([
+        "core-toolchains",
+        "nerd-fonts",
+        "omz-p10k",
+        "vim-runtime",
+        "languages",
+        "cloud-cli",
+        "desktop-apps"
+    ])
+    const [customPkg, setCustomPkg] = useState("")
+    const [customType, setCustomType] = useState("brew_formula")
+    const [outTab, setOutTab] = useState("cli")
+    const [copied, setCopied] = useState(false)
+
+    const isSelected = (id) => {
+        for (let i = 0; i < selectedIds.length; i = i + 1) {
+            if selectedIds[i] === id { return true }
+        }
+        return false
+    }
+
+    const toggleGroup = (id) => {
+        if isSelected(id) {
+            setSelectedIds(selectedIds.filter((item) => item !== id))
+        } else {
+            setSelectedIds([...selectedIds, id])
+        }
+    }
+
+    const applyPreset = (preset) => {
+        setSelectedIds([...preset.groups])
+    }
+
+    const cliOutput = generateInstallCli(osId, selectedIds, customPkg)
+    const yamlOutput = generateBunYaml(osId, selectedIds, customPkg, customType)
+    const doctorOutput = generateDoctorReport(osId, selectedIds, customPkg)
+
+    const activeOutput = outTab === "yaml"
+        ? yamlOutput
+        : outTab === "doctor"
+            ? doctorOutput
+            : cliOutput
+
+    const activeCount = PACKAGE_GROUPS.filter((g) => isSelected(g.id) && isGroupSupportedOnOs(g, osId)).length
+
+    const handleCopy = () => {
+        if typeof navigator !== "undefined" && navigator.clipboard {
+            navigator.clipboard.writeText(activeOutput).catch(() => {})
+        }
+        setCopied(true)
+        setTimeout(() => setCopied(false), 1600)
+    }
+
+    const go = (e, path) => {
+        e.preventDefault()
+        navigate(path)
+    }
+
+    return <div className="section-tight">
+        <div className="container">
+            <p className="section-eyebrow">Client-Side Builder (Zero Network Requests)</p>
+            <h1 className="section-title">Workstation Configurator</h1>
+            <p className="section-lead" style={{ marginBottom: "24px" }}>
+                Choose your operating system, toggle curated package domains, and optionally add an enterprise package to generate live install commands, a declarative bun.yaml manifest, and a simulated bun doctor health check.
+            </p>
+
+            <div className="cfg-top-bar">
+                <div className="tab-strip" role="tablist" aria-label="Target operating system">
+                    {OS_TARGETS.map((os) => <button
+                        key={os.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={osId === os.id}
+                        className={osId === os.id ? "tab-btn is-active" : "tab-btn"}
+                        onClick={() => setOsId(os.id)}
+                    >
+                        <span>{os.label}</span>
+                    </button>)}
+                </div>
+
+                <div className="preset-row" role="group" aria-label="Workstation presets">
+                    {CONFIG_PRESETS.map((preset) => <button
+                        key={preset.id}
+                        type="button"
+                        className="preset-pill"
+                        onClick={() => applyPreset(preset)}
+                    >
+                        {preset.label}
+                    </button>)}
+                    <button
+                        type="button"
+                        className="preset-pill"
+                        onClick={() => setSelectedIds([])}
+                    >
+                        Clear
+                    </button>
+                </div>
+            </div>
+
+            <div className="cfg-shell">
+                <div className="cfg-panel">
+                    <div className="cfg-group-list" role="group" aria-label="Curated package groups">
+                        {PACKAGE_GROUPS.map((grp) => {
+                            const checked = isSelected(grp.id)
+                            const supported = isGroupSupportedOnOs(grp, osId)
+                            return <button
+                                key={grp.id}
+                                type="button"
+                                className={checked && supported ? "cfg-group-btn is-selected" : "cfg-group-btn"}
+                                onClick={() => toggleGroup(grp.id)}
+                                aria-pressed={checked}
+                            >
+                                <span className="cfg-group-main">
+                                    <span className="cfg-check tnum">{checked && supported ? "[x]" : "[ ]"}</span>
+                                    <span className="cfg-group-text">
+                                        <span className="cfg-group-title">{grp.label}</span>
+                                        <span className="cfg-group-desc">{grp.description}</span>
+                                    </span>
+                                </span>
+                                <span className="cfg-group-meta tnum">
+                                    {supported ? grp.count + " pkg" : "macOS / Linux"}
+                                </span>
+                            </button>
+                        })}
+                    </div>
+
+                    <div className="cfg-custom-box">
+                        <label className="cfg-custom-label" htmlFor="custom-pkg-input">
+                            Optional Custom Enterprise Package (bun.yaml)
+                        </label>
+                        <div className="cfg-custom-row">
+                            <input
+                                id="custom-pkg-input"
+                                type="text"
+                                className="cfg-input"
+                                placeholder="e.g. acme-cli or corp-vpn"
+                                value={customPkg}
+                                onChange={(e) => setCustomPkg(e.target.value)}
+                            />
+                            <select
+                                className="cfg-select"
+                                value={customType}
+                                onChange={(e) => setCustomType(e.target.value)}
+                                aria-label="Custom package type"
+                            >
+                                <option value="brew_formula">brew_formula</option>
+                                <option value="script">script</option>
+                                <option value="git_repo">git_repo</option>
+                            </select>
+                        </div>
+                        <p className="cfg-hint">
+                            Adding a custom package appends a declarative definition to bun.yaml and includes --config ./bun.yaml in your CLI output.
+                        </p>
+                    </div>
+                </div>
+
+                <div className="pg-pane">
+                    <div className="pg-bar">
+                        <div className="tab-strip" style={{ padding: "2px" }}>
+                            <button
+                                type="button"
+                                className={outTab === "cli" ? "tab-btn is-active" : "tab-btn"}
+                                style={{ minHeight: "30px", padding: "4px 10px", fontSize: "12px" }}
+                                onClick={() => setOutTab("cli")}
+                            >
+                                bun install
+                            </button>
+                            <button
+                                type="button"
+                                className={outTab === "yaml" ? "tab-btn is-active" : "tab-btn"}
+                                style={{ minHeight: "30px", padding: "4px 10px", fontSize: "12px" }}
+                                onClick={() => setOutTab("yaml")}
+                            >
+                                bun.yaml
+                            </button>
+                            <button
+                                type="button"
+                                className={outTab === "doctor" ? "tab-btn is-active" : "tab-btn"}
+                                style={{ minHeight: "30px", padding: "4px 10px", fontSize: "12px" }}
+                                onClick={() => setOutTab("doctor")}
+                            >
+                                bun doctor
+                            </button>
+                        </div>
+
+                        <div className="code-actions">
+                            <span className="pg-status tnum">{activeCount} group(s)</span>
+                            <button type="button" className="code-action-btn" onClick={handleCopy} aria-label="Copy generated output">
+                                <i className={copied ? "ri-check-line" : "ri-file-copy-line"} aria-hidden="true" />
+                                <span>{copied ? "Copied" : "Copy"}</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <pre className="pg-output">{activeOutput}</pre>
+                </div>
+            </div>
+
+            <div className="btn-row" style={{ marginTop: "32px" }}>
+                <a href="/docs/enterprise-yaml" className="btn-secondary" onClick={(e) => go(e, "/docs/enterprise-yaml")}>
+                    <i className="ri-file-list-3-line" aria-hidden="true" />
+                    <span>View Full bun.yaml Schema Reference</span>
+                </a>
+                <a href="/install" className="btn-secondary" onClick={(e) => go(e, "/install")}>
+                    <i className="ri-download-line" aria-hidden="true" />
+                    <span>Installation Guide</span>
+                </a>
+            </div>
+        </div>
+    </div>
+}

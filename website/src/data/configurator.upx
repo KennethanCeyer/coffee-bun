@@ -1,0 +1,412 @@
+export const OS_TARGETS = [
+    {
+        id: "macos",
+        label: "macOS",
+        arch: "macOS 26.5.2 (darwin/arm64)",
+        manager: "Homebrew 7.0.9",
+        fontsDir: "/Users/dev/Library/Fonts",
+        shell: "/bin/zsh",
+        binPath: "/Users/dev/.local/bin",
+        bootstrapCmd: "curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.sh | bash"
+    },
+    {
+        id: "linux",
+        label: "Linux / WSL",
+        arch: "Ubuntu 24.04 LTS (linux/amd64)",
+        manager: "apt-get 2.8.3",
+        fontsDir: "/home/dev/.local/share/fonts",
+        shell: "/bin/zsh",
+        binPath: "/home/dev/.local/bin",
+        bootstrapCmd: "curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.sh | bash"
+    },
+    {
+        id: "windows",
+        label: "Windows",
+        arch: "Windows 11 24H2 (windows/amd64)",
+        manager: "winget v1.9.25200",
+        fontsDir: "C:\\Users\\dev\\AppData\\Local\\Microsoft\\Windows\\Fonts",
+        shell: "pwsh 7.4",
+        binPath: "C:\\Users\\dev\\.local\\bin",
+        bootstrapCmd: "irm https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.ps1 | iex"
+    }
+]
+
+export const PACKAGE_GROUPS = [
+    {
+        id: "core-toolchains",
+        label: "Core Toolchains & Git",
+        description: "Package manager bootstrap, Xcode CLI / build-essential, and Git",
+        cliTarget: "git",
+        platforms: ["macos", "linux", "windows"],
+        packageIds: ["xcode-cli", "homebrew", "git"],
+        count: 3
+    },
+    {
+        id: "nerd-fonts",
+        label: "MesloLGS NF & Nerd Fonts",
+        description: "Powerlevel10k MesloLGS NF glyphs installed to your user fonts directory",
+        cliTarget: "meslo-font",
+        platforms: ["macos", "linux", "windows"],
+        packageIds: ["meslo-font"],
+        count: 1
+    },
+    {
+        id: "omz-p10k",
+        label: "Oh My Zsh + Powerlevel10k",
+        description: "Oh My Zsh, Powerlevel10k prompt, zsh-autosuggestions, syntax-highlighting",
+        cliTarget: "terminal",
+        platforms: ["macos", "linux"],
+        packageIds: ["oh-my-zsh", "powerlevel10k", "zsh-autosuggestions", "zsh-syntax-highlighting"],
+        count: 4
+    },
+    {
+        id: "vim-runtime",
+        label: "Ultimate Vim Runtime",
+        description: "Preconfigured amix/vimrc with plugins and modern sensible defaults",
+        cliTarget: "vim",
+        platforms: ["macos", "linux", "windows"],
+        packageIds: ["vim-runtime"],
+        count: 1
+    },
+    {
+        id: "languages",
+        label: "Languages (Go, Node, Python, Rust)",
+        description: "Go, Node.js LTS, Python 3 + pip, GCC/Clang, and optional Rustup toolchain",
+        cliTarget: "languages",
+        platforms: ["macos", "linux", "windows"],
+        packageIds: ["go", "node", "python", "rustup"],
+        count: 4
+    },
+    {
+        id: "cloud-cli",
+        label: "Cloud & Modern CLIs (zoxide, ripgrep, fd, gh)",
+        description: "AWS/GCP/Azure CLIs plus zoxide, ripgrep, fzf, fd, gh, eza, jq, bat",
+        cliTarget: "cli",
+        platforms: ["macos", "linux", "windows"],
+        packageIds: ["zoxide", "ripgrep", "fd", "gh", "fzf", "jq", "bat"],
+        count: 7
+    },
+    {
+        id: "desktop-apps",
+        label: "Desktop Apps (VS Code, iTerm2)",
+        description: "VS Code + code CLI PATH linking, Google Chrome, and iTerm2 on macOS",
+        cliTarget: "apps",
+        platforms: ["macos", "linux", "windows"],
+        packageIds: ["vscode", "vscode-cli", "iterm2", "chrome"],
+        count: 4
+    }
+]
+
+export const CONFIG_PRESETS = [
+    {
+        id: "fullstack",
+        label: "Full Workstation",
+        groups: ["core-toolchains", "nerd-fonts", "omz-p10k", "vim-runtime", "languages", "cloud-cli", "desktop-apps"]
+    },
+    {
+        id: "minimal-cli",
+        label: "Minimal Terminal",
+        groups: ["core-toolchains", "nerd-fonts", "omz-p10k", "vim-runtime", "cloud-cli"]
+    },
+    {
+        id: "cloud-devops",
+        label: "Cloud & Backend",
+        groups: ["core-toolchains", "languages", "cloud-cli", "desktop-apps"]
+    }
+]
+
+func hasId(list, id) {
+    for (let i = 0; i < list.length; i = i + 1) {
+        if list[i] === id { return true }
+    }
+    return false
+}
+
+func sanitizePkgId(raw) {
+    const cleaned = raw.trim().toLowerCase().replace(new RegExp("[^a-z0-9_-]+", "g"), "-")
+    return cleaned.replace(new RegExp("^-+|-+$", "g"), "")
+}
+
+export func getOsTarget(osId) {
+    for (let i = 0; i < OS_TARGETS.length; i = i + 1) {
+        if OS_TARGETS[i].id === osId { return OS_TARGETS[i] }
+    }
+    return OS_TARGETS[0]
+}
+
+export func isGroupSupportedOnOs(group, osId) {
+    return hasId(group.platforms, osId)
+}
+
+export func generateInstallCli(osId, selectedIds, customName) {
+    const target = getOsTarget(osId)
+    const customId = sanitizePkgId(customName || "")
+    const activeGroups = PACKAGE_GROUPS.filter((g) => hasId(selectedIds, g.id) && isGroupSupportedOnOs(g, osId))
+
+    const lines = []
+    lines.push("# 1. Bootstrap Coffee Bun on " + target.label)
+    lines.push(target.bootstrapCmd)
+    lines.push("")
+
+    if activeGroups.length === 0 && customId === "" {
+        lines.push("# Select at least one package group to generate an install command")
+        lines.push("bun check")
+        return lines.join("\n")
+    }
+
+    const totalSupported = PACKAGE_GROUPS.filter((g) => isGroupSupportedOnOs(g, osId)).length
+    const allSelected = activeGroups.length === totalSupported
+
+    const tokens = []
+    if allSelected {
+        tokens.push("all")
+    } else {
+        for (let i = 0; i < activeGroups.length; i = i + 1) {
+            tokens.push(activeGroups[i].cliTarget)
+        }
+    }
+    if customId !== "" {
+        tokens.push(customId)
+    }
+
+    const configFlag = customId !== "" ? " --config ./bun.yaml" : ""
+    lines.push("# 2. Provision selected workstation bundle")
+    lines.push("bun install " + tokens.join(" ") + configFlag)
+    lines.push("")
+    lines.push("# 3. Verify workstation health and PATH hooks")
+    lines.push("bun doctor" + configFlag)
+    return lines.join("\n")
+}
+
+export func generateBunYaml(osId, selectedIds, customName, customType) {
+    const target = getOsTarget(osId)
+    const customId = sanitizePkgId(customName || "")
+    const activeGroups = PACKAGE_GROUPS.filter((g) => hasId(selectedIds, g.id) && isGroupSupportedOnOs(g, osId))
+    const pkgType = customType || "brew_formula"
+
+    const lines = []
+    lines.push("# Declarative Coffee Bun profile for " + target.label)
+    lines.push("version: \"1.0\"")
+    lines.push("")
+    lines.push("hooks:")
+    lines.push("  post_install: |")
+    if osId === "windows" {
+        lines.push("    Write-Host \"[coffee-bun] Workstation profile applied on Windows\"")
+    } else {
+        lines.push("    echo \"[coffee-bun] Workstation profile applied on " + target.label + "\"")
+        if hasId(selectedIds, "cloud-cli") {
+            lines.push("    grep -q 'zoxide init' ~/.zshrc 2>/dev/null || echo 'eval \"$(zoxide init zsh)\"' >> ~/.zshrc")
+        }
+    }
+
+    lines.push("")
+    lines.push("groups:")
+    lines.push("  - category: \"Workstation Profile\"")
+    lines.push("    title: \"" + target.label + " Curated Stack\"")
+    lines.push("    packages:")
+
+    const listed = []
+    for (let i = 0; i < activeGroups.length; i = i + 1) {
+        const g = activeGroups[i]
+        for (let j = 0; j < g.packageIds.length; j = j + 1) {
+            const pid = g.packageIds[j]
+            if osId !== "macos" && (pid === "xcode-cli" || pid === "homebrew" || pid === "iterm2") {
+                continue
+            }
+            if !hasId(listed, pid) {
+                listed.push(pid)
+                lines.push("      - " + pid)
+            }
+        }
+    }
+    if customId !== "" {
+        lines.push("      - " + customId)
+    }
+    if listed.length === 0 && customId === "" {
+        lines.push("      - git")
+    }
+
+    const extraPackages = []
+    if hasId(selectedIds, "languages") {
+        extraPackages.push({
+            id: "rustup",
+            name: "Rust Toolchain (rustup)",
+            description: "Rust compiler, cargo, clippy, and rustfmt",
+            category: "Workstation Profile",
+            type: "script",
+            check_cmd: "rustc --version",
+            install_cmd: osId === "windows"
+                ? "winget install --id Rustlang.Rustup -e"
+                : "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y"
+        })
+    }
+    if hasId(selectedIds, "cloud-cli") {
+        extraPackages.push({
+            id: "fd",
+            name: "fd",
+            description: "Fast and user-friendly alternative to find",
+            category: "Workstation Profile",
+            type: "brew_formula",
+            brew_name: "fd",
+            binary_name: "fd"
+        })
+        extraPackages.push({
+            id: "gh",
+            name: "GitHub CLI",
+            description: "Official GitHub command-line tool",
+            category: "Workstation Profile",
+            type: "brew_formula",
+            brew_name: "gh",
+            binary_name: "gh"
+        })
+    }
+
+    if extraPackages.length > 0 || customId !== "" {
+        lines.push("")
+        lines.push("packages:")
+        for (let i = 0; i < extraPackages.length; i = i + 1) {
+            const p = extraPackages[i]
+            lines.push("  - id: " + p.id)
+            lines.push("    name: \"" + p.name + "\"")
+            lines.push("    description: \"" + p.description + "\"")
+            lines.push("    category: \"" + p.category + "\"")
+            lines.push("    type: \"" + p.type + "\"")
+            if p.brew_name { lines.push("    brew_name: \"" + p.brew_name + "\"") }
+            if p.binary_name { lines.push("    binary_name: \"" + p.binary_name + "\"") }
+            if p.check_cmd { lines.push("    check_cmd: \"" + p.check_cmd + "\"") }
+            if p.install_cmd { lines.push("    install_cmd: \"" + p.install_cmd + "\"") }
+            lines.push("")
+        }
+        if customId !== "" {
+            lines.push("  - id: " + customId)
+            lines.push("    name: \"" + customName.trim() + "\"")
+            lines.push("    description: \"Custom enterprise tool provisioned via bun.yaml\"")
+            lines.push("    category: \"Enterprise Internal\"")
+            lines.push("    type: \"" + pkgType + "\"")
+            if pkgType === "brew_formula" {
+                lines.push("    brew_name: \"corp/tap/" + customId + "\"")
+                lines.push("    binary_name: \"" + customId + "\"")
+                lines.push("    check_cmd: \"" + customId + " --version\"")
+            } else if pkgType === "git_repo" {
+                lines.push("    git_url: \"https://github.com/acme-corp/" + customId + ".git\"")
+                lines.push("    install_path: \"~/.config/" + customId + "\"")
+            } else {
+                lines.push("    check_cmd: \"command -v " + customId + "\"")
+                lines.push("    install_cmd: \"curl -fsSL https://internal.corp/" + customId + "/install.sh | bash\"")
+                lines.push("    requires_sudo: false")
+            }
+        }
+    }
+
+    return lines.join("\n").trim()
+}
+
+func padLabel(label) {
+    let out = label
+    while out.length < 27 {
+        out = out + " "
+    }
+    return out
+}
+
+export func generateDoctorReport(osId, selectedIds, customName) {
+    const target = getOsTarget(osId)
+    const customId = sanitizePkgId(customName || "")
+    let passed = 0
+    let warnings = 0
+
+    const lines = []
+    const addOk = (label, value) => {
+        passed = passed + 1
+        lines.push("  [OK]    " + padLabel(label) + value)
+    }
+    const addWarn = (label, value) => {
+        warnings = warnings + 1
+        lines.push("  [WARN]  " + padLabel(label) + value)
+    }
+
+    lines.push("  [System & Platform]")
+    lines.push("  --------------------------------------------------------------------")
+    addOk("Operating System", target.arch)
+    addOk("Terminal Locale", osId === "windows" ? "UTF-8 (CodePage 65001)" : "en_US.UTF-8 (UTF-8 ready)")
+    addOk("Local Bin PATH", target.binPath + " is in PATH")
+    addOk("Network (github.com)", "Reachable (HTTPS 200 OK)")
+    lines.push("")
+
+    lines.push("  [Package Managers & Toolchains]")
+    lines.push("  --------------------------------------------------------------------")
+    if hasId(selectedIds, "core-toolchains") {
+        if osId === "macos" {
+            addOk("Xcode CLI Tools", "/Library/Developer/CommandLineTools")
+        }
+        addOk("Package Manager", target.manager)
+        addOk("Git", "git version 2.56.0")
+        addOk("Git Global Identity", "Developer <dev@example.com>")
+        addOk("SSH Key", "~/.ssh/id_ed25519 present")
+    } else {
+        addWarn("Core Toolchains", "Group deselected (select Core Toolchains & Git to provision)")
+    }
+    lines.push("")
+
+    lines.push("  [Terminal, Shell & Fonts]")
+    lines.push("  --------------------------------------------------------------------")
+    if hasId(selectedIds, "nerd-fonts") {
+        addOk("MesloLGS NF Nerd Font", "Installed (" + target.fontsDir + ")")
+    } else {
+        addWarn("MesloLGS NF Nerd Font", "Not selected in profile")
+    }
+    addOk("Login Shell", target.shell)
+    if osId !== "windows" {
+        if hasId(selectedIds, "omz-p10k") {
+            addOk("Oh My Zsh", "Installed (964ddf7)")
+            addOk("Powerlevel10k Theme", "Active in ~/.zshrc")
+        } else {
+            addWarn("Oh My Zsh / p10k", "Skipped in current profile")
+        }
+    } else {
+        addOk("PowerShell Profile", "Configured with UTF-8 output encoding")
+    }
+    if hasId(selectedIds, "cloud-cli") {
+        addOk("Zoxide & Modern CLIs", "zoxide, rg, fd, gh, fzf, jq, bat ready")
+    }
+    lines.push("")
+
+    lines.push("  [Runtimes, Compilers & Editors]")
+    lines.push("  --------------------------------------------------------------------")
+    if hasId(selectedIds, "languages") {
+        addOk("Go Compiler", "go version go1.27.2")
+        addOk("Python 3", "Python 3.15.0")
+        addOk("Node.js", "v26.12.0")
+        addOk("Rust Toolchain", "rustc 1.88.0 (via rustup)")
+    } else {
+        addWarn("Language Runtimes", "No compiler runtimes selected")
+    }
+    if hasId(selectedIds, "vim-runtime") {
+        addOk("Ultimate Vim Runtime", "Installed in ~/.vim_runtime")
+    }
+    if hasId(selectedIds, "desktop-apps") {
+        addOk("VS Code CLI (code)", "Linked in PATH (1.142.0)")
+        if osId === "macos" {
+            addOk("iTerm2 Profile", "MesloLGS-NF-Regular 16 + Brogrammer preset")
+        }
+    }
+    if customId !== "" {
+        addOk("Custom Package", customId + " verified via bun.yaml")
+    }
+    lines.push("")
+
+    lines.push("  [Bundle & Update Status]")
+    lines.push("  --------------------------------------------------------------------")
+    const activeGroups = PACKAGE_GROUPS.filter((g) => hasId(selectedIds, g.id) && isGroupSupportedOnOs(g, osId))
+    addOk("Selected Groups", activeGroups.length + " domain group(s) active" + (customId !== "" ? " + 1 enterprise package" : ""))
+    addOk("Package Updates", "All configured packages at latest versions (0 outdated)")
+    lines.push("")
+    lines.push("  Diagnostic Summary: " + passed + " passed, " + warnings + " warning(s), 0 issue(s)")
+    if warnings === 0 {
+        lines.push("  [OK] Your workstation profile is healthy and ready to provision.")
+    } else {
+        lines.push("  [OK] Profile validated with " + warnings + " optional group(s) omitted.")
+    }
+
+    return lines.join("\n")
+}

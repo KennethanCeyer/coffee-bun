@@ -1,0 +1,399 @@
+export const DOC_GROUPS = ["User Guide", "Operations", "Reference"]
+
+export const DOC_CHAPTERS = [
+    {
+        slug: "tree-tui",
+        group: "User Guide",
+        title: "Interactive Tree TUI & Vim Keys",
+        description: "Navigate foldable package domains, inspect installed versions, and run concurrent installs from a single keyboard-driven terminal interface.",
+        sections: [
+            {
+                id: "launch-tui",
+                heading: "Launching the Tree Interface",
+                body: "Run bun or coffee-bun with no subcommand to inspect your workstation concurrently. On launch, Coffee Bun detects installed binaries, version strings, and available upgrades, automatically pre-selecting missing or outdated components inside foldable category nodes.",
+                codeTitle: "terminal",
+                codeLang: "text",
+                code: `$ bun
+        ▄▄██████▄▄         ▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀
+     ▄██▀▀▀▀▀▀▀▀▀▀██▄      █    █  █ █▀▀  █▀▀  █▀▀  █▀▀
+    ██▀ ▄▄██████▄▄ ▀██     ▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄
+   ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    █▀▀▄ █  █ █▄ █
+  ▄██▄▄████████████▄▄██▄   █▀▀▄ █  █ █ ▀█
+   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀   ▀▀  ▀  ▀
+  [OK] All 32 packages are installed and up to date! (Toggle [Space] to reinstall)
+  ------------------------------------------------------------------------
+  > [-] [shell] Terminal & Shell (iTerm2, Fonts, OMZ, p10k) (8/8 up to date) [ ]
+      [x] iTerm2                   3.7.6            - Terminal emulator for macOS
+      [x] MesloLGS NF Font         Installed        - Nerd Font with icons
+      [x] iTerm2 Font Config       MesloLGS 16      - Configure iTerm2 default font
+      [x] Brogrammer Theme         Preset Ready     - High-contrast aesthetic theme
+      [x] Oh My Zsh                964ddf7          - Community zsh framework
+      [x] Powerlevel10k            d05a1b0          - Fast, aesthetic zsh theme
+      [x] Zsh Autosuggestions      v0.7.1           - Fish-like autosuggestions
+      [x] Zsh Syntax Highlighting  0.8.0            - Syntax highlighting
+
+  ------------------------------------------------------------------------
+  [ < Exit ]                                        [ All Up to Date > ]
+  [j/k/g/G] Move | [Space] Toggle | [m/u/a] Missing/Updates/All | [?] Help | [q] Quit`
+            },
+            {
+                id: "vim-controls",
+                heading: "Vim & Keyboard Controls",
+                body: "Every action in the tree view and bottom action bar is reachable without leaving the home row. Standard arrow keys and Home/End bindings are mirrored alongside Vim motions.",
+                table: {
+                    headers: ["Key Binding", "Action"],
+                    rows: [
+                        ["j / k or Down / Up", "Move cursor down or up one visible tree row"],
+                        ["g / G or Home / End", "Jump directly to the first or last row"],
+                        ["Ctrl+d / Ctrl+u or J / K", "Scroll half a viewport down or up"],
+                        ["H / M / L", "Jump to the top, middle, or bottom of the visible viewport"],
+                        ["h / l or Left / Right", "Fold [+] or unfold [-] categories; h on a child jumps to its parent"],
+                        ["o / c or f / z", "Open all groups (o), close all groups (c), or toggle all folds (f / z)"],
+                        ["Space", "Toggle installation selection for a package or entire category"],
+                        ["m / u / a", "Select missing and outdated (m), updates only (u), or toggle all (a)"],
+                        ["Tab / Shift+Tab", "Move focus between the package tree and the bottom action bar"],
+                        ["?", "Open or dismiss the in-app keyboard shortcuts manual"],
+                        ["q / Esc", "Exit Coffee Bun cleanly"]
+                    ]
+                }
+            },
+            {
+                id: "concurrent-sudo",
+                heading: "Concurrent Installs & Sudo Watcher",
+                body: "Independent Git clones, Nerd Font downloads, and native package manager operations run in parallel while streaming live command output. When an elevated step such as Xcode CLI Tools or an OpenJDK symlink requires user intervention, Coffee Bun displays Why the action is required, How to finish it, and the exact copyable Cmd, then polls every 2 seconds to resume automatically once completed.",
+                codeTitle: "interactive action bar",
+                codeLang: "text",
+                code: `[ < Exit ]                                     [ Start Install (7) > ]
+
+  Manual action needed: Java (OpenJDK)
+  Why:  macOS requires root permission to register OpenJDK with java_home
+  How:  Run the snippet below in a second terminal tab; Coffee Bun watches every 2s
+  Cmd:  sudo ln -sfn /opt/homebrew/opt/openjdk/libexec/openjdk.jdk /Library/Java/JavaVirtualMachines/openjdk.jdk`
+            }
+        ]
+    },
+    {
+        slug: "package-managers",
+        group: "User Guide",
+        title: "Cross-Platform Package Managers",
+        description: "How Coffee Bun maps each package specification onto native managers across macOS, Linux, WSL, and Windows PowerShell.",
+        sections: [
+            {
+                id: "platform-matrix",
+                heading: "Supported Platforms & Managers",
+                body: "Each bundled package declares platform-aware identifiers such as brew_name, apt_name, winget_id, and choco_name. Coffee Bun inspects the active OS and available package manager automatically so the same catalog works cleanly across workstations.",
+                table: {
+                    headers: ["Platform", "Native Managers", "Fonts Directory", "Platform Scope"],
+                    rows: [
+                        ["macOS (darwin)", "Homebrew (formulae & casks), xcode-select", "~/Library/Fonts", "Full suite, iTerm2, Brogrammer theme, Chrome default browser, .zshrc"],
+                        ["Linux & WSL (linux)", "apt-get, dnf, apk, or Linuxbrew (brew)", "~/.local/share/fonts", "Toolchains, Fonts, OMZ & Powerlevel10k, Vim, Languages, Cloud & Modern CLIs, Desktop Apps"],
+                        ["Windows (windows)", "winget and Chocolatey (choco) via PowerShell", "%LOCALAPPDATA%\\Microsoft\\Windows\\Fonts", "Git, Nerd Fonts, Vim Runtime, Languages, Cloud & Modern CLIs, VS Code, Chrome"]
+                    ]
+                }
+            },
+            {
+                id: "macos-brew",
+                heading: "macOS (Homebrew & Xcode CLI Tools)",
+                body: "On macOS, Coffee Bun verifies Xcode Command Line Tools and Homebrew before installing formulae or GUI casks. It automatically configures iTerm2 to use MesloLGS-NF-Regular 16, imports the Brogrammer color preset, links the VS Code CLI binary on PATH, and wires Oh My Zsh, Powerlevel10k, and zoxide hooks into ~/.zshrc.",
+                codeTitle: "macos bootstrap",
+                codeLang: "bash",
+                code: `# Detects /opt/homebrew/bin/brew (Apple Silicon) or /usr/local/bin/brew (Intel)
+bun install terminal
+bun install languages cli`
+            },
+            {
+                id: "linux-wsl",
+                heading: "Linux & WSL (apt, dnf, apk, Linuxbrew)",
+                body: "On Debian/Ubuntu, Fedora/RHEL, Alpine, and WSL distributions, Coffee Bun detects apt-get, dnf, apk, or Linuxbrew in order. Nerd Fonts are extracted to ~/.local/share/fonts and registered with font cache updates when available.",
+                codeTitle: "linux & wsl",
+                codeLang: "bash",
+                code: `# Non-interactive setup for Ubuntu, Fedora, Alpine, or WSL
+bun check
+bun install all`
+            },
+            {
+                id: "windows-ps",
+                heading: "Windows (winget & Chocolatey)",
+                body: "On Windows, install.ps1 installs Go via winget if absent, compiles bun.exe and coffee-bun.exe into %USERPROFILE%\\.local\\bin, and updates the User PATH. Packages resolve through winget IDs with Chocolatey fallback.",
+                codeTitle: "powershell",
+                codeLang: "powershell",
+                code: `# Run in Windows PowerShell
+bun check
+bun install languages cli vim`
+            }
+        ]
+    },
+    {
+        slug: "update-maintenance",
+        group: "Operations",
+        title: "bun update & Maintenance",
+        description: "Inspect outdated packages with bun check, script unattended setups with bun install, and keep every tool current with bun update.",
+        sections: [
+            {
+                id: "bun-check",
+                heading: "Inspecting Status with bun check",
+                body: "Use bun check for a fast, non-interactive audit of installed binaries, versions, missing components, and pending package manager upgrades without opening the full TUI.",
+                codeTitle: "shell",
+                codeLang: "bash",
+                code: `# Inspect all bundled packages and any active bun.yaml overlay
+bun check
+
+# Inspect against a specific team configuration
+bun check --config ./team-bun.yaml`
+            },
+            {
+                id: "bun-install",
+                heading: "Non-Interactive Provisioning (bun install)",
+                body: "Provisioning scripts, dotfiles, and CI image builders can install the entire bundle, specific domains, or individual package IDs directly from the command line.",
+                codeTitle: "shell",
+                codeLang: "bash",
+                code: `# Install all missing tools supported on the current OS
+bun install all
+
+# Install by domain category
+bun install terminal
+bun install vim
+bun install languages
+bun install cli
+bun install apps
+
+# Install individual packages by ID
+bun install vim-runtime java zoxide ripgrep`
+            },
+            {
+                id: "bun-update",
+                heading: "One-Stop Upgrader (bun update)",
+                body: "bun update upgrades package manager formulae and casks while concurrently pulling the latest commits for Git-managed components including Oh My Zsh, Powerlevel10k, zsh-autosuggestions, zsh-syntax-highlighting, and Ultimate Vim Runtime.",
+                codeTitle: "shell",
+                codeLang: "bash",
+                code: `# Upgrade all managed packages, casks, and Git-cloned frameworks
+bun update`
+            }
+        ]
+    },
+    {
+        slug: "doctor-diagnostics",
+        group: "Operations",
+        title: "bun doctor Diagnostics",
+        description: "Run an end-to-end health report covering OS details, UTF-8 locale, PATH, GitHub connectivity, package managers, Git identity, SSH keys, fonts, and runtimes.",
+        sections: [
+            {
+                id: "doctor-overview",
+                heading: "Five Diagnostic Sections",
+                body: "bun doctor groups 22 automated checks into five logical sections so new engineers and IT teams can confirm a workstation is ready in seconds.",
+                table: {
+                    headers: ["Section", "Checks Performed"],
+                    rows: [
+                        ["System & Platform", "Operating system & arch, terminal UTF-8 locale, ~/.local/bin in PATH, HTTPS reachability to github.com"],
+                        ["Package Managers & Toolchains", "Xcode CLI Tools (macOS), Homebrew / apt / winget availability, Git version, global Git identity, SSH key presence"],
+                        ["Terminal, Shell & Fonts", "MesloLGS NF Nerd Font installation, active login shell, Oh My Zsh revision, Powerlevel10k and zoxide hooks in ~/.zshrc"],
+                        ["Runtimes, Compilers & Editors", "Go compiler, Python 3, Node.js, C/C++ compiler (Clang/GCC), Ultimate Vim Runtime, VS Code CLI (code) link"],
+                        ["Bundle & Update Status", "Total supported bundled packages installed and count of outdated packages requiring bun update"]
+                    ]
+                }
+            },
+            {
+                id: "doctor-sample",
+                heading: "Example bun doctor Report",
+                body: "A healthy workstation finishes with zero warnings and zero issues across all sections.",
+                codeTitle: "bun doctor",
+                codeLang: "text",
+                code: `  [System & Platform]
+  --------------------------------------------------------------------
+  [OK]    Operating System           macOS 26.5.2 (darwin/arm64)
+  [OK]    Terminal Locale            en_US.UTF-8 (UTF-8 ready)
+  [OK]    Local Bin PATH             /Users/user/.local/bin is in PATH
+  [OK]    Network (github.com)       Reachable (HTTPS 200 OK)
+
+  [Package Managers & Toolchains]
+  --------------------------------------------------------------------
+  [OK]    Xcode CLI Tools            /Library/Developer/CommandLineTools
+  [OK]    Homebrew                   Homebrew 7.0.9
+  [OK]    Git                        git version 2.56.0
+  [OK]    Git Global Identity        Developer <dev@example.com>
+  [OK]    SSH Key                    ~/.ssh/id_ed25519 present
+
+  [Terminal, Shell & Fonts]
+  --------------------------------------------------------------------
+  [OK]    MesloLGS NF Nerd Font      Installed (/Users/user/Library/Fonts)
+  [OK]    Login Shell                /bin/zsh
+  [OK]    Oh My Zsh                  Installed (964ddf7)
+  [OK]    Powerlevel10k Theme        Active in ~/.zshrc
+  [OK]    Zoxide Shell Hook          Configured in ~/.zshrc
+
+  [Runtimes, Compilers & Editors]
+  --------------------------------------------------------------------
+  [OK]    Go Compiler                go version go1.27.2 darwin/arm64
+  [OK]    Python 3                   Python 3.15.0
+  [OK]    Node.js                    v26.12.0
+  [OK]    C/C++ Compiler             Apple clang version 21.0.0
+  [OK]    Ultimate Vim Runtime       Installed in ~/.vim_runtime
+  [OK]    VS Code CLI (code)         Linked in PATH (1.142.0)
+
+  [Bundle & Update Status]
+  --------------------------------------------------------------------
+  [OK]    Bundled Packages           All 32/32 supported packages are installed
+  [OK]    Package Updates            All installed packages are at their latest versions (0 outdated)
+
+  Diagnostic Summary: 22 passed, 0 warning(s), 0 issue(s)
+  [OK] Your workstation is healthy and all packages are up to date!`
+            }
+        ]
+    },
+    {
+        slug: "enterprise-yaml",
+        group: "Reference",
+        title: "Enterprise Customization (bun.yaml & MDM)",
+        description: "Add internal CLIs, corporate VPN profiles, private registries, and zero-touch MDM onboarding with declarative YAML and zero Go changes.",
+        sections: [
+            {
+                id: "config-precedence",
+                heading: "Configuration Resolution Precedence",
+                body: "Coffee Bun automatically discovers and merges declarative configuration files from highest to lowest priority so teams can layer repository settings on top of IT-provisioned defaults.",
+                table: {
+                    headers: ["Priority", "Location / Flag", "Typical Use Case"],
+                    rows: [
+                        ["1 (Highest)", "bun --config /path/to/custom.yaml or BUN_CONFIG", "Explicit one-off runs or CI pipelines"],
+                        ["2", "./bun.yaml, ./.bun.yaml, or ./coffee-bun.yaml", "Project or repository developer onboarding"],
+                        ["3", "~/.config/coffee-bun/bun.yaml or ~/.bun.yaml", "Personal developer profile overrides"],
+                        ["4 (System)", "/etc/coffee-bun/bun.yaml or /etc/coffee-bun/config.yaml", "Enterprise IT / MDM deployment via Jamf, Kandji, or Fleet"]
+                    ]
+                }
+            },
+            {
+                id: "yaml-schema",
+                heading: "Declarative bun.yaml Example",
+                body: "Declare lifecycle hooks (pre_install, post_install), custom tree groups, and package entries supporting Homebrew formulae, casks, shell scripts, Git repositories, or core package overrides.",
+                codeTitle: "bun.yaml",
+                codeLang: "yaml",
+                code: `version: "1.0"
+hooks:
+  post_install: |
+    git config --global user.email "$(whoami)@acme.corp"
+
+groups:
+  - category: "Acme Internal"
+    title: "Corporate Developer Tools"
+    packages:
+      - acme-cli
+      - acme-vpn
+
+packages:
+  - id: acme-cli
+    name: "Acme CLI"
+    description: "Internal microservices orchestrator"
+    category: "Acme Internal"
+    type: "brew_formula"
+    brew_name: "acme-corp/tap/acme-cli"
+    binary_name: "acme"
+
+  - id: acme-vpn
+    name: "Corporate WireGuard VPN"
+    description: "Enterprise VPN tunnel profile"
+    category: "Acme Internal"
+    type: "script"
+    check_cmd: "scutil --nc status 'AcmeVPN'"
+    install_cmd: "curl -fsSL https://internal.acme.corp/vpn.sh | bash"
+    requires_sudo: true`
+            },
+            {
+                id: "schema-fields",
+                heading: "Package Field Reference",
+                body: "Matching an existing core package ID in packages overrides that package without modifying any Go source code.",
+                table: {
+                    headers: ["Field", "Type", "Description"],
+                    rows: [
+                        ["id", "string", "Unique package identifier; overrides core package if ID matches"],
+                        ["name / description", "string", "Human-readable title and description displayed in the TUI and reports"],
+                        ["category", "string", "Domain group name; custom categories automatically render group headers"],
+                        ["type", "string", "brew_formula, brew_cask, script, command, git_repo, font, or custom"],
+                        ["brew_name / is_cask", "string / bool", "Homebrew formula or cask identifier (supports private taps)"],
+                        ["binary_name / app_path", "string", "Executable looked up in PATH or macOS .app bundle path"],
+                        ["git_url / install_path", "string", "Remote Git repository URL and local checkout destination (supports ~)"],
+                        ["check_cmd / check_file", "string", "Shell probe (exit 0 captures stdout line 1 as version) or file existence check"],
+                        ["install_cmd / update_cmd", "string", "Shell commands executed with live streaming output during install or update"],
+                        ["requires_sudo / sudo_snippet", "bool / string", "Triggers the prerequisite watcher with an exact copyable elevated command"]
+                    ]
+                }
+            },
+            {
+                id: "mdm-zero-touch",
+                heading: "MDM Zero-Touch Provisioning",
+                body: "Push /etc/coffee-bun/bun.yaml through Jamf Pro, Kandji, or Fleet, then run bun install all and bun doctor during onboarding. Every newly provisioned laptop inherits private npm/pip/Go registry settings and internal CLIs automatically.",
+                codeTitle: "mdm onboarding script",
+                codeLang: "bash",
+                code: `# 1. MDM profile writes /etc/coffee-bun/bun.yaml
+# 2. Unattended install of standard + corporate packages
+bun install all
+
+# 3. Verify health and exit status
+bun doctor`
+            }
+        ]
+    },
+    {
+        slug: "package-catalog",
+        group: "Reference",
+        title: "Supported Package Catalog",
+        description: "All 32 bundled components organized across seven self-documenting domains.",
+        sections: [
+            {
+                id: "catalog-system-terminal",
+                heading: "System, Toolchains & Terminal",
+                body: "Core OS toolchains, Nerd Fonts, terminal presets, and interactive Zsh frameworks.",
+                table: {
+                    headers: ["Category", "Component", "Integration"],
+                    rows: [
+                        ["System & Toolchains", "Xcode Command Line Tools", "macOS compilers and SDK headers via xcode-select (macOS)"],
+                        ["System & Toolchains", "Homebrew", "Native macOS / Linuxbrew package manager"],
+                        ["System & Toolchains", "Git", "Distributed version control across macOS, Linux, and Windows"],
+                        ["Terminal & Shell", "iTerm2 + Font + Brogrammer", "macOS terminal configured with MesloLGS-NF-Regular 16 and Brogrammer preset"],
+                        ["Terminal & Shell", "MesloLGS NF Font", "Powerlevel10k Nerd Font installed into the OS user fonts directory"],
+                        ["Terminal & Shell", "Oh My Zsh & Powerlevel10k", "Zsh framework and fast prompt theme (macOS & Linux/WSL)"],
+                        ["Terminal & Shell", "zsh-autosuggestions & highlighting", "Fish-style autosuggestions and real-time syntax highlighting (macOS & Linux/WSL)"]
+                    ]
+                }
+            },
+            {
+                id: "catalog-cloud-editors",
+                heading: "Cloud CLIs & Editors",
+                body: "Multi-cloud CLIs, preconfigured Vim runtime, and Visual Studio Code with PATH linking.",
+                table: {
+                    headers: ["Category", "Component", "Integration"],
+                    rows: [
+                        ["Cloud & DevOps CLIs", "AWS CLI", "Unified command-line interface for AWS services"],
+                        ["Cloud & DevOps CLIs", "Google Cloud SDK", "gcloud CLI tools and libraries"],
+                        ["Cloud & DevOps CLIs", "Azure CLI", "az command-line tools for Microsoft Azure"],
+                        ["Editors & Vim", "Ultimate Vim Runtime", "amix/vimrc configuration and curated plugin bundle"],
+                        ["Editors & Vim", "Visual Studio Code", "Code editor with automatic code CLI PATH linking"],
+                        ["Editors & Vim", "VS Code CLI (code)", "Verifies and links the code executable into PATH"]
+                    ]
+                }
+            },
+            {
+                id: "catalog-languages-cli",
+                heading: "Compilers, Languages, Modern CLIs & Apps",
+                body: "Multi-language runtimes, modern terminal utilities, and essential desktop browser defaults.",
+                table: {
+                    headers: ["Category", "Component", "Integration"],
+                    rows: [
+                        ["Compilers & Languages", "Go, Python 3, Java (OpenJDK)", "Go toolchain, Python + pip, OpenJDK with macOS java_home guidance"],
+                        ["Compilers & Languages", "GCC / Clang & Node.js", "C/C++ compiler toolchain and Node.js LTS bundled with npm"],
+                        ["Modern CLI Tools", "zoxide, fzf, ripgrep (rg)", "Frecency directory jumper, fuzzy finder, and fast recursive search"],
+                        ["Modern CLI Tools", "eza, bat, jq, tree, htop", "Modern ls and cat replacements, JSON processor, tree listing, process monitor"],
+                        ["Essential Apps", "Google Chrome & Default Browser", "Installs Google Chrome and sets it as the default macOS browser"]
+                    ]
+                }
+            }
+        ]
+    }
+]
+
+export func findDocChapter(slug) {
+    for (let i = 0; i < DOC_CHAPTERS.length; i = i + 1) {
+        if DOC_CHAPTERS[i].slug === slug {
+            return DOC_CHAPTERS[i]
+        }
+    }
+    return DOC_CHAPTERS[0]
+}
