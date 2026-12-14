@@ -249,11 +249,8 @@ export func HomePage({ navigate, theme }) {
 
         <section className="section section-muted">
             <div className="container">
-                <p className="section-eyebrow">Cross-Platform Support</p>
-                <h2 className="section-title">One catalog across native package managers</h2>
-                <p className="section-lead">
-                    Coffee Bun detects your operating system, active package manager, and OS fonts directory automatically without fragile platform-specific shell scripts.
-                </p>
+                <p className="section-eyebrow">Cross-Platform</p>
+                <h2 className="section-title">One bundle on macOS, Linux, and Windows.</h2>
                 <div className="table-wrap">
                     <table className="docs-table">
                         <thead>
@@ -280,10 +277,7 @@ export func HomePage({ navigate, theme }) {
         <section className="section">
             <div className="container">
                 <p className="section-eyebrow">Interactive Tree UI</p>
-                <h2 className="section-title">Keyboard-first terminal ergonomics</h2>
-                <p className="section-lead">
-                    Inspect versions, fold categories, select updates, and watch concurrent installations stream live with full Vim keybindings.
-                </p>
+                <h2 className="section-title">Pick your stack with Vim keys.</h2>
                 <div className="feature-grid">
                     {TUI_HIGHLIGHTS.map((f) => <div key={f.title} className="feature-item">
                         <i className={f.icon + " feature-icon"} aria-hidden="true" />
@@ -299,11 +293,8 @@ export func HomePage({ navigate, theme }) {
 
         <section className="section section-muted">
             <div className="container">
-                <p className="section-eyebrow">System Diagnostics</p>
-                <h2 className="section-title">Verify every layer with bun doctor</h2>
-                <p className="section-lead">
-                    Audit OS health, UTF-8 locale, PATH, GitHub connectivity, package managers, Git identity, SSH keys, Nerd Fonts, shell hooks, and language runtimes in one pass.
-                </p>
+                <p className="section-eyebrow">Diagnostics</p>
+                <h2 className="section-title">Check the whole workstation in one pass.</h2>
                 <CodeBlock title="bun doctor" lang="text" code={DOCTOR_PREVIEW} />
                 <div className="btn-row" style={{ marginTop: "24px" }}>
                     <a href="/playground" className="btn-primary" onClick={(e) => go(e, "/playground")}>
