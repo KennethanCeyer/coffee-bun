@@ -1,64 +1,119 @@
-# Coffee Bun (bun) Installer for Windows PowerShell (built natively in up)
+# Coffee Bun (bun) Installer for Windows PowerShell
 # Usage:
 #   irm https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.ps1 | iex
 
 $ErrorActionPreference = "Stop"
 
-Write-Host "`nCoffee Bun (bun) - Windows Bootstrap Installer (up)`n" -ForegroundColor Cyan
+$Repo = if ($env:COFFEE_BUN_REPO) { $env:COFFEE_BUN_REPO } else { "KennethanCeyer/coffee-bun" }
+$BinDir = if ($env:COFFEE_BUN_INSTALL_DIR) { $env:COFFEE_BUN_INSTALL_DIR } else { Join-Path $HOME ".local\bin" }
+$Version = if ($env:COFFEE_BUN_VERSION) { $env:COFFEE_BUN_VERSION } else { "latest" }
+$FromSource = ($env:COFFEE_BUN_FROM_SOURCE -eq "1")
 
-# 1. Verify up compiler is available
-if (-not (Get-Command "up" -ErrorAction SilentlyContinue)) {
-    Write-Host "  [..] up compiler not found. Installing up..." -ForegroundColor Yellow
-    irm https://raw.githubusercontent.com/KennethanCeyer/up/main/install.ps1 | iex
-    $env:Path = "$(Join-Path $HOME '.local\bin');$env:Path"
-}
+Write-Host "`nCoffee Bun (bun) - Windows Bootstrap Installer`n" -ForegroundColor Cyan
 
-$upVer = (up version)
-Write-Host "  [OK] up compiler ready ($upVer)" -ForegroundColor Green
+New-Item -ItemType Directory -Force -Path $BinDir | Out-Null
+$BunExe = Join-Path $BinDir "bun.exe"
+$AliasExe = Join-Path $BinDir "coffee-bun.exe"
 
-# 2. Prepare installation directory
-$binDir = Join-Path $HOME ".local\bin"
-if (-not (Test-Path $binDir)) {
-    New-Item -ItemType Directory -Force -Path $binDir | Out-Null
-}
-
-# 3. Determine source directory
-if ((Test-Path "src\main.up") -and (Test-Path "upkg.toml")) {
-    $srcDir = (Get-Location).Path
-    Write-Host "  [..] Building Coffee Bun from current repository..." -ForegroundColor Cyan
-} else {
-    $srcDir = Join-Path $HOME ".coffee-bun"
-    if (Test-Path (Join-Path $srcDir ".git")) {
-        Write-Host "  [..] Updating Coffee Bun source at $srcDir..." -ForegroundColor Cyan
-        git -C $srcDir pull --rebase
-    } else {
-        if (Test-Path $srcDir) { Remove-Item -Recurse -Force $srcDir }
-        Write-Host "  [..] Cloning Coffee Bun repository to $srcDir..." -ForegroundColor Cyan
-        git clone --depth 1 https://github.com/KennethanCeyer/coffee-bun.git $srcDir
+function Resolve-LatestTag {
+    param([string]$RepoName)
+    try {
+        $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$RepoName/releases/latest" -Headers @{ "User-Agent" = "coffee-bun-installer" }
+        return $release.tag_name
+    } catch {
+        return ""
     }
 }
 
-# 4. Build bun.exe and coffee-bun.exe natively with up
-$bunExe = Join-Path $binDir "bun.exe"
-$aliasExe = Join-Path $binDir "coffee-bun.exe"
+$Installed = $false
+$TmpDir = Join-Path ([System.IO.Path]::GetTempPath()) ("coffee-bun-install-" + [System.Guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Force -Path $TmpDir | Out-Null
 
-if (Test-Path $bunExe) { Remove-Item -Force $bunExe }
-if (Test-Path $aliasExe) { Remove-Item -Force $aliasExe }
-
-Push-Location $srcDir
 try {
-    up build -O2 -o $bunExe src/main.up
-    Copy-Item -Force $bunExe $aliasExe
+    if (-not $FromSource) {
+        $Tag = if ($Version -eq "latest") { Resolve-LatestTag -RepoName $Repo } else { if ($Version.StartsWith("v")) { $Version } else { "v$Version" } }
+        if ($Tag) {
+            $Archive = "coffee-bun-$Tag-windows-x86_64.zip"
+            $BaseUrl = "https://github.com/$Repo/releases/download/$Tag"
+            $ZipPath = Join-Path $TmpDir $Archive
+            $SumsPath = Join-Path $TmpDir "SHA256SUMS.txt"
+
+            Write-Host "  [..] Downloading $Archive..." -ForegroundColor Cyan
+            try {
+                Invoke-WebRequest -Uri "$BaseUrl/$Archive" -OutFile $ZipPath -UseBasicParsing
+                try {
+                    Invoke-WebRequest -Uri "$BaseUrl/SHA256SUMS.txt" -OutFile $SumsPath -UseBasicParsing
+                    $ExpectedLine = Get-Content $SumsPath | Where-Object { $_ -match ("\s+\*?" + [regex]::Escape($Archive) + "$") } | Select-Object -First 1
+                    if ($ExpectedLine) {
+                        $Expected = ($ExpectedLine -split "\s+")[0].ToLowerInvariant()
+                        $Actual = (Get-FileHash -Path $ZipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+                        if ($Actual -ne $Expected) {
+                            throw "SHA-256 mismatch for $Archive (expected $Expected, got $Actual)"
+                        }
+                        Write-Host "  [OK] Verified SHA-256 ($($Actual.Substring(0, 12))...)" -ForegroundColor Green
+                    }
+                } catch {
+                    if ($_.Exception.Message -like "SHA-256 mismatch*") { throw }
+                }
+
+                $ExtractDir = Join-Path $TmpDir "extract"
+                Expand-Archive -Path $ZipPath -DestinationPath $ExtractDir -Force
+                $SrcExe = Join-Path $ExtractDir "bin\bun.exe"
+                if (-not (Test-Path $SrcExe)) { $SrcExe = Join-Path $ExtractDir "bun.exe" }
+                if (Test-Path $SrcExe) {
+                    if (Test-Path $BunExe) { Remove-Item -Force $BunExe }
+                    if (Test-Path $AliasExe) { Remove-Item -Force $AliasExe }
+                    Copy-Item -Force $SrcExe $BunExe
+                    Copy-Item -Force $BunExe $AliasExe
+                    $Installed = $true
+                }
+            } catch {
+                if ($_.Exception.Message -like "SHA-256 mismatch*") { throw }
+                Write-Host "  [..] Prebuilt release archive unavailable; falling back to source build..." -ForegroundColor Yellow
+            }
+        }
+    }
+
+    if (-not $Installed) {
+        if (-not (Get-Command "up" -ErrorAction SilentlyContinue)) {
+            Write-Host "  [..] Installing up compiler..." -ForegroundColor Yellow
+            irm https://raw.githubusercontent.com/KennethanCeyer/up/main/install.ps1 | iex
+            $UpBin = Join-Path $env:LOCALAPPDATA "up\bin"
+            $env:Path = "$UpBin;$env:Path"
+        }
+
+        if ((Test-Path "src\main.up") -and (Test-Path "upkg.toml")) {
+            $SrcDir = (Get-Location).Path
+        } else {
+            $SrcDir = Join-Path $TmpDir "src"
+            git clone --depth 1 "https://github.com/$Repo.git" $SrcDir
+        }
+
+        if (Test-Path $BunExe) { Remove-Item -Force $BunExe }
+        if (Test-Path $AliasExe) { Remove-Item -Force $AliasExe }
+
+        Push-Location $SrcDir
+        try {
+            up build -O2 -o $BunExe src/main.up
+            Copy-Item -Force $BunExe $AliasExe
+        } finally {
+            Pop-Location
+        }
+    }
 } finally {
-    Pop-Location
+    if (Test-Path $TmpDir) {
+        Remove-Item -Recurse -Force $TmpDir -ErrorAction SilentlyContinue
+    }
 }
 
-# 5. Add ~/.local/bin to User PATH if not already present
-$userPath = [Environment]::GetEnvironmentVariable("Path", "User")
-if ($userPath -notlike "*$binDir*") {
-    [Environment]::SetEnvironmentVariable("Path", "$binDir;$userPath", "User")
-    $env:Path = "$binDir;$env:Path"
+$UserPath = [Environment]::GetEnvironmentVariable("Path", "User")
+if (-not $UserPath) { $UserPath = "" }
+$PathParts = $UserPath -split ";" | Where-Object { $_ -ne "" }
+if ($PathParts -notcontains $BinDir) {
+    $NewPath = if ($UserPath) { "$BinDir;$UserPath" } else { $BinDir }
+    [Environment]::SetEnvironmentVariable("Path", $NewPath, "User")
+    $env:Path = "$BinDir;$env:Path"
 }
 
-Write-Host "`n[OK] Coffee Bun installed successfully to $bunExe!`n" -ForegroundColor Green
+Write-Host "`n[OK] Coffee Bun installed successfully to $BunExe (alias: coffee-bun.exe)!`n" -ForegroundColor Green
 Write-Host "Run 'bun', 'bun check', or 'bun doctor' to get started.`n"
