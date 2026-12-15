@@ -1,0 +1,163 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { DOC_CHAPTERS } from '../data/docs.upx'
+
+func cleanText(s) {
+    if !s { return "" }
+    return String(s).split("`").join("").split("**").join("").replace(/\s+/g, " ").trim()
+}
+
+func buildIndex() {
+    const items = [
+        {
+            id: "page-install",
+            icon: "ri-download-line",
+            title: "Install Coffee Bun",
+            crumb: "Page",
+            excerpt: "One-line bootstrap on macOS, Linux, WSL, or Windows PowerShell, or build from source.",
+            searchText: "install setup bootstrap curl powershell winget brew apt source",
+            path: "/install",
+            hash: ""
+        },
+        {
+            id: "page-configurator",
+            icon: "ri-equalizer-line",
+            title: "Workstation Configurator",
+            crumb: "Page",
+            excerpt: "Build bun install commands, declarative bun.yaml profiles, and simulated bun doctor reports.",
+            searchText: "configurator playground yaml mdm preset doctor cli macos linux windows",
+            path: "/playground",
+            hash: ""
+        }
+    ]
+    for (let i = 0; i < DOC_CHAPTERS.length; i = i + 1) {
+        const ch = DOC_CHAPTERS[i]
+        items.push({
+            id: "ch-" + ch.slug,
+            icon: "ri-book-open-line",
+            title: ch.title,
+            crumb: "Docs / " + ch.group,
+            excerpt: cleanText(ch.description),
+            searchText: (ch.title + " " + ch.group + " " + ch.description).toLowerCase(),
+            path: "/docs/" + ch.slug,
+            hash: ""
+        })
+        for (let j = 0; j < ch.sections.length; j = j + 1) {
+            const sec = ch.sections[j]
+            items.push({
+                id: "sec-" + ch.slug + "-" + sec.id,
+                icon: "ri-hashtag",
+                title: sec.heading,
+                crumb: ch.title,
+                excerpt: cleanText(sec.body || ch.description).slice(0, 115),
+                searchText: (ch.title + " " + sec.heading + " " + (sec.body || "")).toLowerCase(),
+                path: "/docs/" + ch.slug,
+                hash: sec.id
+            })
+        }
+    }
+    return items
+}
+
+export func SearchModal({ open, onClose, navigate }) {
+    const [query, setQuery] = useState("")
+    const [activeIdx, setActiveIdx] = useState(0)
+    const inputRef = useRef(null)
+    const allItems = useMemo(() => buildIndex(), [])
+
+    const results = useMemo(() => {
+        const q = query.trim().toLowerCase()
+        if q === "" { return allItems.slice(0, 10) }
+        const tokens = q.split(/\s+/).filter((t) => t.length > 0)
+        return allItems.filter((it) => {
+            for (let i = 0; i < tokens.length; i = i + 1) {
+                if it.searchText.indexOf(tokens[i]) < 0 && it.title.toLowerCase().indexOf(tokens[i]) < 0 { return false }
+            }
+            return true
+        }).slice(0, 12)
+    }, [query, allItems])
+
+    useEffect(() => { setActiveIdx(0) }, [query, open])
+
+    useEffect(() => {
+        if !open { return }
+        setQuery("")
+        setActiveIdx(0)
+        if typeof document !== "undefined" {
+            const prev = document.body.style.overflow
+            document.body.style.overflow = "hidden"
+            setTimeout(() => { if inputRef.current { inputRef.current.focus() } }, 20)
+            return () => { document.body.style.overflow = prev }
+        }
+    }, [open])
+
+    if !open { return null }
+
+    const activate = (item) => {
+        if !item { return }
+        onClose()
+        navigate(item.path, item.hash)
+    }
+
+    const onKeyDown = (e) => {
+        if e.key === "Escape" { e.preventDefault(); onClose(); return }
+        if e.key === "ArrowDown" && results.length > 0 { e.preventDefault(); setActiveIdx((activeIdx + 1) % results.length); return }
+        if e.key === "ArrowUp" && results.length > 0 { e.preventDefault(); setActiveIdx((activeIdx - 1 + results.length) % results.length); return }
+        if e.key === "Enter" && results[activeIdx] { e.preventDefault(); activate(results[activeIdx]) }
+    }
+
+    return <div
+        className="search-backdrop"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Search coffee-bun documentation"
+        onClick={(e) => { if e.target === e.currentTarget { onClose() } }}
+    >
+        <div className="search-modal" onKeyDown={onKeyDown}>
+            <div className="search-input-row">
+                <i className="ri-search-line search-lead-icon" aria-hidden="true" />
+                <input
+                    ref={inputRef}
+                    type="search"
+                    className="search-input"
+                    placeholder="Search Tree TUI, bun doctor, bun.yaml, MDM, macOS, Windows..."
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    aria-label="Search coffee-bun documentation"
+                />
+                <button type="button" className="search-esc-btn" onClick={onClose} aria-label="Close search">ESC</button>
+            </div>
+            <div className="search-results" role="listbox" aria-label="Search results">
+                {results.length === 0 ? <div className="search-empty">
+                    <i className="ri-file-search-line" aria-hidden="true" />
+                    <p>No matches for <code>{query}</code>.</p>
+                </div> : <>
+                    <p className="search-section-label">{query.trim() === "" ? "Quick Navigation" : String(results.length) + " instant matches"}</p>
+                    {results.map((item, idx) => <button
+                        key={item.id}
+                        type="button"
+                        role="option"
+                        aria-selected={idx === activeIdx}
+                        className={idx === activeIdx ? "search-item is-active" : "search-item"}
+                        onMouseEnter={() => setActiveIdx(idx)}
+                        onClick={() => activate(item)}
+                    >
+                        <span className="search-item-icon"><i className={item.icon} aria-hidden="true" /></span>
+                        <span className="search-item-body">
+                            <span className="search-item-top">
+                                <span className="search-item-title">{item.title}</span>
+                                <span className="search-item-crumb">{item.crumb}</span>
+                            </span>
+                            <span className="search-item-excerpt">{item.excerpt}</span>
+                        </span>
+                        <i className="ri-corner-down-left-line search-item-enter" aria-hidden="true" />
+                    </button>)}
+                </>}
+            </div>
+            <div className="search-footer">
+                <span className="search-hint"><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
+                <span className="search-hint"><kbd>Enter</kbd> Open</span>
+                <span className="search-hint"><kbd>Esc</kbd> Close</span>
+            </div>
+        </div>
+    </div>
+}

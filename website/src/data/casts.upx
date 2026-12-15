@@ -1,0 +1,117 @@
+const ESC = String.fromCharCode(27)
+const RESET = ESC + "[0m"
+const BOLD = ESC + "[1m"
+const DIM = ESC + "[2m"
+const GREEN = ESC + "[32m"
+const YELLOW = ESC + "[33m"
+const CYAN = ESC + "[36m"
+
+func roundTime(t) {
+    return Math.round(t * 1000) / 1000
+}
+
+func buildCast(title, width, height, entries) {
+    const header = JSON.stringify({
+        version: 2,
+        width: width,
+        height: height,
+        idle_time_limit: 1.5,
+        title: title
+    })
+    const lines = [header]
+    let t = 0.25
+
+    for (let i = 0; i < entries.length; i = i + 1) {
+        const step = entries[i]
+        if step.kind === "cmd" {
+            lines.push(JSON.stringify([roundTime(t), "o", BOLD + "$ " + RESET]))
+            t = t + 0.2
+            const text = step.text
+            let pos = 0
+            while pos < text.length {
+                const chunk = text.slice(pos, pos + 3)
+                lines.push(JSON.stringify([roundTime(t), "o", chunk]))
+                t = t + 0.055
+                pos = pos + 3
+            }
+            t = t + 0.14
+            lines.push(JSON.stringify([roundTime(t), "o", "\r\n"]))
+            t = t + 0.15
+        } else if step.kind === "out" {
+            lines.push(JSON.stringify([roundTime(t), "o", step.text + "\r\n"]))
+            t = t + (step.delay || 0.18)
+        } else if step.kind === "pause" {
+            t = t + step.sec
+        }
+    }
+
+    lines.push(JSON.stringify([roundTime(t), "o", BOLD + "$ " + RESET]))
+    lines.push(JSON.stringify([roundTime(t + 1.8), "o", ""]))
+    return lines.join("\n")
+}
+
+export const COFFEE_BUN_HERO_CAST = buildCast("coffee-bun workflow", 80, 18, [
+    { kind: "cmd", text: "bun check" },
+    { kind: "out", text: "  " + CYAN + "coffee-bun" + RESET + " " + DIM + "darwin/arm64 (Homebrew 7.0.9)" + RESET, delay: 0.16 },
+    { kind: "out", text: "  " + GREEN + "[ok]  " + RESET + " 29 installed   " + YELLOW + "[update]" + RESET + " 2 outdated   " + CYAN + "[new]" + RESET + " 1 missing", delay: 0.42 },
+    { kind: "cmd", text: "bun install all" },
+    { kind: "out", text: "  " + CYAN + "[run] " + RESET + " MesloLGS NF Font -> ~/Library/Fonts " + DIM + "(parallel)" + RESET, delay: 0.22 },
+    { kind: "out", text: "  " + CYAN + "[run] " + RESET + " zoxide 0.9.6, ripgrep 14.1.1, fzf 0.60 " + DIM + "(brew)" + RESET, delay: 0.28 },
+    { kind: "out", text: "  " + GREEN + "[done]" + RESET + " 3/3 packages provisioned in 4.2s  " + DIM + "(hooks applied)" + RESET, delay: 0.45 },
+    { kind: "cmd", text: "bun doctor" },
+    { kind: "out", text: "  " + GREEN + "[OK]  " + RESET + " Operating System     " + DIM + "macOS 26.5.2 (darwin/arm64)" + RESET, delay: 0.14 },
+    { kind: "out", text: "  " + GREEN + "[OK]  " + RESET + " Local Bin PATH       " + DIM + "~/.local/bin in PATH (bun, coffee-bun)" + RESET, delay: 0.14 },
+    { kind: "out", text: "  " + GREEN + "[OK]  " + RESET + " Shell & Nerd Fonts   " + DIM + "MesloLGS NF, OMZ, p10k, zoxide" + RESET, delay: 0.14 },
+    { kind: "out", text: "  " + GREEN + "[OK]  " + RESET + " Bundled Packages     " + DIM + "32/32 installed (0 outdated)" + RESET, delay: 0.25 },
+    { kind: "out", text: "  " + BOLD + "Summary:" + RESET + " " + GREEN + "22 passed" + RESET + ", 0 warning(s), 0 issue(s)", delay: 0.4 }
+])
+
+export const COFFEE_BUN_TUI_CAST = buildCast("bun - interactive tree tui", 80, 18, [
+    { kind: "cmd", text: "bun" },
+    { kind: "out", text: "  " + BOLD + "▄▄██████▄▄" + RESET + "       " + BOLD + "coffee-bun" + RESET + " " + DIM + "v1.0  (darwin/arm64)" + RESET, delay: 0.12 },
+    { kind: "out", text: "  " + GREEN + "[OK]" + RESET + " 30/32 ready, 2 selected for install  " + DIM + "(Space to toggle)" + RESET, delay: 0.22 },
+    { kind: "out", text: "  " + DIM + "────────────────────────────────────────────────────────────────────────" + RESET, delay: 0.12 },
+    { kind: "out", text: "  " + CYAN + "> [-]" + RESET + " " + BOLD + "[shell] Terminal & Shell" + RESET + " " + DIM + "(8/8 up to date)" + RESET + "                 [ ]", delay: 0.16 },
+    { kind: "out", text: "      " + GREEN + "[x]" + RESET + " iTerm2                   " + DIM + "3.7.6       macOS terminal" + RESET, delay: 0.10 },
+    { kind: "out", text: "      " + GREEN + "[x]" + RESET + " MesloLGS NF Font         " + DIM + "Installed   Powerlevel10k glyphs" + RESET, delay: 0.10 },
+    { kind: "out", text: "      " + GREEN + "[x]" + RESET + " Oh My Zsh + p10k         " + DIM + "d05a1b0     Zsh + fast prompt" + RESET, delay: 0.14 },
+    { kind: "out", text: "    " + YELLOW + "[-]" + RESET + " " + BOLD + "[cli]   Modern CLI Tools" + RESET + " " + YELLOW + "(6/8 ready, 2 selected)" + RESET + "         [x]", delay: 0.18 },
+    { kind: "out", text: "      " + YELLOW + "[*]" + RESET + " zoxide                   " + YELLOW + "Missing" + RESET + "     " + DIM + "Smarter cd jumper" + RESET, delay: 0.12 },
+    { kind: "out", text: "      " + YELLOW + "[*]" + RESET + " ripgrep (rg)             " + YELLOW + "14.0 -> 14.1" + RESET + " " + DIM + "Fast recursive search" + RESET, delay: 0.12 },
+    { kind: "out", text: "    " + DIM + "[+]" + RESET + " [langs] Compilers & Languages " + DIM + "(5/5 up to date)" + RESET + "              [ ]", delay: 0.16 },
+    { kind: "out", text: "  " + DIM + "────────────────────────────────────────────────────────────────────────" + RESET, delay: 0.12 },
+    { kind: "out", text: "  [ < Exit ]                                     " + BOLD + CYAN + "[ Start Install (2) > ]" + RESET, delay: 0.25 },
+    { kind: "out", text: "  " + DIM + "[j/k/g/G] Move | [h/l] Fold | [Space] Toggle | [m/u/a] Filter | [?] Help" + RESET, delay: 0.45 }
+])
+
+export const COFFEE_BUN_DOCTOR_CAST = buildCast("bun doctor", 80, 18, [
+    { kind: "cmd", text: "bun doctor" },
+    { kind: "out", text: "  " + CYAN + "[System & Platform]" + RESET, delay: 0.12 },
+    { kind: "out", text: "  " + GREEN + "[OK]  " + RESET + " Operating System         " + DIM + "macOS 26.5.2 (darwin/arm64)" + RESET, delay: 0.10 },
+    { kind: "out", text: "  " + GREEN + "[OK]  " + RESET + " Terminal Locale          " + DIM + "en_US.UTF-8 (UTF-8 ready)" + RESET, delay: 0.10 },
+    { kind: "out", text: "  " + GREEN + "[OK]  " + RESET + " Local Bin PATH           " + DIM + "~/.local/bin is in PATH" + RESET, delay: 0.10 },
+    { kind: "out", text: "  " + GREEN + "[OK]  " + RESET + " Network (github.com)     " + DIM + "Reachable (HTTPS 200 OK)" + RESET, delay: 0.16 },
+    { kind: "out", text: "  " + CYAN + "[Toolchains, Shell & Runtimes]" + RESET, delay: 0.12 },
+    { kind: "out", text: "  " + GREEN + "[OK]  " + RESET + " Homebrew & Xcode CLI     " + DIM + "Homebrew 7.0.9 / CLT ready" + RESET, delay: 0.10 },
+    { kind: "out", text: "  " + GREEN + "[OK]  " + RESET + " Git & SSH Key            " + DIM + "git 2.56.0 / id_ed25519 present" + RESET, delay: 0.10 },
+    { kind: "out", text: "  " + GREEN + "[OK]  " + RESET + " MesloLGS NF & Zsh Hooks  " + DIM + "OMZ + Powerlevel10k + zoxide" + RESET, delay: 0.10 },
+    { kind: "out", text: "  " + GREEN + "[OK]  " + RESET + " Go, Python, Node, VSCode " + DIM + "All runtimes & code CLI linked" + RESET, delay: 0.16 },
+    { kind: "out", text: "  " + CYAN + "[Bundle & Update Status]" + RESET, delay: 0.12 },
+    { kind: "out", text: "  " + GREEN + "[OK]  " + RESET + " Bundled Packages         " + DIM + "32/32 installed (0 outdated)" + RESET, delay: 0.20 },
+    { kind: "out", text: "  " + BOLD + "Diagnostic Summary:" + RESET + " " + GREEN + "22 passed" + RESET + ", 0 warning(s), 0 issue(s)", delay: 0.18 },
+    { kind: "out", text: "  " + GREEN + "[OK]" + RESET + " Workstation is healthy and all packages are up to date.", delay: 0.45 }
+])
+
+export const COFFEE_BUN_INSTALL_CAST = buildCast("coffee-bun bootstrap", 80, 15, [
+    { kind: "cmd", text: "curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.sh | bash" },
+    { kind: "out", text: "  " + CYAN + "[check]" + RESET + " Go 1.24+ detected (/opt/homebrew/bin/go)", delay: 0.24 },
+    { kind: "out", text: "  " + CYAN + "[build]" + RESET + " compiling stripped binary -> ~/.local/bin/bun", delay: 0.36 },
+    { kind: "out", text: "  " + GREEN + "[link] " + RESET + " symlinked ~/.local/bin/coffee-bun -> bun", delay: 0.20 },
+    { kind: "out", text: "  " + GREEN + "[path] " + RESET + " ~/.local/bin verified in ~/.zshrc", delay: 0.32 },
+    { kind: "cmd", text: "which bun coffee-bun && bun version" },
+    { kind: "out", text: "  ~/.local/bin/bun", delay: 0.12 },
+    { kind: "out", text: "  ~/.local/bin/coffee-bun", delay: 0.12 },
+    { kind: "out", text: "  " + BOLD + "coffee-bun v1.0.0" + RESET + " " + DIM + "(darwin/arm64)" + RESET, delay: 0.35 },
+    { kind: "cmd", text: "bun check" },
+    { kind: "out", text: "  " + GREEN + "[ok]" + RESET + " scanned 32 packages across 7 domains in 410 ms", delay: 0.4 }
+])

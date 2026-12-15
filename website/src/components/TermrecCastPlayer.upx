@@ -1,0 +1,47 @@
+import { useEffect, useRef } from 'react'
+import { mountTermrecPlayer } from '@kennethanceyer/termrec-player'
+
+export func TermrecCastPlayer({ cast, title, autoplay, loop, fontSize }) {
+    const hostRef = useRef(null)
+
+    useEffect(() => {
+        if typeof window === "undefined" || typeof document === "undefined" { return }
+        const el = hostRef.current
+        if !el || !cast { return }
+
+        const resolveSiteTheme = () => {
+            const current = document.documentElement.getAttribute("data-theme")
+            return current === "dark" ? "minimal-dark" : "minimal-light"
+        }
+
+        const handle = mountTermrecPlayer(el, cast, {
+            theme: resolveSiteTheme(),
+            autoplay: autoplay !== false,
+            loop: loop !== false,
+            title: title || "terminal",
+            showHeader: true,
+            showControls: true,
+            fontSize: fontSize || 13
+        })
+
+        let observer = null
+        if typeof MutationObserver !== "undefined" {
+            observer = new MutationObserver(() => {
+                handle.setTheme(resolveSiteTheme())
+            })
+            observer.observe(document.documentElement, {
+                attributes: true,
+                attributeFilter: ["data-theme"]
+            })
+        }
+
+        return () => {
+            if observer != null {
+                observer.disconnect()
+            }
+            handle.destroy()
+        }
+    }, [cast, title, autoplay, loop, fontSize])
+
+    return <div ref={hostRef} className="termrec-player-mount" />
+}

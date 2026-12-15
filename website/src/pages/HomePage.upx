@@ -1,72 +1,24 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AsciiHeroCanvas } from '../components/AsciiHeroCanvas.upx'
 import { CodeBlock } from '../components/CodeBlock.upx'
-
-const ASCII_MARK = `      ▄▄██████▄▄         ▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀
-   ▄██▀▀▀▀▀▀▀▀▀▀██▄      █    █  █ █▀▀  █▀▀  █▀▀  █▀▀
-  ██▀ ▄▄██████▄▄ ▀██     ▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄
- ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    █▀▀▄ █  █ █▄ █
-▄██▄▄████████████▄▄██▄   █▀▀▄ █  █ █ ▀█
- ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀   ▀▀  ▀  ▀`
+import { Accordion } from '../components/Accordion.upx'
+import { TermrecCastPlayer } from '../components/TermrecCastPlayer.upx'
+import { WorkstationScrollShowcase } from '../components/WorkstationScrollShowcase.upx'
+import { COFFEE_BUN_HERO_CAST } from '../data/casts.upx'
 
 const UNIX_INSTALL = "curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.sh | bash"
 const WIN_INSTALL = "irm https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.ps1 | iex"
 
-const TUI_PREVIEW = `  [OK] All 32 packages are installed and up to date! (Toggle [Space] to reinstall)
-  ------------------------------------------------------------------------
-  > [-] [shell] Terminal & Shell (iTerm2, Fonts, OMZ, p10k) (8/8 up to date) [ ]
-      [x] iTerm2                   3.7.6            - Terminal emulator for macOS
-      [x] MesloLGS NF Font         Installed        - Nerd Font with icons
-      [x] iTerm2 Font Config       MesloLGS 16      - Configure iTerm2 default font
-      [x] Brogrammer Theme         Preset Ready     - High-contrast aesthetic theme
-      [x] Oh My Zsh                964ddf7          - Community zsh framework
-      [x] Powerlevel10k            d05a1b0          - Fast, aesthetic zsh theme
-      [x] Zsh Autosuggestions      v0.7.1           - Fish-like autosuggestions
-      [x] Zsh Syntax Highlighting  0.8.0            - Syntax highlighting
-
-  ------------------------------------------------------------------------
-  [ < Exit ]                                        [ All Up to Date > ]
-  [j/k/g/G] Move | [Space] Toggle | [m/u/a] Missing/Updates/All | [?] Help | [q] Quit`
-
-const DOCTOR_PREVIEW = `  [System & Platform]
-  --------------------------------------------------------------------
-  [OK]    Operating System           macOS 26.5.2 (darwin/arm64)
-  [OK]    Terminal Locale            en_US.UTF-8 (UTF-8 ready)
-  [OK]    Local Bin PATH             /Users/user/.local/bin is in PATH
-  [OK]    Network (github.com)       Reachable (HTTPS 200 OK)
-
-  [Package Managers & Toolchains]
-  --------------------------------------------------------------------
-  [OK]    Xcode CLI Tools            /Library/Developer/CommandLineTools
-  [OK]    Homebrew                   Homebrew 7.0.9
-  [OK]    Git                        git version 2.56.0
-  [OK]    SSH Key                    ~/.ssh/id_ed25519 present
-
-  [Terminal, Shell & Fonts]
-  --------------------------------------------------------------------
-  [OK]    MesloLGS NF Nerd Font      Installed (/Users/user/Library/Fonts)
-  [OK]    Oh My Zsh                  Installed (964ddf7)
-  [OK]    Powerlevel10k Theme        Active in ~/.zshrc
-  [OK]    Zoxide Shell Hook          Configured in ~/.zshrc
-
-  [Bundle & Update Status]
-  --------------------------------------------------------------------
-  [OK]    Bundled Packages           All 32/32 supported packages are installed
-  [OK]    Package Updates            All installed packages are at their latest versions (0 outdated)
-
-  Diagnostic Summary: 22 passed, 0 warning(s), 0 issue(s)
-  [OK] Your workstation is healthy and all packages are up to date!`
-
-const TUI_HIGHLIGHTS = [
+const CAPABILITIES = [
     {
         icon: "ri-radar-line",
-        title: "Concurrent Environment Inspection",
-        text: "Probes installed binaries, version numbers, and package manager updates in parallel on launch, pre-selecting missing or outdated tools."
+        title: "Concurrent Environment Probe",
+        text: "Inspects installed binaries, version numbers, and package manager updates in parallel on launch, pre-selecting missing or outdated tools."
     },
     {
         icon: "ri-node-tree",
-        title: "Foldable Tree & Vim Navigation",
-        text: "Browse seven logical domains with j/k, g/G, Ctrl+d/Ctrl+u, H/M/L viewport jumps, h/l folding, o/c group toggles, and in-app help (?)."
+        title: "Foldable Tree & Vim Keys",
+        text: "Browse seven logical domains with j/k, g/G, Ctrl+d/Ctrl+u, H/M/L jumps, h/l folding, o/c group toggles, and in-app help (?)."
     },
     {
         icon: "ri-layout-bottom-line",
@@ -75,7 +27,7 @@ const TUI_HIGHLIGHTS = [
     },
     {
         icon: "ri-speed-up-line",
-        title: "Parallel Installs with Live Output",
+        title: "Parallel Streaming Installs",
         text: "Independent Git clones, Nerd Font downloads, and package manager runs execute concurrently with live streaming status output."
     },
     {
@@ -90,10 +42,110 @@ const TUI_HIGHLIGHTS = [
     }
 ]
 
+const PREVIEW_TABS = [
+    {
+        id: "tui",
+        label: "Tree TUI",
+        eyebrow: "Interactive terminal workflow",
+        heading: "Select packages across seven domains with Vim motions",
+        bullets: [
+            "Pre-selects missing and outdated tools automatically after parallel scan",
+            "Filter selections with m (missing), u (updates only), or a (all)",
+            "Press ? anytime to open the keyboard shortcuts guide"
+        ],
+        title: "shell",
+        lang: "bash",
+        code: `# Launch the interactive foldable Tree TUI
+bun
+
+# Or use the full alias
+coffee-bun --config ./team-bun.yaml`
+    },
+    {
+        id: "provision",
+        label: "Headless Install",
+        eyebrow: "Non-interactive provisioning",
+        heading: "Script full workstations, single domains, or specific packages",
+        bullets: [
+            "Runs cleanly in fresh laptop setup scripts, dotfiles, and CI runners",
+            "Maps each package to Homebrew, apt/dnf/apk, winget, or Chocolatey",
+            "Installs Nerd Fonts, Oh My Zsh, Powerlevel10k, and VS Code CLI links"
+        ],
+        title: "shell",
+        lang: "bash",
+        code: `# Provision every missing tool for the current OS
+bun install all
+
+# Provision specific domains or package IDs
+bun install terminal languages cli
+bun install vim-runtime zoxide ripgrep`
+    },
+    {
+        id: "doctor",
+        label: "bun doctor",
+        eyebrow: "22-point workstation diagnostics",
+        heading: "Verify OS health, PATH hooks, SSH keys, fonts, and runtimes",
+        bullets: [
+            "Checks UTF-8 locale, ~/.local/bin PATH, and HTTPS reachability to GitHub",
+            "Verifies package managers, Git identity, SSH keys, and shell hooks",
+            "Reports total bundled packages installed and pending version upgrades"
+        ],
+        title: "shell",
+        lang: "bash",
+        code: `# Run full 22-point diagnostic audit
+bun doctor
+
+# Inspect installed versions without opening the TUI
+bun check`
+    },
+    {
+        id: "update",
+        label: "bun update",
+        eyebrow: "One-stop workstation maintenance",
+        heading: "Upgrade formulae, casks, and Git frameworks concurrently",
+        bullets: [
+            "Upgrades native package manager packages across macOS, Linux, and Windows",
+            "Pulls latest revisions for Oh My Zsh, Powerlevel10k, Zsh plugins, and Vim",
+            "Streams live command output while keeping existing configs intact"
+        ],
+        title: "shell",
+        lang: "bash",
+        code: `# Upgrade all managed packages and Git-cloned frameworks
+bun update
+
+# Re-verify zero outdated packages afterward
+bun check`
+    },
+    {
+        id: "yaml",
+        label: "bun.yaml & MDM",
+        eyebrow: "Enterprise customization",
+        heading: "Layer internal CLIs and hooks with zero Go code changes",
+        bullets: [
+            "Auto-discovers --config, ./bun.yaml, ~/.config/coffee-bun/bun.yaml, and /etc/coffee-bun/bun.yaml",
+            "Overrides core packages by matching package ID or defines custom groups",
+            "Supports Jamf Pro, Kandji, and Fleet zero-touch laptop onboarding"
+        ],
+        title: "bun.yaml",
+        lang: "yaml",
+        code: `version: "1.0"
+hooks:
+  post_install: |
+    git config --global user.email "$(whoami)@acme.corp"
+packages:
+  - id: acme-cli
+    name: "Acme CLI"
+    category: "Acme Internal"
+    type: "brew_formula"
+    brew_name: "acme-corp/tap/acme-cli"
+    binary_name: "acme"`
+    }
+]
+
 const PLATFORM_ROWS = [
     {
         platform: "macOS (darwin)",
-        managers: "Homebrew (brew formulae & casks), xcode-select",
+        managers: "Homebrew (formulae & casks), xcode-select",
         fonts: "~/Library/Fonts",
         features: "Full suite, iTerm2, Brogrammer theme, Chrome default browser, .zshrc"
     },
@@ -101,7 +153,7 @@ const PLATFORM_ROWS = [
         platform: "Linux & WSL (linux)",
         managers: "apt-get, dnf, apk, or Linuxbrew (brew)",
         fonts: "~/.local/share/fonts",
-        features: "Toolchains, Fonts, OMZ & p10k, Vim, Languages, Cloud & Modern CLIs, Desktop Apps"
+        features: "Toolchains, Fonts, OMZ & p10k, Vim, Languages, Cloud & Modern CLIs, Apps"
     },
     {
         platform: "Windows (windows)",
@@ -111,9 +163,56 @@ const PLATFORM_ROWS = [
     }
 ]
 
+const FAQ_ITEMS = [
+    {
+        id: "why-bun",
+        title: "Why is the command called `bun` and the project `coffee-bun`?",
+        body: "`bun` stands for bundle: grouping core developer runtimes, CLI tools, Nerd Fonts, and shell configuration into one automated step. Both `bun` and `coffee-bun` install to `~/.local/bin` (or `%USERPROFILE%\\.local\\bin` on Windows) so provisioning a new machine takes a short coffee break instead of hours of manual setup.",
+        docHref: "/install",
+        docLabel: "View Install Guide"
+    },
+    {
+        id: "non-destructive",
+        title: "Does Coffee Bun overwrite existing tools or shell configs?",
+        body: "No. On launch, `bun` concurrently probes installed binaries, Nerd Fonts, and shell hooks. Up-to-date components stay unchecked by default unless you explicitly toggle them with `Space`, and shell hooks append cleanly without wiping your existing `~/.zshrc` or `~/.bashrc`.",
+        docHref: "/docs/tree-tui",
+        docLabel: "Read Tree TUI Guide"
+    },
+    {
+        id: "sudo-watcher",
+        title: "How does the Sudo & Prerequisite Watcher handle elevated steps?",
+        body: "When an operation requires elevated privileges (such as Xcode Command Line Tools or linking OpenJDK into `/Library/Java/JavaVirtualMachines`), Coffee Bun pauses that step, shows Why it is needed, How to run it, and the exact copyable `Cmd`, then polls every 2 seconds to resume automatically once done.",
+        docHref: "/docs/tree-tui#concurrent-sudo",
+        docLabel: "Read Watcher Details"
+    },
+    {
+        id: "enterprise-mdm",
+        title: "Can engineering teams deploy custom tools via `bun.yaml` and MDM?",
+        body: "Yes. Drop a `bun.yaml` file in a repository, `~/.config/coffee-bun/bun.yaml`, or `/etc/coffee-bun/bun.yaml` via Jamf, Kandji, or Fleet. You can add custom `brew_formula`, `brew_cask`, `git_repo`, or `script` packages, override core IDs, and attach `pre_install` / `post_install` hooks with zero Go changes.",
+        docHref: "/docs/enterprise-yaml",
+        docLabel: "Read bun.yaml Schema"
+    },
+    {
+        id: "updates",
+        title: "How do I keep my workstation up to date later?",
+        body: "Run `bun check` to audit installed versions against available updates, `bun update` to upgrade package manager formulae, casks, Oh My Zsh, Powerlevel10k, Zsh plugins, and Vim runtime in parallel, and `bun doctor` to verify all 22 health checks pass.",
+        docHref: "/docs/update-maintenance",
+        docLabel: "Read Maintenance Guide"
+    }
+]
+
 export func HomePage({ navigate, theme }) {
     const [bootOs, setBootOs] = useState("unix")
     const [copiedInstall, setCopiedInstall] = useState(false)
+    const [activeTab, setActiveTab] = useState("tui")
+
+    useEffect(() => {
+        if typeof navigator === "undefined" { return }
+        const ua = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || ""
+        if new RegExp("Win", "i").test(ua) {
+            setBootOs("windows")
+        }
+    }, [])
 
     const activeCmd = bootOs === "windows" ? WIN_INSTALL : UNIX_INSTALL
 
@@ -130,6 +229,14 @@ export func HomePage({ navigate, theme }) {
         navigate(path)
     }
 
+    let currentTab = PREVIEW_TABS[0]
+    for (let i = 0; i < PREVIEW_TABS.length; i = i + 1) {
+        if PREVIEW_TABS[i].id === activeTab {
+            currentTab = PREVIEW_TABS[i]
+            break
+        }
+    }
+
     return <div>
         <section className="hero-wrap">
             <AsciiHeroCanvas theme={theme} />
@@ -139,30 +246,30 @@ export func HomePage({ navigate, theme }) {
                         <p className="section-eyebrow">Cross-Platform Workstation Bootstrapper</p>
                         <h1 className="hero-title">Fresh machine.<br />One command.</h1>
                         <p className="hero-desc">
-                            Automated workstation setup, interactive tree TUI, concurrent upgrades, and system diagnostics across macOS, Linux, WSL, and Windows PowerShell.
+                            Interactive tree TUI, concurrent installs, 22-point diagnostics, and declarative bun.yaml across macOS, Linux, WSL, and Windows.
                         </p>
                         <div className="btn-row">
-                            <a href="/playground" className="btn-primary" onClick={(e) => go(e, "/playground")}>
-                                <i className="ri-equalizer-line" aria-hidden="true" />
-                                <span>Workstation Configurator</span>
-                            </a>
-                            <a href="/install" className="btn-secondary" onClick={(e) => go(e, "/install")}>
+                            <a href="/install" className="btn-primary" onClick={(e) => go(e, "/install")}>
                                 <i className="ri-download-line" aria-hidden="true" />
-                                <span>Install Guide</span>
+                                <span>Install coffee-bun</span>
+                            </a>
+                            <a href="/playground" className="btn-secondary" onClick={(e) => go(e, "/playground")}>
+                                <i className="ri-equalizer-line" aria-hidden="true" />
+                                <span>Configurator</span>
                             </a>
                             <a href="/docs" className="btn-secondary" onClick={(e) => go(e, "/docs")}>
                                 <i className="ri-book-open-line" aria-hidden="true" />
-                                <span>Reference Docs</span>
+                                <span>Read Docs</span>
                             </a>
                         </div>
 
                         <div className="bootstrap-wrap">
-                            <div className="tab-strip" role="tablist" aria-label="Bootstrap operating system">
+                            <div className="install-tabs" role="tablist" aria-label="Bootstrap operating system">
                                 <button
                                     type="button"
                                     role="tab"
                                     aria-selected={bootOs === "unix"}
-                                    className={bootOs === "unix" ? "tab-btn is-active" : "tab-btn"}
+                                    className={bootOs === "unix" ? "install-tab is-active" : "install-tab"}
                                     onClick={() => setBootOs("unix")}
                                 >
                                     <i className="ri-terminal-line" aria-hidden="true" />
@@ -172,7 +279,7 @@ export func HomePage({ navigate, theme }) {
                                     type="button"
                                     role="tab"
                                     aria-selected={bootOs === "windows"}
-                                    className={bootOs === "windows" ? "tab-btn is-active" : "tab-btn"}
+                                    className={bootOs === "windows" ? "install-tab is-active" : "install-tab"}
                                     onClick={() => setBootOs("windows")}
                                 >
                                     <i className="ri-windows-line" aria-hidden="true" />
@@ -183,18 +290,22 @@ export func HomePage({ navigate, theme }) {
                                 <code className="install-cmd">{activeCmd}</code>
                                 <button type="button" className="code-action-btn" onClick={copyInstall} aria-label="Copy bootstrap command">
                                     <i className={copiedInstall ? "ri-check-line" : "ri-file-copy-line"} aria-hidden="true" />
-                                    <span>{copiedInstall ? "Copied" : "Copy"}</span>
                                 </button>
                             </div>
                         </div>
                     </div>
 
-                    <div className="ascii-mark-box">
-                        <pre className="ascii-mark-pre" aria-label="Coffee Bun half-block ASCII emblem">{ASCII_MARK}</pre>
-                        <div className="ascii-mark-meta">
-                            <span>bun / coffee-bun</span>
-                            <span>macOS, Linux & WSL, Windows</span>
-                        </div>
+                    <div className="termrec-shell">
+                        <TermrecCastPlayer
+                            cast={COFFEE_BUN_HERO_CAST}
+                            title="coffee-bun workflow"
+                            autoplay={true}
+                            loop={true}
+                            fontSize={12}
+                        />
+                        <p className="termrec-caption">
+                            Powered by <a href="https://github.com/KennethanCeyer/termrec" target="_blank" rel="noopener noreferrer">termrec</a> (.cast)
+                        </p>
                     </div>
                 </div>
             </div>
@@ -203,54 +314,89 @@ export func HomePage({ navigate, theme }) {
         <section className="container">
             <div className="metric-strip">
                 <div className="metric-item">
-                    <span className="metric-value tnum">32</span>
-                    <span className="metric-label">Bundled developer packages</span>
+                    <span className="metric-value tnum">32 Packages</span>
+                    <span className="metric-label">Curated developer tools, fonts, runtimes & apps</span>
                 </div>
                 <div className="metric-item">
                     <span className="metric-value tnum">3 OS</span>
-                    <span className="metric-label">macOS, Linux & WSL, Windows</span>
+                    <span className="metric-label">macOS, Linux & WSL, and Windows PowerShell</span>
                 </div>
                 <div className="metric-item">
-                    <span className="metric-value tnum">7</span>
-                    <span className="metric-label">Foldable TUI package domains</span>
+                    <span className="metric-value tnum">7 Domains</span>
+                    <span className="metric-label">Foldable Vim-navigable TUI package tree</span>
                 </div>
                 <div className="metric-item">
-                    <span className="metric-value tnum">22</span>
-                    <span className="metric-label">Automated bun doctor checks</span>
+                    <span className="metric-value tnum">22 Checks</span>
+                    <span className="metric-label">Automated bun doctor workstation diagnostics</span>
                 </div>
             </div>
         </section>
 
+        <WorkstationScrollShowcase />
+
         <section className="section">
             <div className="container">
-                <p className="section-eyebrow">The Story Behind the Name</p>
-                <h2 className="section-title">Step away, brew a cup, return to a ready machine</h2>
-                <div className="story-grid">
-                    <div className="story-copy">
-                        <p>
-                            Unpacking a brand-new workstation usually means hours of repetitive setup: installing package managers, tracking down Nerd Fonts, tuning terminal color presets, linking the VS Code CLI, configuring programming languages, wiring <code>.zshrc</code>, and chasing missing PATH entries.
-                        </p>
-                        <p>
-                            The command name <strong>bun</strong> comes directly from <strong>bundle</strong> | grouping every core developer runtime, CLI utility, font, and shell framework into one automated workflow.
-                        </p>
-                        <p>
-                            Setting up your machine should feel like taking a short break with hot coffee and a warm coffee bun while the heavy lifting finishes in the background across macOS, Linux, WSL, and Windows PowerShell.
-                        </p>
-                    </div>
-                    <div className="story-callout">
-                        <span className="story-callout-term">bun = bundle</span>
-                        <p className="story-callout-text">
-                            Both <code>bun</code> and <code>coffee-bun</code> install to <code>~/.local/bin</code> (or <code>%USERPROFILE%\.local\bin</code> on Windows). Launch the interactive TUI with <code>bun</code>, script headless provisioning with <code>bun install all</code>, or verify health with <code>bun doctor</code>.
-                        </p>
-                    </div>
+                <h2 className="section-title section-title-sp">One bundle across every workstation.</h2>
+                <div className="feature-grid">
+                    {CAPABILITIES.map((f) => <div key={f.title} className="feature-item">
+                        <i className={f.icon + " feature-icon"} aria-hidden="true" />
+                        <h3 className="feature-title">{f.title}</h3>
+                        <p className="feature-text">{f.text}</p>
+                    </div>)}
                 </div>
             </div>
         </section>
 
         <section className="section section-muted">
             <div className="container">
-                <p className="section-eyebrow">Cross-Platform</p>
-                <h2 className="section-title">One bundle on macOS, Linux, and Windows.</h2>
+                <h2 className="section-title section-title-sp">Short commands for daily setup and upkeep.</h2>
+
+                <div className="tab-strip" role="tablist" aria-label="Workflow previews">
+                    {PREVIEW_TABS.map((t) => <button
+                        key={t.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === t.id}
+                        className={activeTab === t.id ? "tab-btn is-active" : "tab-btn"}
+                        onClick={() => setActiveTab(t.id)}
+                    >
+                        {t.label}
+                    </button>)}
+                </div>
+
+                <div className="preview-panel">
+                    <div className="preview-summary">
+                        <p className="section-eyebrow" style={{ marginBottom: 0 }}>{currentTab.eyebrow}</p>
+                        <h3 className="preview-heading">{currentTab.heading}</h3>
+                        <ul className="preview-list">
+                            {currentTab.bullets.map((b) => <li key={b}>
+                                <i className="ri-arrow-right-s-line" aria-hidden="true" />
+                                <span>{b}</span>
+                            </li>)}
+                        </ul>
+                        <div className="btn-row" style={{ marginTop: "8px" }}>
+                            <a href="/playground" className="btn-primary" onClick={(e) => go(e, "/playground")}>
+                                <i className="ri-equalizer-line" aria-hidden="true" />
+                                <span>Open Configurator</span>
+                            </a>
+                            <a href="/docs/tree-tui" className="btn-secondary" onClick={(e) => go(e, "/docs/tree-tui")}>
+                                <span>Full Reference</span>
+                                <i className="ri-arrow-right-line" aria-hidden="true" />
+                            </a>
+                        </div>
+                    </div>
+
+                    <div>
+                        <CodeBlock title={currentTab.title} lang={currentTab.lang} code={currentTab.code} />
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section className="section">
+            <div className="container">
+                <p className="section-eyebrow">Cross-Platform Matrix</p>
+                <h2 className="section-title section-title-sp">Native package managers on every OS.</h2>
                 <div className="table-wrap">
                     <table className="docs-table">
                         <thead>
@@ -274,35 +420,31 @@ export func HomePage({ navigate, theme }) {
             </div>
         </section>
 
-        <section className="section">
+        <section className="section section-muted">
             <div className="container">
-                <p className="section-eyebrow">Interactive Tree UI</p>
-                <h2 className="section-title">Pick your stack with Vim keys.</h2>
-                <div className="feature-grid">
-                    {TUI_HIGHLIGHTS.map((f) => <div key={f.title} className="feature-item">
-                        <i className={f.icon + " feature-icon"} aria-hidden="true" />
-                        <h3 className="feature-title">{f.title}</h3>
-                        <p className="feature-text">{f.text}</p>
-                    </div>)}
-                </div>
-                <div style={{ marginTop: "32px" }}>
-                    <CodeBlock title="bun | interactive tree mode" lang="text" code={TUI_PREVIEW} />
-                </div>
+                <h2 className="section-title">Frequently asked questions</h2>
+                <Accordion items={FAQ_ITEMS} defaultOpenIndex={0} navigate={navigate} />
             </div>
         </section>
 
-        <section className="section section-muted">
+        <section className="section">
             <div className="container">
-                <p className="section-eyebrow">Diagnostics</p>
-                <h2 className="section-title">Check the whole workstation in one pass.</h2>
-                <CodeBlock title="bun doctor" lang="text" code={DOCTOR_PREVIEW} />
-                <div className="btn-row" style={{ marginTop: "24px" }}>
-                    <a href="/playground" className="btn-primary" onClick={(e) => go(e, "/playground")}>
-                        <span>Build Your bun.yaml & Doctor Preview</span>
-                        <i className="ri-arrow-right-line" aria-hidden="true" />
+                <h2 className="section-title section-title-sp">Read the docs.</h2>
+                <div className="feature-grid">
+                    <a href="/docs/tree-tui" className="feature-item" onClick={(e) => go(e, "/docs/tree-tui")}>
+                        <i className="ri-node-tree feature-icon" aria-hidden="true" />
+                        <h3 className="feature-title">Interactive Tree TUI & Vim Keys</h3>
+                        <p className="feature-text">Master foldable package domains, selection filters, focusable action bars, and the prerequisite sudo watcher.</p>
                     </a>
-                    <a href="/docs/doctor-diagnostics" className="btn-secondary" onClick={(e) => go(e, "/docs/doctor-diagnostics")}>
-                        <span>Read Diagnostics Reference</span>
+                    <a href="/docs/doctor-diagnostics" className="feature-item" onClick={(e) => go(e, "/docs/doctor-diagnostics")}>
+                        <i className="ri-stethoscope-line feature-icon" aria-hidden="true" />
+                        <h3 className="feature-title">bun doctor Diagnostics</h3>
+                        <p className="feature-text">Inspect all 22 automated health checks spanning locale, PATH, Git identity, SSH keys, Nerd Fonts, and runtimes.</p>
+                    </a>
+                    <a href="/docs/enterprise-yaml" className="feature-item" onClick={(e) => go(e, "/docs/enterprise-yaml")}>
+                        <i className="ri-file-settings-line feature-icon" aria-hidden="true" />
+                        <h3 className="feature-title">Enterprise bun.yaml & MDM</h3>
+                        <p className="feature-text">Deploy internal CLIs, corporate VPN profiles, private taps, and zero-touch onboarding via Jamf, Kandji, or Fleet.</p>
                     </a>
                 </div>
             </div>

@@ -11,30 +11,14 @@ export const DOC_CHAPTERS = [
                 id: "launch-tui",
                 heading: "Launching the Tree Interface",
                 body: "Run bun or coffee-bun with no subcommand to inspect your workstation concurrently. On launch, Coffee Bun detects installed binaries, version strings, and available upgrades, automatically pre-selecting missing or outdated components inside foldable category nodes.",
-                codeTitle: "terminal",
-                codeLang: "text",
-                code: `$ bun
-        ▄▄██████▄▄         ▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀
-     ▄██▀▀▀▀▀▀▀▀▀▀██▄      █    █  █ █▀▀  █▀▀  █▀▀  █▀▀
-    ██▀ ▄▄██████▄▄ ▀██     ▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄
-   ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    █▀▀▄ █  █ █▄ █
-  ▄██▄▄████████████▄▄██▄   █▀▀▄ █  █ █ ▀█
-   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀   ▀▀  ▀  ▀
-  [OK] All 32 packages are installed and up to date! (Toggle [Space] to reinstall)
-  ------------------------------------------------------------------------
-  > [-] [shell] Terminal & Shell (iTerm2, Fonts, OMZ, p10k) (8/8 up to date) [ ]
-      [x] iTerm2                   3.7.6            - Terminal emulator for macOS
-      [x] MesloLGS NF Font         Installed        - Nerd Font with icons
-      [x] iTerm2 Font Config       MesloLGS 16      - Configure iTerm2 default font
-      [x] Brogrammer Theme         Preset Ready     - High-contrast aesthetic theme
-      [x] Oh My Zsh                964ddf7          - Community zsh framework
-      [x] Powerlevel10k            d05a1b0          - Fast, aesthetic zsh theme
-      [x] Zsh Autosuggestions      v0.7.1           - Fish-like autosuggestions
-      [x] Zsh Syntax Highlighting  0.8.0            - Syntax highlighting
+                castKey: "tui",
+                codeTitle: "shell",
+                codeLang: "bash",
+                code: `# Launch the interactive Tree TUI
+bun
 
-  ------------------------------------------------------------------------
-  [ < Exit ]                                        [ All Up to Date > ]
-  [j/k/g/G] Move | [Space] Toggle | [m/u/a] Missing/Updates/All | [?] Help | [q] Quit`
+# Launch with a team or enterprise bun.yaml profile
+coffee-bun --config ./team-bun.yaml`
             },
             {
                 id: "vim-controls",
@@ -194,49 +178,13 @@ bun update`
             },
             {
                 id: "doctor-sample",
-                heading: "Example bun doctor Report",
-                body: "A healthy workstation finishes with zero warnings and zero issues across all sections.",
-                codeTitle: "bun doctor",
-                codeLang: "text",
-                code: `  [System & Platform]
-  --------------------------------------------------------------------
-  [OK]    Operating System           macOS 26.5.2 (darwin/arm64)
-  [OK]    Terminal Locale            en_US.UTF-8 (UTF-8 ready)
-  [OK]    Local Bin PATH             /Users/user/.local/bin is in PATH
-  [OK]    Network (github.com)       Reachable (HTTPS 200 OK)
-
-  [Package Managers & Toolchains]
-  --------------------------------------------------------------------
-  [OK]    Xcode CLI Tools            /Library/Developer/CommandLineTools
-  [OK]    Homebrew                   Homebrew 7.0.9
-  [OK]    Git                        git version 2.56.0
-  [OK]    Git Global Identity        Developer <dev@example.com>
-  [OK]    SSH Key                    ~/.ssh/id_ed25519 present
-
-  [Terminal, Shell & Fonts]
-  --------------------------------------------------------------------
-  [OK]    MesloLGS NF Nerd Font      Installed (/Users/user/Library/Fonts)
-  [OK]    Login Shell                /bin/zsh
-  [OK]    Oh My Zsh                  Installed (964ddf7)
-  [OK]    Powerlevel10k Theme        Active in ~/.zshrc
-  [OK]    Zoxide Shell Hook          Configured in ~/.zshrc
-
-  [Runtimes, Compilers & Editors]
-  --------------------------------------------------------------------
-  [OK]    Go Compiler                go version go1.27.2 darwin/arm64
-  [OK]    Python 3                   Python 3.15.0
-  [OK]    Node.js                    v26.12.0
-  [OK]    C/C++ Compiler             Apple clang version 21.0.0
-  [OK]    Ultimate Vim Runtime       Installed in ~/.vim_runtime
-  [OK]    VS Code CLI (code)         Linked in PATH (1.142.0)
-
-  [Bundle & Update Status]
-  --------------------------------------------------------------------
-  [OK]    Bundled Packages           All 32/32 supported packages are installed
-  [OK]    Package Updates            All installed packages are at their latest versions (0 outdated)
-
-  Diagnostic Summary: 22 passed, 0 warning(s), 0 issue(s)
-  [OK] Your workstation is healthy and all packages are up to date!`
+                heading: "Live bun doctor Walkthrough",
+                body: "A healthy workstation finishes with zero warnings and zero issues across all five diagnostic sections.",
+                castKey: "doctor",
+                codeTitle: "shell",
+                codeLang: "bash",
+                code: `# Run full 22-point workstation diagnostics
+bun doctor`
             }
         ]
     },

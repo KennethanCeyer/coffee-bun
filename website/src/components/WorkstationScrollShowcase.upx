@@ -1,0 +1,272 @@
+import { useEffect, useRef, useState } from 'react'
+import { TermrecCastPlayer } from './TermrecCastPlayer.upx'
+import { COFFEE_BUN_DOCTOR_CAST, COFFEE_BUN_TUI_CAST } from '../data/casts.upx'
+
+const STAGES = [
+    {
+        id: "probe",
+        num: "01",
+        title: "Probe every tool in parallel",
+        note: "Scans binaries, OS package managers, Nerd Fonts, and version drift concurrently on startup.",
+        code: "bun check  # 32 packages across 7 domains"
+    },
+    {
+        id: "tui",
+        num: "02",
+        title: "Pick domains in the Tree TUI",
+        note: "Navigate foldable categories with Vim motions (j/k, h/l, Space, m/u/a) and focusable action buttons.",
+        code: "bun  # interactive tree mode"
+    },
+    {
+        id: "provision",
+        num: "03",
+        title: "Concurrent installs & Sudo watcher",
+        note: "Runs Git clones, font installs, and package managers in parallel while guiding elevated steps.",
+        code: "bun install all --config ./bun.yaml"
+    },
+    {
+        id: "doctor",
+        num: "04",
+        title: "Verify health with 22 checks",
+        note: "Confirms UTF-8 locale, PATH hooks, Git/SSH, Nerd Fonts, runtimes, and pending updates in one pass.",
+        code: "bun doctor"
+    }
+]
+
+const PROBE_DOMAINS = [
+    { name: "System & Toolchains", count: "3/3", status: "ready" },
+    { name: "Terminal & Shell", count: "8/8", status: "ready" },
+    { name: "Cloud & DevOps CLIs", count: "3/3", status: "ready" },
+    { name: "Editors & Vim", count: "3/3", status: "ready" },
+    { name: "Compilers & Languages", count: "5/5", status: "ready" },
+    { name: "Modern CLI Tools", count: "6/8", status: "2 queued" },
+    { name: "Essential Apps", count: "2/2", status: "ready" }
+]
+
+func clamp01(v) {
+    if v < 0 { return 0 }
+    if v > 1 { return 1 }
+    return v
+}
+
+export func WorkstationScrollShowcase() {
+    const trackRef = useRef(null)
+    const lockTargetRef = useRef(null)
+    const lockTimerRef = useRef(null)
+    const [progress, setProgress] = useState(0.08)
+
+    useEffect(() => {
+        if typeof window === "undefined" { return }
+        let rafId = 0
+
+        const clearNavLock = () => {
+            lockTargetRef.current = null
+            if lockTimerRef.current != null {
+                clearTimeout(lockTimerRef.current)
+                lockTimerRef.current = null
+            }
+        }
+
+        const update = () => {
+            rafId = 0
+            if lockTargetRef.current != null {
+                if Math.abs(window.scrollY - lockTargetRef.current) <= 8 {
+                    clearNavLock()
+                } else {
+                    return
+                }
+            }
+            const el = trackRef.current
+            if !el { return }
+            const rect = el.getBoundingClientRect()
+            const scrollable = el.offsetHeight - window.innerHeight
+            if scrollable <= 40 {
+                setProgress(0.12)
+                return
+            }
+            const raw = clamp01(-rect.top / scrollable)
+            setProgress(raw)
+        }
+
+        const onScroll = () => {
+            if !rafId {
+                rafId = window.requestAnimationFrame(update)
+            }
+        }
+
+        update()
+        window.addEventListener("scroll", onScroll, { passive: true })
+        window.addEventListener("resize", onScroll, { passive: true })
+        window.addEventListener("wheel", clearNavLock, { passive: true })
+        window.addEventListener("touchstart", clearNavLock, { passive: true })
+        return () => {
+            clearNavLock()
+            if rafId { window.cancelAnimationFrame(rafId) }
+            window.removeEventListener("scroll", onScroll)
+            window.removeEventListener("resize", onScroll)
+            window.removeEventListener("wheel", clearNavLock)
+            window.removeEventListener("touchstart", clearNavLock)
+        }
+    }, [])
+
+    const stageIdx = Math.min(3, Math.floor(progress * 4 * 0.9999))
+    const stageLocal = clamp01(((progress - stageIdx * 0.25) / 0.25) / 0.72)
+
+    const jumpToStage = (idx) => {
+        const targetP = idx * 0.25 + 0.14
+        setProgress(targetP)
+        if typeof window === "undefined" || !trackRef.current { return }
+        const el = trackRef.current
+        const scrollable = el.offsetHeight - window.innerHeight
+        if scrollable > 40 {
+            const top = Math.max(0, window.scrollY + el.getBoundingClientRect().top + scrollable * targetP)
+            lockTargetRef.current = top
+            if lockTimerRef.current != null { clearTimeout(lockTimerRef.current) }
+            lockTimerRef.current = setTimeout(() => {
+                lockTargetRef.current = null
+                lockTimerRef.current = null
+            }, 900)
+            window.scrollTo({ top: top, behavior: "smooth" })
+        }
+    }
+
+    const activeStage = STAGES[stageIdx]
+
+    const probeT = stageIdx === 0 ? stageLocal : 1
+    const scannedCount = Math.min(32, Math.max(8, Math.round(8 + probeT * 24)))
+    const probePct = Math.round((scannedCount / 32) * 100)
+
+    const provT = stageIdx < 2 ? 0 : (stageIdx === 2 ? stageLocal : 1)
+    const lane1Pct = Math.min(100, Math.round(35 + provT * 65))
+    const lane2Pct = Math.min(100, Math.round(20 + provT * 80))
+    const lane3Pct = Math.min(100, Math.round(10 + provT * 90))
+    const sudoResumed = provT >= 0.65
+
+    return <section className="section coord-scroll-section" ref={trackRef} aria-label="Workstation provisioning lifecycle">
+        <div className="container coord-sticky-shell">
+            <div className="coord-head">
+                <p className="section-eyebrow">End-to-End Provisioning</p>
+                <h2 className="section-title">From fresh machine to verified workstation.</h2>
+            </div>
+
+            <div className="coord-grid">
+                <div className="coord-steps">
+                    <div className="coord-rail" aria-hidden="true">
+                        <div className="coord-rail-fill" style={{ height: Math.round(progress * 100) + "%" }} />
+                    </div>
+                    {STAGES.map((st, idx) => <button
+                        key={st.id}
+                        type="button"
+                        className={idx === stageIdx ? "coord-step is-active" : "coord-step"}
+                        onClick={() => jumpToStage(idx)}
+                    >
+                        <span className="coord-step-num tnum">{st.num}</span>
+                        <span className="coord-step-body">
+                            <span className="coord-step-title">{st.title}</span>
+                            <span className="coord-step-note">{st.note}</span>
+                        </span>
+                    </button>)}
+                </div>
+
+                <div className="coord-stage-card">
+                    <div className="coord-stage-head">
+                        <span className="coord-stage-tag tnum">STAGE {activeStage.num} / 04</span>
+                        <code className="coord-stage-code">{activeStage.code}</code>
+                    </div>
+
+                    <div className="coord-visual">
+                        {stageIdx === 0 && <div className="coord-presence-view">
+                            <div className="coord-col-head">
+                                <span><i className="ri-radar-line" aria-hidden="true" /> Concurrent Environment Probe</span>
+                                <span className="tnum">{scannedCount}/32 checked ({probePct}%)</span>
+                            </div>
+                            <div className="coord-meter-track">
+                                <div className="coord-meter-fill" style={{ width: probePct + "%" }} />
+                            </div>
+                            <div className="coord-presence-table">
+                                <div className="coord-pres-row is-head">
+                                    <span>Domain</span>
+                                    <span>Packages</span>
+                                    <span>State</span>
+                                </div>
+                                {PROBE_DOMAINS.map((d) => <div key={d.name} className="coord-pres-row">
+                                    <span>{d.name}</span>
+                                    <span className="coord-mono tnum">{d.count}</span>
+                                    <span className="coord-mono">{d.status}</span>
+                                </div>)}
+                            </div>
+                            <p className="coord-caption">Missing and outdated tools are automatically pre-selected before the TUI opens.</p>
+                        </div>}
+
+                        {stageIdx === 1 && <div className="termrec-shell">
+                            <TermrecCastPlayer
+                                cast={COFFEE_BUN_TUI_CAST}
+                                title="bun | interactive tree"
+                                autoplay={true}
+                                loop={true}
+                                fontSize={12}
+                            />
+                            <p className="termrec-caption">
+                                Powered by <a href="https://github.com/KennethanCeyer/termrec" target="_blank" rel="noopener noreferrer">termrec</a> (.cast)
+                            </p>
+                        </div>}
+
+                        {stageIdx === 2 && <div className="coord-guard-flow">
+                            <div className="coord-panel">
+                                <div className="coord-col-head">
+                                    <span><i className="ri-speed-up-line" aria-hidden="true" /> Parallel Provisioning Workers</span>
+                                    <span className="tnum">3 active streams</span>
+                                </div>
+                                <div className="coord-kv-list">
+                                    <div className="coord-kv-row">
+                                        <span>brew install zoxide ripgrep fzf</span>
+                                        <span className="tnum">{lane1Pct}%</span>
+                                    </div>
+                                    <div className="coord-meter-track">
+                                        <div className="coord-meter-fill" style={{ width: lane1Pct + "%" }} />
+                                    </div>
+                                    <div className="coord-kv-row">
+                                        <span>git clone powerlevel10k & omz plugins</span>
+                                        <span className="tnum">{lane2Pct}%</span>
+                                    </div>
+                                    <div className="coord-meter-track">
+                                        <div className="coord-meter-fill" style={{ width: lane2Pct + "%" }} />
+                                    </div>
+                                    <div className="coord-kv-row">
+                                        <span>MesloLGS NF -> user fonts directory</span>
+                                        <span className="tnum">{lane3Pct}%</span>
+                                    </div>
+                                    <div className="coord-meter-track">
+                                        <div className="coord-meter-fill" style={{ width: lane3Pct + "%" }} />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className={sudoResumed ? "coord-check-box is-lit" : "coord-check-box"}>
+                                <span className="coord-mono">Prerequisite Watcher (2s poll) | Java OpenJDK symlink</span>
+                                <span className="coord-mono">
+                                    {sudoResumed
+                                        ? "-> Detected symlink in /Library/Java/JavaVirtualMachines. Resumed automatically."
+                                        : "-> Why: register OpenJDK with java_home | Cmd: sudo ln -sfn ..."}
+                                </span>
+                            </div>
+                        </div>}
+
+                        {stageIdx === 3 && <div className="termrec-shell">
+                            <TermrecCastPlayer
+                                cast={COFFEE_BUN_DOCTOR_CAST}
+                                title="bun doctor"
+                                autoplay={true}
+                                loop={true}
+                                fontSize={12}
+                            />
+                            <p className="termrec-caption">
+                                Powered by <a href="https://github.com/KennethanCeyer/termrec" target="_blank" rel="noopener noreferrer">termrec</a> (.cast)
+                            </p>
+                        </div>}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+}

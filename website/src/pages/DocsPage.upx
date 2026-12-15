@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { DOC_CHAPTERS, DOC_GROUPS, findDocChapter } from '../data/docs.upx'
 import { CodeBlock } from '../components/CodeBlock.upx'
+import { TermrecCastPlayer } from '../components/TermrecCastPlayer.upx'
+import { COFFEE_BUN_DOCTOR_CAST, COFFEE_BUN_TUI_CAST } from '../data/casts.upx'
 
 export func DocsPage({ slug, navigate }) {
     const [query, setQuery] = useState("")
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
     const chapter = findDocChapter(slug || "tree-tui")
 
     const q = query.trim().toLowerCase()
@@ -28,7 +31,14 @@ export func DocsPage({ slug, navigate }) {
     const nextCh = curIdx + 1 < DOC_CHAPTERS.length ? DOC_CHAPTERS[curIdx + 1] : null
 
     const goDoc = (targetSlug) => {
+        setMobileMenuOpen(false)
         navigate("/docs/" + targetSlug)
+    }
+
+    const resolveCast = (castKey) => {
+        if castKey === "tui" { return { cast: COFFEE_BUN_TUI_CAST, title: "bun | interactive tree" } }
+        if castKey === "doctor" { return { cast: COFFEE_BUN_DOCTOR_CAST, title: "bun doctor" } }
+        return null
     }
 
     return <div className="docs-shell">
@@ -63,35 +73,106 @@ export func DocsPage({ slug, navigate }) {
         </aside>
 
         <article className="docs-article">
+            <div className="docs-mobile-bar">
+                <button
+                    type="button"
+                    className="docs-mobile-toggle"
+                    aria-expanded={mobileMenuOpen}
+                    onClick={() => setMobileMenuOpen((v) => !v)}
+                >
+                    <span className="docs-mobile-toggle-left">
+                        <i className="ri-menu-2-line" aria-hidden="true" />
+                        <span>Chapters</span>
+                    </span>
+                    <span className="docs-mobile-toggle-right">
+                        <span>{chapter.title}</span>
+                        <i className={mobileMenuOpen ? "ri-arrow-up-s-line" : "ri-arrow-down-s-line"} aria-hidden="true" />
+                    </span>
+                </button>
+                {mobileMenuOpen && <div className="docs-mobile-drawer">
+                    {DOC_GROUPS.map((grp) => {
+                        const items = DOC_CHAPTERS.filter((c) => c.group === grp)
+                        if items.length === 0 { return null }
+                        return <div key={grp} className="docs-group">
+                            <p className="docs-group-label">{grp}</p>
+                            {items.map((item) => <button
+                                key={item.slug}
+                                type="button"
+                                className={item.slug === chapter.slug ? "docs-nav-btn is-active" : "docs-nav-btn"}
+                                onClick={() => goDoc(item.slug)}
+                            >
+                                {item.title}
+                            </button>)}
+                        </div>
+                    })}
+                </div>}
+            </div>
+
             <p className="section-eyebrow">{chapter.group}</p>
             <h1>{chapter.title}</h1>
             <p>{chapter.description}</p>
 
-            {chapter.sections.map((sec) => <section key={sec.id}>
-                <h2 id={sec.id}>{sec.heading}</h2>
-                <p>{sec.body}</p>
-                {sec.code && <CodeBlock
-                    title={sec.codeTitle}
-                    lang={sec.codeLang || "bash"}
-                    code={sec.code}
-                />}
-                {sec.table && <div className="table-wrap">
-                    <table className="docs-table">
-                        <thead>
-                            <tr>
-                                {sec.table.headers.map((h) => <th key={h}>{h}</th>)}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {sec.table.rows.map((r, rIdx) => <tr key={rIdx}>
-                                {r.map((cell, cIdx) => <td key={cIdx}>
-                                    {cIdx === 0 ? <code>{cell}</code> : cell}
-                                </td>)}
-                            </tr>)}
-                        </tbody>
-                    </table>
-                </div>}
-            </section>)}
+            {chapter.sections.map((sec) => {
+                const castCfg = sec.castKey ? resolveCast(sec.castKey) : null
+                return <section key={sec.id}>
+                    <h2 id={sec.id}>{sec.heading}</h2>
+                    <p>{sec.body}</p>
+                    {castCfg && <div className="termrec-shell" style={{ margin: "16px 0" }}>
+                        <TermrecCastPlayer
+                            cast={castCfg.cast}
+                            title={castCfg.title}
+                            autoplay={true}
+                            loop={true}
+                            fontSize={12}
+                        />
+                        <p className="termrec-caption">
+                            Powered by <a href="https://github.com/KennethanCeyer/termrec" target="_blank" rel="noopener noreferrer">termrec</a> (.cast)
+                        </p>
+                    </div>}
+                    {sec.code && <CodeBlock
+                        title={sec.codeTitle}
+                        lang={sec.codeLang || "bash"}
+                        code={sec.code}
+                    />}
+                    {sec.table && <div className="table-wrap">
+                        <table className="docs-table">
+                            <thead>
+                                <tr>
+                                    {sec.table.headers.map((h) => <th key={h}>{h}</th>)}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {sec.table.rows.map((r, rIdx) => <tr key={rIdx}>
+                                    {r.map((cell, cIdx) => <td key={cIdx}>
+                                        {cIdx === 0 ? <code>{cell}</code> : cell}
+                                    </td>)}
+                                </tr>)}
+                            </tbody>
+                        </table>
+                    </div>}
+                </section>
+            })}
+
+            <div className="docs-contrib-bar">
+                <a
+                    href="https://github.com/KennethanCeyer/coffee-bun/edit/main/website/src/data/docs.upx"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="docs-contrib-link"
+                >
+                    <i className="ri-edit-line" aria-hidden="true" />
+                    <span>Edit this page on GitHub</span>
+                </a>
+                <a
+                    href="https://github.com/KennethanCeyer/coffee-bun/issues/new"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="docs-contrib-link"
+                >
+                    <i className="ri-bug-line" aria-hidden="true" />
+                    <span>Report an issue</span>
+                </a>
+            </div>
 
             <nav className="docs-pager" aria-label="Chapter pagination">
                 {prevCh ? <button type="button" className="docs-pager-btn" onClick={() => goDoc(prevCh.slug)}>

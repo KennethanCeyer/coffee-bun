@@ -29,6 +29,7 @@ export func Footer({ navigate }) {
                     <a href="/docs" onClick={(e) => go(e, "/docs")}>Docs</a>
                     <a href="/playground" onClick={(e) => go(e, "/playground")}>Configurator</a>
                     <a href="https://github.com/KennethanCeyer/coffee-bun" target="_blank" rel="noopener noreferrer">GitHub</a>
+                    <a href="https://github.com/sponsors/KennethanCeyer" target="_blank" rel="noopener noreferrer">Sponsor</a>
                 </div>
             </div>
 
@@ -38,7 +39,7 @@ export func Footer({ navigate }) {
                     {ECOSYSTEM_SITES.map((site) => <a
                         key={site.label}
                         href={site.href}
-                        className={site.current ? "is-current" : ""}
+                        className={site.current ? "footer-eco-link is-current" : "footer-eco-link"}
                         target={site.current ? undefined : "_blank"}
                         rel={site.current ? undefined : "noopener noreferrer"}
                     >

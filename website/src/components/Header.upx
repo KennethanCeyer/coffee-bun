@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 
-export func Header({ route, navigate, theme, toggleTheme }) {
+export func Header({ route, navigate, theme, toggleTheme, onOpenSearch }) {
     const [hidden, setHidden] = useState(false)
     const [mobileOpen, setMobileOpen] = useState(false)
+    const [isMac, setIsMac] = useState(false)
     const lastY = useRef(0)
 
     useEffect(() => {
         if typeof window === "undefined" { return }
+        const plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || ""
+        if new RegExp("Mac|iPhone|iPad|iPod", "i").test(plat) {
+            setIsMac(true)
+        }
         const onScroll = () => {
             const cur = window.scrollY
             const delta = cur - lastY.current
@@ -55,9 +60,29 @@ export func Header({ route, navigate, theme, toggleTheme }) {
                     >
                         {item.label}
                     </a>)}
+                    <a
+                        href="https://uplang.dev"
+                        className="nav-link"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        <span>up</span>
+                        <i className="ri-arrow-right-up-line" aria-hidden="true" />
+                    </a>
                 </nav>
 
                 <div className="header-actions">
+                    <button
+                        type="button"
+                        className="search-trigger"
+                        onClick={() => { if onOpenSearch { onOpenSearch() } }}
+                        aria-label={isMac ? "Search Coffee Bun documentation (Cmd+K)" : "Search Coffee Bun documentation (Ctrl+K)"}
+                        title={isMac ? "Search (Cmd+K)" : "Search (Ctrl+K)"}
+                    >
+                        <i className="ri-search-line" aria-hidden="true" />
+                        <span className="search-trigger-label">Search</span>
+                        <kbd className="search-trigger-kbd">{isMac ? "⌘K" : "Ctrl K"}</kbd>
+                    </button>
                     <a
                         href="https://github.com/KennethanCeyer/coffee-bun"
                         className="icon-btn"
@@ -112,6 +137,10 @@ export func Header({ route, navigate, theme, toggleTheme }) {
                 <span>{item.label}</span>
                 <i className="ri-arrow-right-s-line" aria-hidden="true" />
             </a>)}
+            <a href="https://uplang.dev" className="mobile-drawer-link" target="_blank" rel="noopener noreferrer">
+                <span>up Ecosystem</span>
+                <i className="ri-arrow-right-up-line" aria-hidden="true" />
+            </a>
             <a href="https://github.com/KennethanCeyer/coffee-bun" className="mobile-drawer-link" target="_blank" rel="noopener noreferrer">
                 <span>GitHub Repository</span>
                 <i className="ri-github-line" aria-hidden="true" />

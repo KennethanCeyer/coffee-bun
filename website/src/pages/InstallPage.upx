@@ -1,59 +1,38 @@
+import { useEffect, useState } from 'react'
 import { CodeBlock } from '../components/CodeBlock.upx'
+import { TermrecCastPlayer } from '../components/TermrecCastPlayer.upx'
+import { COFFEE_BUN_INSTALL_CAST } from '../data/casts.upx'
 
-export func InstallPage({ navigate }) {
-    const go = (e, path) => {
-        e.preventDefault()
-        navigate(path)
-    }
-
-    return <div className="section">
-        <div className="container" style={{ maxWidth: "820px" }}>
-            <p className="section-eyebrow">Install</p>
-            <h1 className="section-title">Install Coffee Bun</h1>
-            <p className="section-lead">
-                Bootstrap Coffee Bun with a single command on macOS, Linux, WSL, or Windows PowerShell. Both <code>bun</code> and <code>coffee-bun</code> are installed to your user PATH.
-            </p>
-
-            <h2 className="install-section-heading">1. macOS, Linux & WSL (One-Line Bootstrap)</h2>
-            <p className="install-note">
-                Checks for Go (installing via Homebrew, apt-get, dnf, or apk if needed), compiles the binary into <code>~/.local/bin/bun</code>, symlinks <code>coffee-bun</code>, and updates shell RC files.
-            </p>
-            <CodeBlock
-                title="bash / zsh"
-                lang="bash"
-                code="curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.sh | bash"
-            />
-
-            <h2 className="install-section-heading">2. Windows PowerShell (One-Line Bootstrap)</h2>
-            <p className="install-note">
-                Installs Go via winget when absent, builds <code>bun.exe</code> and <code>coffee-bun.exe</code> in <code>%USERPROFILE%\.local\bin</code>, and registers the directory on your User PATH.
-            </p>
-            <CodeBlock
-                title="powershell"
-                lang="powershell"
-                code="irm https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.ps1 | iex"
-            />
-
-            <h2 className="install-section-heading">3. Build from Source</h2>
-            <p className="install-note">
-                Requires Go 1.24+ and Git. Builds a stripped static binary and links both command aliases locally.
-            </p>
-            <CodeBlock
-                title="shell"
-                lang="bash"
-                code={`git clone https://github.com/KennethanCeyer/coffee-bun.git
+const INSTALL_TABS = [
+    {
+        id: "unix",
+        label: "macOS / Linux / WSL",
+        title: "bash / zsh",
+        lang: "bash",
+        note: "Checks for Go (installing via Homebrew, apt-get, dnf, or apk if needed), compiles the binary into ~/.local/bin/bun, symlinks coffee-bun, and wires shell PATH hooks.",
+        code: "curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.sh | bash"
+    },
+    {
+        id: "windows",
+        label: "Windows PowerShell",
+        title: "powershell",
+        lang: "powershell",
+        note: "Installs Go via winget when absent, compiles bun.exe and coffee-bun.exe into %USERPROFILE%\\.local\\bin, and adds the directory to your User PATH.",
+        code: "irm https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.ps1 | iex"
+    },
+    {
+        id: "source",
+        label: "Build from Source",
+        title: "shell",
+        lang: "bash",
+        note: "Requires Go 1.24+ and Git. Builds a stripped static binary and links both bun and coffee-bun locally.",
+        code: `git clone https://github.com/KennethanCeyer/coffee-bun.git
 cd coffee-bun
-make install`}
-            />
+make install`
+    }
+]
 
-            <h2 className="install-section-heading">4. Verify bun & coffee-bun on PATH</h2>
-            <p className="install-note">
-                Open a new terminal session (or reload <code>~/.zshrc</code> / <code>~/.bashrc</code>) and verify that both commands resolve before running diagnostics.
-            </p>
-            <CodeBlock
-                title="verify"
-                lang="bash"
-                code={`# Confirm binaries are on PATH
+const VERIFY_CMDS = `# Confirm both aliases are on PATH
 which bun coffee-bun
 
 # Inspect installed tools and pending updates
@@ -63,16 +42,118 @@ bun check
 bun doctor
 
 # Launch the interactive Tree TUI
-bun`}
-            />
+bun`
 
-            <div className="btn-row" style={{ marginTop: "32px" }}>
+const PROVISION_CMDS = `# Unattended install for fresh laptops or dotfiles
+bun install all
+
+# Provision specific domains
+bun install terminal languages cli
+
+# Layer a team or MDM profile
+bun install all --config /etc/coffee-bun/bun.yaml`
+
+export func InstallPage({ navigate }) {
+    const [tabId, setTabId] = useState("unix")
+
+    useEffect(() => {
+        if typeof navigator === "undefined" { return }
+        const ua = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || ""
+        if new RegExp("Win", "i").test(ua) {
+            setTabId("windows")
+        }
+    }, [])
+
+    const go = (e, path) => {
+        e.preventDefault()
+        navigate(path)
+    }
+
+    let current = INSTALL_TABS[0]
+    for (let i = 0; i < INSTALL_TABS.length; i = i + 1) {
+        if INSTALL_TABS[i].id === tabId {
+            current = INSTALL_TABS[i]
+            break
+        }
+    }
+
+    return <div className="section">
+        <div className="container" style={{ maxWidth: "860px" }}>
+            <p className="section-eyebrow">Install</p>
+            <h1 className="section-title">Install Coffee Bun</h1>
+            <p className="section-lead">
+                Bootstrap Coffee Bun with a single command on macOS, Linux, WSL, or Windows PowerShell. Both <code className="inline-code">bun</code> and <code className="inline-code">coffee-bun</code> are installed to your user PATH.
+            </p>
+
+            <section className="install-step">
+                <div className="install-step-head">
+                    <span className="install-step-num tnum">01</span>
+                    <h2 className="install-step-title">Bootstrap binary & aliases</h2>
+                </div>
+                <p className="install-note">{current.note}</p>
+
+                <div className="install-tabs" role="tablist" aria-label="Install methods">
+                    {INSTALL_TABS.map((t) => <button
+                        key={t.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={tabId === t.id}
+                        className={tabId === t.id ? "install-tab is-active" : "install-tab"}
+                        onClick={() => setTabId(t.id)}
+                    >
+                        {t.label}
+                    </button>)}
+                </div>
+                <CodeBlock title={current.title} lang={current.lang} code={current.code} />
+
+                <div className="termrec-shell" style={{ marginTop: "20px" }}>
+                    <TermrecCastPlayer
+                        cast={COFFEE_BUN_INSTALL_CAST}
+                        title="coffee-bun bootstrap"
+                        autoplay={true}
+                        loop={true}
+                        fontSize={12}
+                    />
+                    <p className="termrec-caption">
+                        Powered by <a href="https://github.com/KennethanCeyer/termrec" target="_blank" rel="noopener noreferrer">termrec</a> (.cast)
+                    </p>
+                </div>
+
+                <div className="callout-flat">
+                    Both <code className="inline-code">bun</code> and <code className="inline-code">coffee-bun</code> resolve to the same binary in <code className="inline-code">~/.local/bin</code> (or <code className="inline-code">%USERPROFILE%\.local\bin</code> on Windows). Reload your shell if the new PATH entry is not active yet.
+                </div>
+            </section>
+
+            <section className="install-step">
+                <div className="install-step-head">
+                    <span className="install-step-num tnum">02</span>
+                    <h2 className="install-step-title">Verify PATH & run diagnostics</h2>
+                </div>
+                <p className="install-note">
+                    Confirm the binary resolves on PATH, inspect installed tool versions, and run the 22-point workstation health check.
+                </p>
+                <CodeBlock title="verify" lang="bash" code={VERIFY_CMDS} />
+            </section>
+
+            <section className="install-step">
+                <div className="install-step-head">
+                    <span className="install-step-num tnum">03</span>
+                    <h2 className="install-step-title">Headless & MDM provisioning</h2>
+                </div>
+                <p className="install-note">
+                    Automate fresh workstations without opening the TUI, or layer corporate packages and post-install hooks from <code className="inline-code">bun.yaml</code>.
+                </p>
+                <CodeBlock title="provision" lang="bash" code={PROVISION_CMDS} />
+            </section>
+
+            <div className="btn-row" style={{ marginTop: "36px" }}>
                 <a href="/playground" className="btn-primary" onClick={(e) => go(e, "/playground")}>
+                    <i className="ri-equalizer-line" aria-hidden="true" />
                     <span>Open Workstation Configurator</span>
-                    <i className="ri-arrow-right-line" aria-hidden="true" />
                 </a>
                 <a href="/docs/tree-tui" className="btn-secondary" onClick={(e) => go(e, "/docs/tree-tui")}>
                     <span>Read TUI & Vim Controls</span>
+                    <i className="ri-arrow-right-line" aria-hidden="true" />
                 </a>
             </div>
         </div>
