@@ -1,0 +1,52 @@
+name: Feature request
+description: Propose a new capability, API, or improvement for coffee-bun
+title: "[feat]: "
+labels:
+  - "enhancement"
+  - "status: needs-triage"
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Target area
+      options:
+        - "Package & tool installer"
+        - "Interactive tree TUI"
+        - "System diagnostics & config"
+        - "Cross-platform OS support"
+        - "Documentation & Website"
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: Explain what task is currently hard, slow, or impossible.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Sketch the desired syntax, CLI interface, or behavior.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Any workarounds or alternative designs you evaluated.
+
+  - type: dropdown
+    id: breaking
+    attributes:
+      label: Compatibility impact
+      options:
+        - "Backwards compatible"
+        - "Potentially breaking change"
+        - "Not sure"
+    validations:
+      required: true

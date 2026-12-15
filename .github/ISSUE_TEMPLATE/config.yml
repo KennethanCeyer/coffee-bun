@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://coffee-bun.uplang.dev/docs
+    about: Browse guides, installation steps, and API reference for coffee-bun.
+  - name: Security vulnerability report
+    url: https://github.com/KennethanCeyer/coffee-bun/security/advisories/new
+    about: Report security issues privately via GitHub Security Advisories.
