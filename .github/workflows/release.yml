@@ -78,8 +78,8 @@ jobs:
             tar -czf "dist/release/coffee-bun-${TAG}-${label}.tar.gz" -C "${stage}" bin LICENSE README.md
           }
 
-          build_tar "" "linux-x86_64"
-          build_tar "aarch64-linux-gnu" "linux-aarch64"
+          build_tar "x86_64-linux-musl" "linux-x86_64"
+          build_tar "aarch64-linux-musl" "linux-aarch64"
           build_tar "aarch64-macos" "darwin-arm64"
           build_tar "x86_64-macos" "darwin-x86_64"
 
