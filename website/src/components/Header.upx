@@ -1,158 +1,29 @@
-import { useEffect, useRef, useState } from 'react'
+import { SiteHeader } from 'wrapup'
+import { DOC_CHAPTERS, DOC_GROUPS } from '../data/docs.upx'
 
 func BrandLogo() {
-    return <span className="brand-logo" aria-hidden="true">
-        <svg viewBox="6 8 20 15" width="26" height="20" fill="none">
-            <path d="M11 8H21V11H24V15H26V23H6V15H8V11H11V8ZM11 15V19H21V15H11Z" fill="currentColor" fillRule="evenodd" clipRule="evenodd" />
-        </svg>
-    </span>
+    return <svg viewBox="6 8 20 15" width="26" height="20" fill="none">
+        <path d="M11 8H21V11H24V15H26V23H6V15H8V11H11V8ZM11 15V19H21V15H11Z" fill="currentColor" fillRule="evenodd" clipRule="evenodd" />
+    </svg>
 }
 
 export func Header({ route, navigate, theme, toggleTheme, onOpenSearch }) {
-    const [hidden, setHidden] = useState(false)
-    const [mobileOpen, setMobileOpen] = useState(false)
-    const [isMac, setIsMac] = useState(false)
-    const lastY = useRef(0)
-
-    useEffect(() => {
-        if typeof window === "undefined" { return }
-        const plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || ""
-        if new RegExp("Mac|iPhone|iPad|iPod", "i").test(plat) {
-            setIsMac(true)
-        }
-        const onScroll = () => {
-            const cur = window.scrollY
-            const delta = cur - lastY.current
-            if Math.abs(delta) < 28 { return }
-            if cur < 80 { setHidden(false) }
-            else if delta > 0 { setHidden(true) }
-            else { setHidden(false) }
-            lastY.current = cur
-        }
-        window.addEventListener("scroll", onScroll, { passive: true })
-        return () => window.removeEventListener("scroll", onScroll)
-    }, [])
-
-    const navItems = [
-        { label: "Install", path: "/install" },
-        { label: "Docs", path: "/docs" },
-        { label: "Configurator", path: "/playground" }
-    ]
-
-    const isActive = (p) => {
-        if p === "/docs" { return route === "/docs" || route.startsWith("/docs/") }
-        return route === p
-    }
-
-    const go = (e, path) => {
-        e.preventDefault()
-        setMobileOpen(false)
-        navigate(path)
-    }
-
-    return <>
-        <header className={hidden ? "site-header is-hidden" : "site-header"}>
-            <div className="header-inner">
-                <a href="/" className="brand-link" onClick={(e) => go(e, "/")} aria-label="Coffee Bun home">
-                    <BrandLogo />
-                    <span>coffee-bun</span>
-                    <span className="brand-sub">v1.0</span>
-                </a>
-
-                <nav className="nav-links" aria-label="Primary">
-                    {navItems.map((item) => <a
-                        key={item.path}
-                        href={item.path}
-                        className={isActive(item.path) ? "nav-link is-active" : "nav-link"}
-                        onClick={(e) => go(e, item.path)}
-                    >
-                        {item.label}
-                    </a>)}
-                    <a
-                        href="https://uplang.dev"
-                        className="nav-link"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        <span>up</span>
-                        <i className="ri-arrow-right-up-line" aria-hidden="true" />
-                    </a>
-                </nav>
-
-                <div className="header-actions">
-                    <button
-                        type="button"
-                        className="search-trigger"
-                        onClick={() => { if onOpenSearch { onOpenSearch() } }}
-                        aria-label={isMac ? "Search Coffee Bun documentation (Cmd+K)" : "Search Coffee Bun documentation (Ctrl+K)"}
-                        title={isMac ? "Search (Cmd+K)" : "Search (Ctrl+K)"}
-                    >
-                        <i className="ri-search-line" aria-hidden="true" />
-                        <span className="search-trigger-label">Search</span>
-                        <kbd className="search-trigger-kbd">{isMac ? "⌘K" : "Ctrl K"}</kbd>
-                    </button>
-                    <a
-                        href="https://github.com/KennethanCeyer/coffee-bun"
-                        className="icon-btn"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label="GitHub repository"
-                        title="GitHub: KennethanCeyer/coffee-bun"
-                    >
-                        <i className="ri-github-line" aria-hidden="true" />
-                    </a>
-                    <button
-                        type="button"
-                        className="icon-btn"
-                        onClick={toggleTheme}
-                        aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-                        title={theme === "dark" ? "Light mode" : "Dark mode"}
-                    >
-                        <i className={theme === "dark" ? "ri-sun-line" : "ri-moon-line"} aria-hidden="true" />
-                    </button>
-                    <button
-                        type="button"
-                        className="icon-btn mobile-menu-btn"
-                        onClick={() => setMobileOpen(true)}
-                        aria-label="Open menu"
-                    >
-                        <i className="ri-menu-line" aria-hidden="true" />
-                    </button>
-                </div>
-            </div>
-        </header>
-
-        {mobileOpen && <div className="mobile-drawer" role="dialog" aria-label="Navigation menu">
-            <div className="mobile-drawer-head">
-                <span className="brand-link">
-                    <BrandLogo />
-                    <span>coffee-bun</span>
-                </span>
-                <button type="button" className="icon-btn" onClick={() => setMobileOpen(false)} aria-label="Close menu">
-                    <i className="ri-close-line" aria-hidden="true" />
-                </button>
-            </div>
-            <a href="/" className={route === "/" ? "mobile-drawer-link is-active" : "mobile-drawer-link"} onClick={(e) => go(e, "/")}>
-                <span>Home</span>
-                <i className="ri-arrow-right-s-line" aria-hidden="true" />
-            </a>
-            {navItems.map((item) => <a
-                key={item.path}
-                href={item.path}
-                className={isActive(item.path) ? "mobile-drawer-link is-active" : "mobile-drawer-link"}
-                onClick={(e) => go(e, item.path)}
-            >
-                <span>{item.label}</span>
-                <i className="ri-arrow-right-s-line" aria-hidden="true" />
-            </a>)}
-            <a href="https://uplang.dev" className="mobile-drawer-link" target="_blank" rel="noopener noreferrer">
-                <span>up Ecosystem</span>
-                <i className="ri-arrow-right-up-line" aria-hidden="true" />
-            </a>
-            <a href="https://github.com/KennethanCeyer/coffee-bun" className="mobile-drawer-link" target="_blank" rel="noopener noreferrer">
-                <span>GitHub Repository</span>
-                <i className="ri-github-line" aria-hidden="true" />
-            </a>
-        </div>}
-    </>
+    return <SiteHeader
+        brand={{ name: "coffee-bun", badge: "v1.0", href: "/", ariaLabel: "Coffee Bun home", logoNode: <BrandLogo /> }}
+        navItems={[
+            { label: "Install", href: "/install" },
+            { label: "Docs", href: "/docs", isDocs: true },
+            { label: "Configurator", href: "/playground" },
+            { label: "up", href: "https://uplang.dev", external: true }
+        ]}
+        docsChapters={DOC_CHAPTERS}
+        docsGroups={DOC_GROUPS}
+        route={route}
+        navigate={navigate}
+        theme={theme}
+        toggleTheme={toggleTheme}
+        onOpenSearch={onOpenSearch}
+        repoUrl="https://github.com/KennethanCeyer/coffee-bun"
+        repoTitle="GitHub: KennethanCeyer/coffee-bun"
+    />
 }
