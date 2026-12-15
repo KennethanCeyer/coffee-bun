@@ -1,0 +1,9 @@
+[package]
+name = "coffee-bun"
+version = "1.0.0"
+description = "Cross-platform workstation bootstrapper, interactive Tree TUI, 22-point diagnostics, and Homebrew bundle manager written in up"
+license = "MIT"
+
+[dependencies]
+
+[dev]

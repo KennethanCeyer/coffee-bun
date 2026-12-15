@@ -1,0 +1,156 @@
+##! Process execution and environment abstraction supporting deterministic testing.
+
+import os
+import file
+import process
+import currentPlatform, userHomeDir, shellQuote from model
+
+## Result of capturing a command's stdout and exit status.
+class CmdResult {
+    exitCode: int
+    output: str
+
+    func init(exitCode: int, output: str) {
+        this.exitCode = exitCode
+        this.output = output
+    }
+}
+
+## Encapsulates shell execution, binary lookup, and platform context.
+class ExecEnv {
+    plat: str
+    homeDir: str
+    workDir: str
+    mockMode: bool
+    mockOutputs: Map<str, str>
+    mockExitCodes: Map<str, int>
+    mockBins: Map<str, bool>
+    mockPaths: Map<str, bool>
+    mockEnvVars: Map<str, str>
+    executedCmds: List<str>
+
+    func init(plat: str, homeDir: str, workDir: str) {
+        this.plat = plat
+        this.homeDir = homeDir
+        this.workDir = workDir
+        this.mockMode = false
+        this.mockOutputs = Map<str, str>()
+        this.mockExitCodes = Map<str, int>()
+        this.mockBins = Map<str, bool>()
+        this.mockPaths = Map<str, bool>()
+        this.mockEnvVars = Map<str, str>()
+        this.executedCmds = List<str>()
+    }
+
+    ## Registers a mocked command response when running in deterministic test mode.
+    func setMockCmd(cmd: str, exitCode: int, output: str) {
+        this.mockMode = true
+        this.mockExitCodes[cmd] = exitCode
+        this.mockOutputs[cmd] = output
+    }
+
+    ## Marks a binary as available or missing in mock mode.
+    func setMockBin(binName: str, available: bool) {
+        this.mockMode = true
+        this.mockBins[binName] = available
+    }
+
+    ## Marks a filesystem path as existing or absent in mock mode.
+    func setMockPath(p: str, exists: bool) {
+        this.mockMode = true
+        this.mockPaths[p] = exists
+    }
+
+    ## Sets a mocked environment variable value.
+    func setMockEnv(key: str, val: str) {
+        this.mockMode = true
+        this.mockEnvVars[key] = val
+    }
+
+    ## Reads an environment variable, consulting mock overrides first.
+    func envVal(key: str) -> str {
+        if this.mockMode && this.mockEnvVars.has(key) {
+            return this.mockEnvVars[key]
+        }
+        return os.env(key)
+    }
+
+    ## Checks whether a filesystem path exists.
+    func pathExists(p: str) -> bool {
+        if p == "" { return false }
+        if this.mockMode && this.mockPaths.has(p) {
+            return this.mockPaths[p]
+        }
+        return file.exists(p)
+    }
+
+    ## Checks whether a directory exists.
+    func dirExists(p: str) -> bool {
+        if p == "" { return false }
+        if this.mockMode && this.mockPaths.has(p) {
+            return this.mockPaths[p]
+        }
+        return file.isDir(p)
+    }
+
+    ## Checks whether an executable binary resolves on PATH.
+    func hasBin(binName: str) -> bool {
+        if binName == "" { return false }
+        if this.mockMode {
+            if this.mockBins.has(binName) {
+                return this.mockBins[binName]
+            }
+            return false
+        }
+        if this.plat == "windows" {
+            rc = process.exec("where " + binName + " >NUL 2>&1")
+            return rc == 0
+        }
+        rc = process.exec("command -v " + shellQuote(binName) + " >/dev/null 2>&1")
+        return rc == 0
+    }
+
+    ## Executes a shell command and returns its exit code and trimmed output.
+    func capture(cmd: str) -> CmdResult {
+        this.executedCmds.push(cmd)
+        if this.mockMode {
+            if this.mockExitCodes.has(cmd) {
+                out = ""
+                if this.mockOutputs.has(cmd) { out = this.mockOutputs[cmd] }
+                return CmdResult(this.mockExitCodes[cmd], out)
+            }
+            return CmdResult(1, "")
+        }
+        if this.plat == "windows" {
+            out = process.capture(cmd + " 2>NUL").trim()
+            rc = 0
+            if out == "" {
+                rc = process.exec(cmd + " >NUL 2>&1")
+            }
+            return CmdResult(rc, out)
+        }
+        out = process.capture(cmd + " 2>/dev/null").trim()
+        rc = 0
+        if out == "" {
+            rc = process.exec(cmd + " >/dev/null 2>&1")
+        }
+        return CmdResult(rc, out)
+    }
+
+    ## Executes a command returning only its exit code.
+    func run(cmd: str) -> int {
+        this.executedCmds.push(cmd)
+        if this.mockMode {
+            if this.mockExitCodes.has(cmd) {
+                return this.mockExitCodes[cmd]
+            }
+            return 0
+        }
+        return process.exec(cmd)
+    }
+}
+
+## Creates a live ExecEnv targeting the current host machine.
+func liveExecEnv() -> ExecEnv {
+    return ExecEnv(currentPlatform(), userHomeDir(), "")
+}

@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://github.com/KennethanCeyer/coffee-bun/actions"><img src="https://github.com/KennethanCeyer/coffee-bun/actions/workflows/ci.yml/badge.svg" alt="CI Status"></a>
-  <a href="https://golang.org"><img src="https://img.shields.io/badge/Go-1.24+-00ADD8?style=flat&logo=go" alt="Go Version"></a>
+  <a href="https://uplang.dev"><img src="https://img.shields.io/badge/Built%20with-up-101216?style=flat" alt="Built with up"></a>
   <a href="https://github.com/KennethanCeyer/coffee-bun"><img src="https://img.shields.io/badge/Platform-macOS%20%7C%20Linux%20%7C%20Windows-A67B5B?style=flat" alt="Platform"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License"></a>
 </p>
@@ -58,8 +58,9 @@ While you enjoy your break, **Coffee Bun** takes care of the heavy lifting in th
   - Independent Git clones, font downloads, and package manager installations run concurrently with real-time progress streaming and a smooth shimmering status indicator.
 - **Friendly Prerequisite & Sudo Watcher**:
   - When manual or elevated actions are needed, Coffee Bun explains **Why** the action is needed, **How** to complete it, and provides the exact copyable **Cmd**, polling every 2 seconds to resume automatically once complete.
-- **Comprehensive System Diagnostics (`bun doctor`) & One-Stop Upgrader (`bun update`)**:
-  - Inspects OS health, locale, network connectivity, package managers, Git identity, SSH keys, Nerd Fonts, shell hooks, language runtimes, and available package updates.
+- **Native `up` Binary & First-Class Homebrew Integration (`bun brew`)**:
+  - Compiled natively with LLVM `-O2` via [`up`](https://uplang.dev) (~364 KB standalone binary, zero Go runtime dependency).
+  - Ships with `Formula/coffee-bun.rb` for Homebrew tap installation plus `bun brew status`, `bun brew formula`, `bun brew brewfile`, and `bun brew sync`.
 
 ---
 
@@ -104,7 +105,16 @@ While you enjoy your break, **Coffee Bun** takes care of the heavy lifting in th
 
 ## Installation
 
-### 1. macOS, Linux & WSL (One-Line Bootstrap)
+### 1. Homebrew (macOS & Linux)
+
+```bash
+brew tap KennethanCeyer/coffee-bun https://github.com/KennethanCeyer/coffee-bun
+brew install --HEAD coffee-bun
+```
+
+---
+
+### 2. macOS, Linux & WSL (One-Line Bootstrap)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.sh | bash
@@ -112,7 +122,7 @@ curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/inst
 
 ---
 
-### 2. Windows PowerShell (One-Line Bootstrap)
+### 3. Windows PowerShell (One-Line Bootstrap)
 
 ```powershell
 irm https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.ps1 | iex
@@ -120,12 +130,21 @@ irm https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.ps1
 
 ---
 
-### 3. Build from Source
+### 4. Build from Source (`up`)
+
+Requires the [`up`](https://uplang.dev) compiler:
 
 ```bash
 git clone https://github.com/KennethanCeyer/coffee-bun.git
 cd coffee-bun
 make install
+```
+
+Run tests and check coverage (90%+ enforced in CI):
+
+```bash
+up lint src/ tests/
+up test --coverage tests/
 ```
 
 > **Note:** Both `bun` and `coffee-bun` are available in your PATH after installation.
@@ -274,9 +293,29 @@ bun doctor
 
 ---
 
+### Homebrew Integration (`bun brew`)
+
+Inspect Homebrew health, export a portable `Brewfile` from your active catalog and `bun.yaml`, regenerate `Formula/coffee-bun.rb`, or sync missing Homebrew packages:
+
+```bash
+# Inspect Homebrew version, prefix, installed counts, and outdated packages
+bun brew status
+
+# Export a Brewfile from the effective catalog + bun.yaml
+bun brew brewfile --write ./Brewfile
+
+# Sync missing Homebrew formulae and casks
+bun brew sync
+
+# Generate or refresh Formula/coffee-bun.rb
+bun brew formula --write Formula/coffee-bun.rb
+```
+
+---
+
 ### Customization & Enterprise Setup (`bun.yaml`)
 
-Coffee Bun supports organization and project-level customization via declarative YAML configuration. You can add internal company CLIs, custom VPNs, private registries, team stack presets, and lifecycle hooks without modifying any Go code.
+Coffee Bun supports organization and project-level customization via declarative YAML configuration. You can add internal company CLIs, custom VPNs, private registries, team stack presets, and lifecycle hooks without modifying any source code.
 
 Place a `bun.yaml` file in your repository, home directory (`~/.config/coffee-bun/bun.yaml`), or enterprise MDM path (`/etc/coffee-bun/bun.yaml`):
 

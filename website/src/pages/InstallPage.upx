@@ -9,23 +9,32 @@ const INSTALL_TABS = [
         label: "macOS / Linux / WSL",
         title: "bash / zsh",
         lang: "bash",
-        note: "Checks for Go (installing via Homebrew, apt-get, dnf, or apk if needed), compiles the binary into ~/.local/bin/bun, symlinks coffee-bun, and wires shell PATH hooks.",
+        note: "Installs the up compiler if absent, compiles a native LLVM -O2 binary into ~/.local/bin/bun (~364 KB), symlinks coffee-bun, and wires shell PATH hooks.",
         code: "curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.sh | bash"
+    },
+    {
+        id: "brew",
+        label: "Homebrew",
+        title: "homebrew",
+        lang: "bash",
+        note: "Installs coffee-bun via the official Formula/coffee-bun.rb on macOS or Linuxbrew and links both bun and coffee-bun into Homebrew's bin directory.",
+        code: `brew tap KennethanCeyer/coffee-bun https://github.com/KennethanCeyer/coffee-bun
+brew install --HEAD coffee-bun`
     },
     {
         id: "windows",
         label: "Windows PowerShell",
         title: "powershell",
         lang: "powershell",
-        note: "Installs Go via winget when absent, compiles bun.exe and coffee-bun.exe into %USERPROFILE%\\.local\\bin, and adds the directory to your User PATH.",
+        note: "Installs the up compiler when absent, compiles bun.exe and coffee-bun.exe into %USERPROFILE%\\.local\\bin, and adds the directory to your User PATH.",
         code: "irm https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.ps1 | iex"
     },
     {
         id: "source",
-        label: "Build from Source",
+        label: "Build from Source (up)",
         title: "shell",
         lang: "bash",
-        note: "Requires Go 1.24+ and Git. Builds a stripped static binary and links both bun and coffee-bun locally.",
+        note: "Requires the up compiler (https://uplang.dev). Compiles an optimized native binary and installs both bun and coffee-bun aliases locally.",
         code: `git clone https://github.com/KennethanCeyer/coffee-bun.git
 cd coffee-bun
 make install`
@@ -49,6 +58,11 @@ bun install all
 
 # Provision specific domains
 bun install terminal languages cli
+
+# Inspect Homebrew, export Brewfile, or sync Homebrew formulae & casks
+bun brew status
+bun brew brewfile --write ./Brewfile
+bun brew sync
 
 # Layer a team or MDM profile
 bun install all --config /etc/coffee-bun/bun.yaml`

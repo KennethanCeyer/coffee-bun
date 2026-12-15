@@ -6,6 +6,7 @@ import { TermrecCastPlayer } from '../components/TermrecCastPlayer.upx'
 import { WorkstationScrollShowcase } from '../components/WorkstationScrollShowcase.upx'
 import { COFFEE_BUN_HERO_CAST } from '../data/casts.upx'
 
+const BREW_INSTALL = "brew tap KennethanCeyer/coffee-bun https://github.com/KennethanCeyer/coffee-bun && brew install --HEAD coffee-bun"
 const UNIX_INSTALL = "curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.sh | bash"
 const WIN_INSTALL = "irm https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.ps1 | iex"
 
@@ -124,10 +125,31 @@ bun update
 bun check`
     },
     {
+        id: "brew",
+        label: "Homebrew & Brewfile",
+        eyebrow: "First-class Homebrew integration",
+        heading: "Inspect Homebrew, export Brewfiles, and sync formulae or casks",
+        bullets: [
+            "Audit Homebrew version, prefix, formula/cask counts, and outdated packages",
+            "Export a clean Brewfile (including private taps) from your catalog and bun.yaml",
+            "Generate Formula/coffee-bun.rb or sync missing Homebrew packages in one command"
+        ],
+        title: "shell",
+        lang: "bash",
+        code: `# Check Homebrew prefix, counts, and outdated items
+bun brew status
+
+# Export Brewfile from catalog + bun.yaml
+bun brew brewfile --write ./Brewfile
+
+# Sync missing Homebrew formulae and casks
+bun brew sync`
+    },
+    {
         id: "yaml",
         label: "bun.yaml & MDM",
         eyebrow: "Enterprise customization",
-        heading: "Layer internal CLIs and hooks with zero Go code changes",
+        heading: "Layer internal CLIs and hooks with zero source code changes",
         bullets: [
             "Auto-discovers --config, ./bun.yaml, ~/.config/coffee-bun/bun.yaml, and /etc/coffee-bun/bun.yaml",
             "Overrides core packages by matching package ID or defines custom groups",
@@ -221,7 +243,7 @@ export func HomePage({ navigate, theme }) {
         }
     }, [])
 
-    const activeCmd = bootOs === "windows" ? WIN_INSTALL : UNIX_INSTALL
+    const activeCmd = bootOs === "windows" ? WIN_INSTALL : (bootOs === "brew" ? BREW_INSTALL : UNIX_INSTALL)
 
     const copyInstall = () => {
         if typeof navigator !== "undefined" && navigator.clipboard {
@@ -281,6 +303,16 @@ export func HomePage({ navigate, theme }) {
                                 >
                                     <i className="ri-terminal-line" aria-hidden="true" />
                                     <span>macOS / Linux / WSL</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={bootOs === "brew"}
+                                    className={bootOs === "brew" ? "install-tab is-active" : "install-tab"}
+                                    onClick={() => setBootOs("brew")}
+                                >
+                                    <i className="ri-cup-line" aria-hidden="true" />
+                                    <span>Homebrew</span>
                                 </button>
                                 <button
                                     type="button"

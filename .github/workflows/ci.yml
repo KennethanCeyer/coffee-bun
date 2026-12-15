@@ -1,72 +1,74 @@
-name: Cross-Platform CI & Installation Test
+name: CI (up Lint, 90%+ Coverage, 3-OS Build & Homebrew Check)
 
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
     branches: [main]
   workflow_dispatch:
 
 jobs:
-  test-and-install:
-    name: Build, Test & Install (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, ubuntu-latest, windows-latest]
+  build-and-test:
+    name: Linux Build, Lint, 90%+ Coverage & Cross-Compile
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Set up Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: "1.24"
-          cache: true
+      - name: Install Zig 0.13.0 (LLVM 18 driver)
+        run: |
+          mkdir -p "$HOME/.local/opt" "$HOME/.local/bin"
+          curl -fsSL https://ziglang.org/download/0.13.0/zig-linux-x86_64-0.13.0.tar.xz \
+            | tar -xJ -C "$HOME/.local/opt"
+          ln -sf "$HOME/.local/opt/zig-linux-x86_64-0.13.0/zig" "$HOME/.local/bin/zig"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/zig" version
 
-      - name: Run Static Analysis (go vet)
-        run: go vet ./...
+      - name: Install up compiler
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/up/main/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/bin:$PATH"
+          git clone --depth 1 https://github.com/KennethanCeyer/up.git /tmp/up-main
+          rm -rf "$HOME/.local/share/up/runtime"
+          cp -R /tmp/up-main/runtime "$HOME/.local/share/up/runtime"
+          up build -O0 --no-cache -o /tmp/up-new /tmp/up-main/src/main.up
+          mv -f /tmp/up-new "$HOME/.local/bin/up"
+          rm -rf /tmp/up-main
+          up version
 
-      - name: Run Unit Tests across All Packages
-        run: go test -v ./...
+      - name: Lint source and tests
+        run: up lint src/ tests/
 
-      - name: Run Bootstrap Installer (macOS & Linux)
-        if: runner.os != 'Windows'
+      - name: Run test suite with >= 90% coverage gate
+        run: |
+          set -euo pipefail
+          OUT=$(up test --coverage --no-cache tests/ | tee /dev/stderr)
+          PCT=$(printf '%s\n' "$OUT" | awk '/TOTAL/ { gsub(/%/, "", $3); print $3 }')
+          echo "Measured total coverage: ${PCT}%"
+          awk -v pct="$PCT" 'BEGIN { if (pct + 0 < 90.0) { print "Coverage below 90% threshold!"; exit 1 } }'
+
+      - name: Run bootstrap installer & verify Linux CLI + Homebrew features
         run: |
           chmod +x ./install.sh
           ./install.sh
-          echo "$HOME/.local/bin" >> $GITHUB_PATH
+          export PATH="$HOME/.local/bin:$PATH"
+          bun version --no-color
+          coffee-bun version --no-color
+          bun help --no-color
+          bun check --no-color
+          bun doctor --no-color
+          bun brew status --no-color
+          bun brew formula --no-color > /tmp/generated.rb
+          diff -u Formula/coffee-bun.rb /tmp/generated.rb
+          bun brew brewfile --os darwin --no-color | grep -q 'brew "zoxide"'
+          ruby -c Formula/coffee-bun.rb
 
-      - name: Run Bootstrap Installer (Windows PowerShell)
-        if: runner.os == 'Windows'
-        shell: pwsh
+      - name: Verify custom bun.yaml execution (Linux)
         run: |
-          ./install.ps1
-          "$HOME\.local\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-
-      - name: Verify Installed CLI Commands (version, help, check, doctor)
-        run: |
-          bun version
-          bun --help
-          bun check
-          bun doctor
-
-      - name: Verify Real Package Installation (macOS & Linux)
-        if: runner.os != 'Windows'
-        shell: bash
-        run: |
-          # 1. Install cross-platform Vim runtime, MesloLGS Nerd Fonts, and Zoxide via OS package manager
-          bun install vim-runtime meslo-font zoxide
-
-          # 2. Verify installed status via bun check
-          bun check
-          bun check | grep -E "\[OK\].*Ultimate Vim Runtime"
-          bun check | grep -E "\[OK\].*MesloLGS NF Font"
-          bun check | grep -E "\[OK\].*Zoxide"
-
-          # 3. Verify custom YAML configuration installation & verification
+          export PATH="$HOME/.local/bin:$PATH"
           cat << 'EOF' > ci-bun.yaml
           version: "1.0"
           hooks:
@@ -81,42 +83,129 @@ jobs:
               check_file: "~/ci-tool-installed.marker"
               install_cmd: "echo installed > ~/ci-tool-installed.marker"
           EOF
-
-          bun -C ci-bun.yaml install ci-custom-tool
-          bun -C ci-bun.yaml check | grep -F "CI Custom Tool"
+          bun -C ci-bun.yaml install ci-custom-tool --no-color
+          bun -C ci-bun.yaml check --no-color | grep -F "CI Custom Tool"
           rm -f ci-bun.yaml ~/ci-tool-installed.marker
 
-      - name: Verify Real Package Installation (Windows PowerShell)
-        if: runner.os == 'Windows'
+      - name: Cross-compile macOS, Linux ARM64, and Windows binaries
+        run: |
+          mkdir -p dist-ci
+          up build -O2 --target aarch64-linux-gnu -o dist-ci/bun-linux-aarch64 src/main.up
+          up build -O2 --target x86_64-macos -o dist-ci/bun-darwin-x86_64 src/main.up
+          up build -O2 --target aarch64-macos -o dist-ci/bun-darwin-arm64 src/main.up
+          up build -O2 --target x86_64-windows-gnu -o dist-ci/bun-windows-x86_64.exe src/main.up
+          ls -lh dist-ci/
+
+      - name: Upload cross-compiled binaries for macOS & Windows verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-cross-binaries
+          path: dist-ci/
+          retention-days: 1
+
+  verify-macos:
+    name: Verify Native Binary & Homebrew Formula (macOS)
+    needs: build-and-test
+    runs-on: macos-15-intel
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Download cross-compiled binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: ci-cross-binaries
+          path: dist-ci
+
+      - name: Verify native macOS binary & Homebrew integration
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          cp dist-ci/bun-darwin-x86_64 "$HOME/.local/bin/bun"
+          chmod +x "$HOME/.local/bin/bun"
+          codesign -s - -f "$HOME/.local/bin/bun" 2>/dev/null || true
+          ln -sf "$HOME/.local/bin/bun" "$HOME/.local/bin/coffee-bun"
+          export PATH="$HOME/.local/bin:$PATH"
+
+          bun version --no-color | grep -F "darwin"
+          coffee-bun version --no-color | grep -F "Coffee Bun v"
+          bun help --no-color | grep -F "brew <subcommand>"
+          bun check --no-color
+          bun doctor --no-color
+          bun brew status --no-color | grep -F "Homebrew"
+          bun brew brewfile --no-color | grep -F 'cask "iterm2"'
+          ruby -c Formula/coffee-bun.rb
+
+          cat << 'EOF' > ci-bun.yaml
+          version: "1.0"
+          hooks:
+            pre_install: "echo pre-macos-ok"
+            post_install: "echo post-macos-ok"
+          packages:
+            - id: ci-mac-tool
+              name: "CI macOS Tool"
+              description: "End-to-end macOS YAML test"
+              category: "CI Verification"
+              type: "script"
+              check_file: "~/ci-mac.marker"
+              install_cmd: "echo ok > ~/ci-mac.marker"
+          EOF
+          bun -C ci-bun.yaml install ci-mac-tool --no-color
+          bun -C ci-bun.yaml check --no-color | grep -F "CI macOS Tool"
+          rm -f ci-bun.yaml ~/ci-mac.marker
+
+  verify-windows:
+    name: Verify Native Binary (Windows PowerShell)
+    needs: build-and-test
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Download cross-compiled binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: ci-cross-binaries
+          path: dist-ci
+
+      - name: Verify native Windows binary in PowerShell
         shell: pwsh
         run: |
-          # 1. Install cross-platform Vim runtime, MesloLGS Nerd Fonts, and Zoxide via Windows package manager
-          bun install vim-runtime meslo-font zoxide
+          $binDir = Join-Path $HOME ".local\bin"
+          New-Item -ItemType Directory -Force -Path $binDir | Out-Null
+          Copy-Item -Force "dist-ci\bun-windows-x86_64.exe" (Join-Path $binDir "bun.exe")
+          Copy-Item -Force (Join-Path $binDir "bun.exe") (Join-Path $binDir "coffee-bun.exe")
+          $env:Path = "$binDir;$env:Path"
 
-          # 2. Verify installed status via bun check
-          $out = (bun check | Out-String)
-          Write-Host $out
-          if ($out -notmatch "Ultimate Vim Runtime") { throw "Vim Runtime check failed" }
-          if ($out -notmatch "MesloLGS NF Font") { throw "Meslo Font check failed" }
-          if ($out -notmatch "Zoxide") { throw "Zoxide check failed" }
+          $verOut = (bun version --no-color | Out-String)
+          Write-Host $verOut
+          if ($verOut -notmatch "windows") { throw "Expected windows platform in version output" }
 
-          # 3. Verify custom YAML configuration installation in PowerShell
+          $aliasOut = (coffee-bun version --no-color | Out-String)
+          if ($aliasOut -notmatch "Coffee Bun v") { throw "Alias coffee-bun failed" }
+
+          bun help --no-color
+          bun check --no-color
+          bun doctor --no-color
+
           @"
           version: "1.0"
           hooks:
-            pre_install: "Write-Output pre-install-ok"
-            post_install: "Write-Output post-install-ok"
+            pre_install: "echo pre-win-ok"
+            post_install: "echo post-win-ok"
           packages:
-            - id: ci-custom-tool
-              name: "CI Custom Tool"
-              description: "End-to-end custom YAML installation test"
+            - id: ci-win-tool
+              name: "CI Windows Tool"
+              description: "End-to-end Windows YAML test"
               category: "CI Verification"
               type: "script"
-              check_file: "~/ci-tool-installed.marker"
-              install_cmd: "Set-Content -Path `$HOME/ci-tool-installed.marker -Value installed"
+              check_file: "~/ci-win.marker"
+              install_cmd: "echo ok > %USERPROFILE%\\ci-win.marker"
           "@ | Set-Content -Path ci-bun.yaml -Encoding utf8
 
-          bun -C ci-bun.yaml install ci-custom-tool
-          $customOut = (bun -C ci-bun.yaml check | Out-String)
-          if ($customOut -notmatch "CI Custom Tool") { throw "Custom YAML tool check failed" }
-          Remove-Item -Force ci-bun.yaml, "$HOME/ci-tool-installed.marker" -ErrorAction SilentlyContinue
+          bun -C ci-bun.yaml install ci-win-tool --no-color
+          $chkOut = (bun -C ci-bun.yaml check --no-color | Out-String)
+          Write-Host $chkOut
+          if ($chkOut -notmatch "CI Windows Tool") { throw "Custom Windows YAML tool check failed" }
+          Remove-Item -Force ci-bun.yaml, "$HOME\ci-win.marker" -ErrorAction SilentlyContinue

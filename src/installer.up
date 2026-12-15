@@ -1,0 +1,237 @@
+##! Cross-platform installation, update, hook execution, and Sudo Watcher engine.
+
+import file
+import path
+import Package, Hooks, InstallEvent, TYPE_BREW_FORMULA, TYPE_BREW_CASK, TYPE_GIT_REPO, TYPE_FONT, TYPE_ITERM_CONFIG, TYPE_VIM_RUNTIME, TYPE_SCRIPT, TYPE_COMMAND, TYPE_CUSTOM, STATUS_INSTALLING, STATUS_WAITING_ACTION, STATUS_SUCCESS, STATUS_FAILED, STATUS_SKIPPED, shellQuote from model
+import ExecEnv from exec_env
+import detectLinuxPkgManager, detectWindowsPkgManager from checker
+import ShellConfigurator from shell_cfg
+
+## Builds the OS-appropriate install command for a package specification.
+func planInstallCommand(env: ExecEnv, pkg: Package) -> str {
+    if pkg.installCmd != "" {
+        return pkg.installCmd
+    }
+
+    if pkg.pkgType == TYPE_GIT_REPO || pkg.pkgType == TYPE_VIM_RUNTIME {
+        if pkg.gitUrl != "" && pkg.installPath != "" {
+            cmd = "git clone --depth 1 " + shellQuote(pkg.gitUrl) + " " + shellQuote(pkg.installPath)
+            if pkg.pkgType == TYPE_VIM_RUNTIME {
+                cmd = cmd + " && sh " + shellQuote(path.join(pkg.installPath, "install_awesome_vimrc.sh"))
+            }
+            return cmd
+        }
+        return ""
+    }
+
+    if pkg.pkgType == TYPE_FONT {
+        if pkg.installPath != "" {
+            dir = path.dir(pkg.installPath)
+            url = "https://github.com/romkatv/powerlevel10k-media/raw/master/MesloLGS%20NF%20Regular.ttf"
+            return "mkdir -p " + shellQuote(dir) + " && curl -fsSL " + shellQuote(url) + " -o " + shellQuote(pkg.installPath)
+        }
+        return ""
+    }
+
+    if pkg.id == "oh-my-zsh" {
+        return "RUNZSH=no CHSH=no sh -c \"$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)\""
+    }
+
+    if pkg.id == "iterm2-font-config" {
+        return "defaults write com.googlecode.iterm2 \"New Bookmarks\" -array-add '{\"Normal Font\":\"MesloLGS-NF-Regular 16\"}'"
+    }
+
+    if pkg.id == "brogrammer-theme" {
+        return "curl -fsSL https://raw.githubusercontent.com/mbadolato/iTerm2-Color-Schemes/master/schemes/Brogrammer.itermcolors -o /tmp/Brogrammer.itermcolors && open /tmp/Brogrammer.itermcolors"
+    }
+
+    if pkg.id == "chrome-default" {
+        return "open -a \"Google Chrome\" --args --make-default-browser"
+    }
+
+    if pkg.id == "code-cli" {
+        if env.plat == "darwin" {
+            return "mkdir -p " + shellQuote(path.join(env.homeDir, ".local/bin")) + " && ln -sf \"/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code\" " + shellQuote(path.join(env.homeDir, ".local/bin/code"))
+        }
+        return ""
+    }
+
+    if env.plat == "darwin" {
+        if pkg.brewName != "" {
+            if pkg.isCask || pkg.pkgType == TYPE_BREW_CASK {
+                return "brew install --cask " + pkg.brewName
+            }
+            return "brew install " + pkg.brewName
+        }
+    }
+
+    if env.plat == "linux" {
+        mgr = detectLinuxPkgManager(env)
+        if mgr == "brew" && pkg.brewName != "" {
+            return "brew install " + pkg.brewName
+        }
+        if mgr == "apt-get" && pkg.aptName != "" {
+            return "sudo apt-get install -y " + pkg.aptName
+        }
+        if mgr == "dnf" && pkg.aptName != "" {
+            return "sudo dnf install -y " + pkg.aptName
+        }
+        if mgr == "apk" && pkg.aptName != "" {
+            return "sudo apk add --no-cache " + pkg.aptName
+        }
+        if pkg.brewName != "" && env.hasBin("brew") {
+            return "brew install " + pkg.brewName
+        }
+    }
+
+    if env.plat == "windows" {
+        wmgr = detectWindowsPkgManager(env)
+        if wmgr == "winget" && pkg.wingetId != "" {
+            return "winget install --id " + pkg.wingetId + " -e --accept-source-agreements --accept-package-agreements"
+        }
+        if wmgr == "choco" && pkg.chocoName != "" {
+            return "choco install -y " + pkg.chocoName
+        }
+    }
+
+    return ""
+}
+
+## Builds the OS-appropriate update command for an already-installed package.
+func planUpdateCommand(env: ExecEnv, pkg: Package) -> str {
+    if pkg.updateCmd != "" {
+        return pkg.updateCmd
+    }
+    if pkg.pkgType == TYPE_GIT_REPO || pkg.pkgType == TYPE_VIM_RUNTIME || pkg.id == "oh-my-zsh" {
+        if pkg.installPath != "" {
+            return "git -C " + shellQuote(pkg.installPath) + " pull --ff-only"
+        }
+        return ""
+    }
+    if (env.plat == "darwin" || env.plat == "linux") && pkg.brewName != "" && env.hasBin("brew") {
+        if pkg.isCask || pkg.pkgType == TYPE_BREW_CASK {
+            return "brew upgrade --cask " + pkg.brewName
+        }
+        return "brew upgrade " + pkg.brewName
+    }
+    if env.plat == "windows" && pkg.wingetId != "" && env.hasBin("winget") {
+        return "winget upgrade --id " + pkg.wingetId + " -e --accept-source-agreements --accept-package-agreements"
+    }
+    return ""
+}
+
+## Applies post-install shell configuration hooks for shell packages.
+func applyPostPackageShellConfig(env: ExecEnv, pkg: Package) {
+    if env.plat == "windows" {
+        return
+    }
+    sc = ShellConfigurator(env.homeDir)
+    if pkg.id == "powerlevel10k" {
+        sc.configurePowerlevel10k()
+    } else if pkg.id == "zoxide" {
+        sc.configureZoxide()
+    } else if pkg.id == "zsh-autosuggestions" || pkg.id == "zsh-syntax-highlighting" {
+        pl = List<str>()
+        pl.push(pkg.id)
+        sc.configurePlugins(pl)
+    }
+}
+
+## Installs a single package and returns the resulting InstallEvent.
+func installPackage(env: ExecEnv, pkg: Package) -> InstallEvent {
+    if pkg.requiresSudo && pkg.sudoSnippet != "" && pkg.installCmd == "" && pkg.pkgType == TYPE_CUSTOM {
+        return InstallEvent(
+            pkg.id,
+            pkg.name,
+            STATUS_WAITING_ACTION,
+            "Elevated prerequisite required before continuing",
+            pkg.sudoSnippet
+        )
+    }
+
+    cmd = planInstallCommand(env, pkg)
+    if cmd == "" {
+        if pkg.sudoSnippet != "" {
+            return InstallEvent(
+                pkg.id,
+                pkg.name,
+                STATUS_WAITING_ACTION,
+                "Manual prerequisite command required",
+                pkg.sudoSnippet
+            )
+        }
+        return InstallEvent(pkg.id, pkg.name, STATUS_SKIPPED, "No install command for " + env.plat, "")
+    }
+
+    rc = env.run(cmd)
+    if rc != 0 {
+        return InstallEvent(pkg.id, pkg.name, STATUS_FAILED, "Install command exited with code " + str(rc), pkg.sudoSnippet)
+    }
+
+    pkg.installed = true
+    applyPostPackageShellConfig(env, pkg)
+
+    if pkg.requiresSudo && pkg.sudoSnippet != "" && env.plat == "darwin" {
+        return InstallEvent(pkg.id, pkg.name, STATUS_SUCCESS, "Installed (optional post-step available)", pkg.sudoSnippet)
+    }
+    return InstallEvent(pkg.id, pkg.name, STATUS_SUCCESS, "Installed successfully", "")
+}
+
+## Runs pre_install hook, installs all target packages, and runs post_install hook.
+func installPackages(env: ExecEnv, targets: List<Package>, hooks: Hooks) -> List<InstallEvent> {
+    events = List<InstallEvent>()
+    if hooks.preInstall != "" {
+        rcPre = env.run(hooks.preInstall)
+        if rcPre == 0 {
+            events.push(InstallEvent("hook-pre", "Pre-Install Hook", STATUS_SUCCESS, "Completed", ""))
+        } else {
+            events.push(InstallEvent("hook-pre", "Pre-Install Hook", STATUS_FAILED, "Failed with code " + str(rcPre), ""))
+            return events
+        }
+    }
+
+    for i in range(len(targets)) {
+        ev = installPackage(env, targets[i])
+        events.push(ev)
+    }
+
+    if hooks.postInstall != "" {
+        rcPost = env.run(hooks.postInstall)
+        if rcPost == 0 {
+            events.push(InstallEvent("hook-post", "Post-Install Hook", STATUS_SUCCESS, "Completed", ""))
+        } else {
+            events.push(InstallEvent("hook-post", "Post-Install Hook", STATUS_FAILED, "Failed with code " + str(rcPost), ""))
+        }
+    }
+
+    return events
+}
+
+## Updates Homebrew index (when available) and upgrades installed packages.
+func updatePackages(env: ExecEnv, pkgs: List<Package>) -> List<InstallEvent> {
+    events = List<InstallEvent>()
+    if env.hasBin("brew") {
+        rcIdx = env.run("brew update")
+        if rcIdx == 0 {
+            events.push(InstallEvent("brew-index", "Homebrew Index", STATUS_SUCCESS, "Updated formulae & casks index", ""))
+        } else {
+            events.push(InstallEvent("brew-index", "Homebrew Index", STATUS_FAILED, "brew update exited with code " + str(rcIdx), ""))
+        }
+    }
+
+    for i in range(len(pkgs)) {
+        p = pkgs[i]
+        if !p.installed { continue }
+        cmd = planUpdateCommand(env, p)
+        if cmd == "" { continue }
+        rc = env.run(cmd)
+        if rc == 0 {
+            p.outdated = false
+            events.push(InstallEvent(p.id, p.name, STATUS_SUCCESS, "Up to date", ""))
+        } else {
+            events.push(InstallEvent(p.id, p.name, STATUS_FAILED, "Update exited with code " + str(rc), ""))
+        }
+    }
+
+    return events
+}

@@ -1,0 +1,27 @@
+##! Coffee Bun (bun) — native cross-platform workstation setup & maintenance CLI built in up.
+
+import os
+import term
+import liveExecEnv from exec_env
+import cmdDispatchWithEnv from commands
+
+func main() {
+    rawArgs = os.args()
+    filtered = List<str>()
+    for i in range(1, len(rawArgs)) {
+        a = rawArgs[i]
+        if a == "--no-color" {
+            term.setColor(false)
+        } else if a == "--color" {
+            term.setColor(true)
+        } else {
+            filtered.push(a)
+        }
+    }
+
+    env = liveExecEnv()
+    rc = cmdDispatchWithEnv(filtered, env, true)
+    if rc != 0 {
+        os.exit(rc)
+    }
+}

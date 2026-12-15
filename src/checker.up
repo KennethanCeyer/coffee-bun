@@ -1,0 +1,251 @@
+##! Cross-platform environment, version, and outdated package checker.
+
+import json
+import path
+import Package, CheckSummary, TYPE_BREW_FORMULA, TYPE_BREW_CASK, TYPE_GIT_REPO, TYPE_FONT, TYPE_ITERM_CONFIG, TYPE_VIM_RUNTIME, TYPE_CUSTOM, shellQuote from model
+import ExecEnv from exec_env
+
+## Version drift record returned by Homebrew outdated checks.
+class OutdatedEntry {
+    name: str
+    installedVersion: str
+    latestVersion: str
+
+    func init(name: str, installedVersion: str, latestVersion: str) {
+        this.name = name
+        this.installedVersion = installedVersion
+        this.latestVersion = latestVersion
+    }
+}
+
+## Extracts the first non-empty line from command output.
+func firstLine(raw: str) -> str {
+    if raw == "" { return "" }
+    lines = raw.replace("\r\n", "\n").split("\n")
+    for i in range(len(lines)) {
+        t = lines[i].trim()
+        if t != "" {
+            return t
+        }
+    }
+    return ""
+}
+
+## Parses `brew outdated --json=v2` JSON output into a map keyed by formula/cask name.
+func parseBrewOutdatedJson(raw: str) -> Map<str, OutdatedEntry> {
+    out = Map<str, OutdatedEntry>()
+    trimmed = raw.trim()
+    if trimmed == "" || !trimmed.startsWith("{") {
+        return out
+    }
+    parsed = json.parse(trimmed)
+    if !parsed.isValid() || parsed.kind() != "object" {
+        return out
+    }
+    formulae = parsed.get("formulae")
+    if formulae.isValid() && formulae.kind() == "array" {
+        for i in range(formulae.len()) {
+            item = formulae.at(i)
+            name = item.get("name").asStr()
+            latest = item.get("current_version").asStr()
+            instArr = item.get("installed_versions")
+            inst = ""
+            if instArr.isValid() && instArr.kind() == "array" && instArr.len() > 0 {
+                inst = instArr.at(0).asStr()
+            }
+            if name != "" {
+                out[name] = OutdatedEntry(name, inst, latest)
+            }
+        }
+    }
+    casks = parsed.get("casks")
+    if casks.isValid() && casks.kind() == "array" {
+        for j in range(casks.len()) {
+            item = casks.at(j)
+            name = item.get("name").asStr()
+            latest = item.get("current_version").asStr()
+            instVal = item.get("installed_versions")
+            inst = ""
+            if instVal.isValid() {
+                if instVal.kind() == "array" && instVal.len() > 0 {
+                    inst = instVal.at(0).asStr()
+                } else {
+                    inst = instVal.asStr()
+                }
+            }
+            if name != "" {
+                out[name] = OutdatedEntry(name, inst, latest)
+            }
+        }
+    }
+    return out
+}
+
+## Detects the primary Linux package manager (`brew`, `apt-get`, `dnf`, `apk`, or `""`).
+func detectLinuxPkgManager(env: ExecEnv) -> str {
+    if env.hasBin("apt-get") { return "apt-get" }
+    if env.hasBin("dnf") { return "dnf" }
+    if env.hasBin("apk") { return "apk" }
+    if env.hasBin("brew") { return "brew" }
+    return ""
+}
+
+## Detects the primary Windows package manager (`winget`, `choco`, or `""`).
+func detectWindowsPkgManager(env: ExecEnv) -> str {
+    if env.hasBin("winget") { return "winget" }
+    if env.hasBin("choco") { return "choco" }
+    return ""
+}
+
+## Extracts a concise version string from a binary on PATH.
+func probeBinaryVersion(env: ExecEnv, binName: str) -> str {
+    if binName == "" { return "" }
+    cmd = binName + " --version"
+    if binName == "go" { cmd = "go version" }
+    else if binName == "java" { cmd = "java -version" }
+    res = env.capture(cmd)
+    line = firstLine(res.output)
+    if line == "" {
+        return "installed"
+    }
+    if len(line) > 42 {
+        return line.slice(0, 42)
+    }
+    return line
+}
+
+## Checks a single package's installed state, version, and outdated status.
+func checkPackage(env: ExecEnv, pkg: Package, brewOutdated: Map<str, OutdatedEntry>) {
+    pkg.installed = false
+    pkg.version = ""
+    pkg.outdated = false
+    pkg.latestVersion = ""
+
+    # 1. Explicit custom check_cmd takes priority
+    if pkg.checkCmd != "" {
+        res = env.capture(pkg.checkCmd)
+        if res.exitCode == 0 {
+            pkg.installed = true
+            v = firstLine(res.output)
+            if v == "" { v = "installed" }
+            pkg.version = v
+        }
+        return
+    }
+
+    # 2. Explicit check_file takes next priority
+    if pkg.checkFile != "" {
+        if env.pathExists(pkg.checkFile) {
+            pkg.installed = true
+            pkg.version = "installed"
+        }
+        return
+    }
+
+    # 3. Special macOS / cross-platform IDs
+    if pkg.id == "xcode-select" {
+        res = env.capture("xcode-select -p")
+        if res.exitCode == 0 && res.output != "" {
+            pkg.installed = true
+            pkg.version = firstLine(res.output)
+        }
+        return
+    }
+
+    if pkg.id == "iterm2-font-config" {
+        res = env.capture("defaults read com.googlecode.iterm2 \"New Bookmarks\"")
+        if res.exitCode == 0 && res.output.contains("MesloLGS") {
+            pkg.installed = true
+            pkg.version = "MesloLGS 16"
+        }
+        return
+    }
+
+    if pkg.id == "brogrammer-theme" {
+        res = env.capture("defaults read com.googlecode.iterm2 \"Custom Color Presets\"")
+        if res.exitCode == 0 && res.output.contains("Brogrammer") {
+            pkg.installed = true
+            pkg.version = "Preset Ready"
+        }
+        return
+    }
+
+    if pkg.id == "chrome-default" {
+        res = env.capture("defaults read com.apple.LaunchServices/com.apple.launchservices.secure LSHandlers")
+        if res.exitCode == 0 && res.output.contains("com.google.chrome") {
+            pkg.installed = true
+            pkg.version = "Default"
+        }
+        return
+    }
+
+    # 4. Font file check
+    if pkg.pkgType == TYPE_FONT {
+        if pkg.installPath != "" && env.pathExists(pkg.installPath) {
+            pkg.installed = true
+            pkg.version = "Installed"
+        }
+        return
+    }
+
+    # 5. Git repositories & Vim runtime & Oh My Zsh
+    if pkg.pkgType == TYPE_GIT_REPO || pkg.pkgType == TYPE_VIM_RUNTIME || pkg.id == "oh-my-zsh" {
+        if pkg.installPath != "" && env.dirExists(pkg.installPath) {
+            pkg.installed = true
+            rev = env.capture("git -C " + shellQuote(pkg.installPath) + " rev-parse --short HEAD")
+            v = firstLine(rev.output)
+            if v == "" { v = "installed" }
+            pkg.version = v
+        }
+        return
+    }
+
+    # 6. macOS .app bundle check for casks
+    if env.plat == "darwin" && pkg.appPath != "" && env.pathExists(pkg.appPath) {
+        pkg.installed = true
+        pkg.version = "Installed"
+    }
+
+    # 7. Binary check on PATH
+    if !pkg.installed && pkg.binaryName != "" && env.hasBin(pkg.binaryName) {
+        pkg.installed = true
+        pkg.version = probeBinaryVersion(env, pkg.binaryName)
+    }
+
+    # 8. Homebrew formula/cask outdated correlation
+    if pkg.installed && pkg.brewName != "" && brewOutdated.has(pkg.brewName) {
+        entry = brewOutdated[pkg.brewName]
+        pkg.outdated = true
+        pkg.latestVersion = entry.latestVersion
+        if entry.installedVersion != "" {
+            pkg.version = entry.installedVersion
+        }
+    }
+}
+
+## Inspects all packages in `pkgs` and returns aggregate CheckSummary counts.
+func checkAllPackages(env: ExecEnv, pkgs: List<Package>) -> CheckSummary {
+    brewOutdated = Map<str, OutdatedEntry>()
+    if env.hasBin("brew") {
+        outRes = env.capture("brew outdated --json=v2")
+        if outRes.exitCode == 0 && outRes.output != "" {
+            brewOutdated = parseBrewOutdatedJson(outRes.output)
+        }
+    }
+
+    summary = CheckSummary()
+    summary.total = len(pkgs)
+    for i in range(len(pkgs)) {
+        p = pkgs[i]
+        checkPackage(env, p, brewOutdated)
+        if p.installed {
+            summary.installed += 1
+            if p.outdated {
+                summary.outdated += 1
+            }
+        } else {
+            summary.missing += 1
+        }
+    }
+    return summary
+}

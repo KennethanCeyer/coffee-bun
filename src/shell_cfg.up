@@ -1,0 +1,140 @@
+##! Safe, non-destructive shell RC file management (~/.zshrc, ~/.bashrc, PATH hooks).
+
+import file
+import path
+import time
+import listContainsStr, subStr from model
+
+## Manages shell configuration files rooted at a given home directory.
+class ShellConfigurator {
+    homeDir: str
+    zshrcPath: str
+
+    func init(homeDir: str) {
+        this.homeDir = homeDir
+        this.zshrcPath = path.join(homeDir, ".zshrc")
+    }
+
+    ## Reads ~/.zshrc or initializes a minimal default file if absent.
+    func readOrCreateZshrc() -> str {
+        if file.exists(this.zshrcPath) {
+            return file.readAll(this.zshrcPath)
+        }
+        file.mkdirAll(this.homeDir)
+        seed = "# Configured by Coffee Bun\nexport ZSH=\"$HOME/.oh-my-zsh\"\nZSH_THEME=\"powerlevel10k/powerlevel10k\"\nplugins=(git)\n"
+        file.writeAll(this.zshrcPath, seed)
+        return seed
+    }
+
+    ## Creates a timestamped backup of ~/.zshrc when present and returns the backup path.
+    func backupZshrc() -> str {
+        if !file.exists(this.zshrcPath) {
+            return ""
+        }
+        content = file.readAll(this.zshrcPath)
+        backupPath = this.zshrcPath + ".bun." + str(time.nowMs()) + ".bak"
+        file.writeAll(backupPath, content)
+        return backupPath
+    }
+
+    ## Sets ZSH_THEME="powerlevel10k/powerlevel10k" and UTF-8 locale in ~/.zshrc.
+    func configurePowerlevel10k() -> bool {
+        content = this.readOrCreateZshrc()
+        lines = content.replace("\r\n", "\n").split("\n")
+        target = "ZSH_THEME=\"powerlevel10k/powerlevel10k\""
+        replaced = false
+        out = StrBuf()
+
+        for i in range(len(lines)) {
+            line = lines[i]
+            tr = line.trim()
+            if tr.startsWith("ZSH_THEME=") || tr.startsWith("# ZSH_THEME=") || tr.startsWith("#ZSH_THEME=") {
+                if !replaced {
+                    out.append(target + "\n")
+                    replaced = true
+                }
+            } else {
+                out.append(line + "\n")
+            }
+        }
+
+        updated = out.str()
+        if !replaced {
+            updated = target + "\n" + updated
+        }
+        if !updated.contains("export LANG=") {
+            updated = updated + "\n# Added by Coffee Bun: English UTF-8 locale\nexport LANG=\"en_US.UTF-8\"\nexport LC_ALL=\"en_US.UTF-8\"\n"
+        }
+        return file.writeAll(this.zshrcPath, updated) >= 0
+    }
+
+    ## Appends a non-destructive zoxide shell init block into ~/.zshrc if missing.
+    func configureZoxide() -> bool {
+        content = this.readOrCreateZshrc()
+        if content.contains("zoxide init zsh") {
+            return true
+        }
+        block = "\n# Added by Coffee Bun: zoxide integration\nif command -v zoxide >/dev/null 2>&1; then\n  eval \"$(zoxide init zsh)\"\nfi\n"
+        return file.writeAll(this.zshrcPath, content + block) >= 0
+    }
+
+    ## Ensures every plugin in `needed` appears inside `plugins=(...)` in ~/.zshrc.
+    func configurePlugins(needed: List<str>) -> bool {
+        if len(needed) == 0 {
+            return true
+        }
+        content = this.readOrCreateZshrc()
+        lines = content.replace("\r\n", "\n").split("\n")
+        found = false
+        out = StrBuf()
+
+        for i in range(len(lines)) {
+            line = lines[i]
+            tr = line.trim()
+            if !found && tr.startsWith("plugins=(") && tr.endsWith(")") {
+                inner = subStr(tr, 9, len(tr) - 1).trim()
+                parts = inner.split(" ")
+                merged = List<str>()
+                for pi in range(len(parts)) {
+                    tok = parts[pi].trim()
+                    if tok != "" && !listContainsStr(merged, tok) {
+                        merged.push(tok)
+                    }
+                }
+                for ni in range(len(needed)) {
+                    if !listContainsStr(merged, needed[ni]) {
+                        merged.push(needed[ni])
+                    }
+                }
+                out.append("plugins=(" + merged.join(" ") + ")\n")
+                found = true
+            } else {
+                out.append(line + "\n")
+            }
+        }
+
+        updated = out.str()
+        if !found {
+            updated = updated + "\nplugins=(" + needed.join(" ") + ")\n"
+        }
+        return file.writeAll(this.zshrcPath, updated) >= 0
+    }
+
+    ## Ensures ~/.local/bin is exported on PATH in ~/.zshrc.
+    func ensureLocalBinPath() -> bool {
+        content = this.readOrCreateZshrc()
+        if content.contains(".local/bin") {
+            return true
+        }
+        block = "\n# Added by Coffee Bun\nexport PATH=\"$HOME/.local/bin:$PATH\"\n"
+        return file.writeAll(this.zshrcPath, content + block) >= 0
+    }
+
+    ## Returns true when ~/.zshrc contains `needle`.
+    func hasHook(needle: str) -> bool {
+        if !file.exists(this.zshrcPath) {
+            return false
+        }
+        return file.readAll(this.zshrcPath).contains(needle)
+    }
+}

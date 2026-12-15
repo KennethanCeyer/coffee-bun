@@ -1,0 +1,254 @@
+##! Unit tests for installer, updater, and Homebrew Formula/Brewfile/status/sync tools.
+
+import os
+import file
+import path
+import process
+import term
+import BUN_VERSION, CAT_SYSTEM, CAT_TERMINAL, CAT_CLI_TOOLS, CAT_APPS, TYPE_BREW_FORMULA, TYPE_BREW_CASK, TYPE_GIT_REPO, TYPE_FONT, TYPE_VIM_RUNTIME, TYPE_CUSTOM, TYPE_SCRIPT, STATUS_SUCCESS, STATUS_FAILED, STATUS_WAITING_ACTION, STATUS_SKIPPED, Package, Hooks, shellQuote from model
+import allDefaultGroups, allDefaultPackages, filterCatalogForOs from registry
+import ExecEnv from exec_env
+import planInstallCommand, planUpdateCommand, applyPostPackageShellConfig, installPackage, installPackages, updatePackages from installer
+import generateHomebrewFormula, generateBrewfile, inspectBrewEnvironment, formatBrewStatus, syncBrewPackages from brew_tools
+
+func makeInstSandbox(tag: str) -> str {
+    root = path.join(file.tempDir(), "cb_ib_" + tag + "_" + str(os.pid()))
+    process.exec("rm -rf " + shellQuote(root))
+    file.mkdirAll(root)
+    return root
+}
+
+test "installer plans commands across macOS, Linux, and Windows and handles hooks and sudo watcher" {
+    root = makeInstSandbox("inst")
+
+    # Custom install_cmd
+    pCustom = Package("c1", "Custom", "d", CAT_SYSTEM, TYPE_SCRIPT)
+    pCustom.installCmd = "echo custom-run"
+    pCustom.updateCmd = "echo custom-upd"
+    mac = ExecEnv("darwin", root, "")
+    mac.setMockBin("brew", true)
+    assertEq(planInstallCommand(mac, pCustom), "echo custom-run")
+    assertEq(planUpdateCommand(mac, pCustom), "echo custom-upd")
+
+    # Git repo & Vim runtime
+    pGit = Package("p10k", "P10k", "d", CAT_TERMINAL, TYPE_GIT_REPO)
+    pGit.gitUrl = "https://github.com/romkatv/powerlevel10k.git"
+    pGit.installPath = path.join(root, "p10k")
+    assertTrue(planInstallCommand(mac, pGit).contains("git clone --depth 1"))
+    assertTrue(planUpdateCommand(mac, pGit).contains("pull --ff-only"))
+
+    pVim = Package("vim-runtime", "Vim", "d", CAT_TERMINAL, TYPE_VIM_RUNTIME)
+    pVim.gitUrl = "https://github.com/amix/vimrc.git"
+    pVim.installPath = path.join(root, ".vim_runtime")
+    assertTrue(planInstallCommand(mac, pVim).contains("install_awesome_vimrc.sh"))
+
+    # Empty git / font fallback
+    assertEq(planInstallCommand(mac, Package("e1", "E1", "d", CAT_SYSTEM, TYPE_GIT_REPO)), "")
+    assertEq(planUpdateCommand(mac, Package("e1", "E1", "d", CAT_SYSTEM, TYPE_GIT_REPO)), "")
+    assertEq(planInstallCommand(mac, Package("e2", "E2", "d", CAT_SYSTEM, TYPE_FONT)), "")
+
+    # Font & special macOS IDs
+    pFont = Package("meslo-font", "Meslo", "d", CAT_TERMINAL, TYPE_FONT)
+    pFont.installPath = path.join(root, "fonts/Meslo.ttf")
+    assertTrue(planInstallCommand(mac, pFont).contains("MesloLGS"))
+
+    assertTrue(planInstallCommand(mac, Package("oh-my-zsh", "OMZ", "d", CAT_TERMINAL, TYPE_CUSTOM)).contains("ohmyzsh"))
+    assertTrue(planInstallCommand(mac, Package("iterm2-font-config", "IF", "d", CAT_TERMINAL, TYPE_CUSTOM)).contains("MesloLGS-NF-Regular"))
+    assertTrue(planInstallCommand(mac, Package("brogrammer-theme", "BR", "d", CAT_TERMINAL, TYPE_CUSTOM)).contains("Brogrammer"))
+    assertTrue(planInstallCommand(mac, Package("chrome-default", "CD", "d", CAT_APPS, TYPE_CUSTOM)).contains("Google Chrome"))
+    assertTrue(planInstallCommand(mac, Package("code-cli", "CC", "d", CAT_APPS, TYPE_CUSTOM)).contains("Visual Studio Code.app"))
+
+    # macOS brew formula & cask
+    pFormula = Package("zoxide", "Zoxide", "d", CAT_CLI_TOOLS, TYPE_BREW_FORMULA)
+    pFormula.brewName = "zoxide"
+    pFormula.aptName = "zoxide"
+    pFormula.wingetId = "ajeetdsouza.zoxide"
+    pFormula.chocoName = "zoxide"
+    assertEq(planInstallCommand(mac, pFormula), "brew install zoxide")
+    assertEq(planUpdateCommand(mac, pFormula), "brew upgrade zoxide")
+
+    pCask = Package("iterm2", "iTerm2", "d", CAT_TERMINAL, TYPE_BREW_CASK)
+    pCask.brewName = "iterm2"
+    pCask.isCask = true
+    assertEq(planInstallCommand(mac, pCask), "brew install --cask iterm2")
+    assertEq(planUpdateCommand(mac, pCask), "brew upgrade --cask iterm2")
+
+    # Linux managers: apt-get, dnf, apk, brew
+    lApt = ExecEnv("linux", root, "")
+    lApt.setMockBin("apt-get", true)
+    assertEq(planInstallCommand(lApt, pFormula), "sudo apt-get install -y zoxide")
+    assertEq(planInstallCommand(lApt, Package("code-cli", "CC", "d", CAT_APPS, TYPE_CUSTOM)), "")
+
+    lDnf = ExecEnv("linux", root, "")
+    lDnf.setMockBin("dnf", true)
+    assertEq(planInstallCommand(lDnf, pFormula), "sudo dnf install -y zoxide")
+
+    lApk = ExecEnv("linux", root, "")
+    lApk.setMockBin("apk", true)
+    assertEq(planInstallCommand(lApk, pFormula), "sudo apk add --no-cache zoxide")
+
+    lBrew = ExecEnv("linux", root, "")
+    lBrew.setMockBin("brew", true)
+    assertEq(planInstallCommand(lBrew, pFormula), "brew install zoxide")
+
+    # Windows winget & choco
+    wWin = ExecEnv("windows", root, "")
+    wWin.setMockBin("winget", true)
+    assertTrue(planInstallCommand(wWin, pFormula).contains("winget install --id ajeetdsouza.zoxide"))
+    assertTrue(planUpdateCommand(wWin, pFormula).contains("winget upgrade --id ajeetdsouza.zoxide"))
+
+    wCho = ExecEnv("windows", root, "")
+    wCho.setMockBin("choco", true)
+    assertEq(planInstallCommand(wCho, pFormula), "choco install -y zoxide")
+
+    # Post-install shell config hooks
+    applyPostPackageShellConfig(wWin, pFormula)
+    applyPostPackageShellConfig(mac, Package("powerlevel10k", "p10k", "d", CAT_TERMINAL, TYPE_GIT_REPO))
+    applyPostPackageShellConfig(mac, pFormula)
+    applyPostPackageShellConfig(mac, Package("zsh-autosuggestions", "za", "d", CAT_TERMINAL, TYPE_GIT_REPO))
+
+    # installPackage outcomes: waiting_action (sudo custom), manual snippet, skipped, fail, success + darwin post-step
+    pBrewSudo = Package("brew", "Homebrew", "d", CAT_SYSTEM, TYPE_CUSTOM)
+    pBrewSudo.requiresSudo = true
+    pBrewSudo.sudoSnippet = "curl brew"
+    evWait = installPackage(mac, pBrewSudo)
+    assertEq(evWait.status, STATUS_WAITING_ACTION)
+
+    pXc = Package("xcode-select", "Xcode", "d", CAT_SYSTEM, TYPE_CUSTOM)
+    pXc.sudoSnippet = "xcode-select --install"
+    evXc = installPackage(mac, pXc)
+    assertEq(evXc.status, STATUS_WAITING_ACTION)
+
+    pSkip = Package("noop", "Noop", "d", CAT_SYSTEM, TYPE_CUSTOM)
+    evSkip = installPackage(mac, pSkip)
+    assertEq(evSkip.status, STATUS_SKIPPED)
+
+    mac.setMockCmd("brew install zoxide", 0, "ok")
+    evOk = installPackage(mac, pFormula)
+    assertEq(evOk.status, STATUS_SUCCESS)
+
+    pJava = Package("java", "Java", "d", CAT_SYSTEM, TYPE_BREW_FORMULA)
+    pJava.brewName = "openjdk"
+    pJava.requiresSudo = true
+    pJava.sudoSnippet = "sudo ln -sfn ..."
+    mac.setMockCmd("brew install openjdk", 0, "ok")
+    evJava = installPackage(mac, pJava)
+    assertEq(evJava.status, STATUS_SUCCESS)
+    assertTrue(evJava.actionSnippet != "")
+
+    mac.setMockCmd("echo bad-pkg", 2, "")
+    pFail = Package("bad", "Bad", "d", CAT_SYSTEM, TYPE_SCRIPT)
+    pFail.installCmd = "echo bad-pkg"
+    evFail = installPackage(mac, pFail)
+    assertEq(evFail.status, STATUS_FAILED)
+
+    # installPackages with pre/post hooks (success & failure)
+    hooks = Hooks()
+    hooks.preInstall = "echo pre"
+    hooks.postInstall = "echo post"
+    mac.setMockCmd("echo pre", 0, "pre")
+    mac.setMockCmd("echo post", 0, "post")
+    tList = List<Package>()
+    tList.push(pFormula)
+    evs1 = installPackages(mac, tList, hooks)
+    assertEq(len(evs1), 3)
+
+    mac.setMockCmd("echo pre", 1, "")
+    evsPreFail = installPackages(mac, tList, hooks)
+    assertEq(len(evsPreFail), 1)
+    assertEq(evsPreFail[0].status, STATUS_FAILED)
+
+    mac.setMockCmd("echo pre", 0, "pre")
+    mac.setMockCmd("echo post", 1, "")
+    evsPostFail = installPackages(mac, tList, hooks)
+    assertEq(evsPostFail[2].status, STATUS_FAILED)
+
+    # updatePackages
+    mac.setMockCmd("brew update", 0, "")
+    mac.setMockCmd("brew upgrade zoxide", 0, "")
+    mac.setMockCmd("echo custom-upd", 1, "")
+    pFormula.installed = true
+    pCustom.installed = true
+    uList = List<Package>()
+    uList.push(pFormula)
+    uList.push(pCustom)
+    uList.push(pSkip)
+    uEvs = updatePackages(mac, uList)
+    assertEq(len(uEvs), 3)
+    assertEq(uEvs[0].status, STATUS_SUCCESS)
+    assertEq(uEvs[1].status, STATUS_SUCCESS)
+    assertEq(uEvs[2].status, STATUS_FAILED)
+
+    mac.setMockCmd("brew update", 1, "")
+    uEvsFail = updatePackages(mac, uList)
+    assertEq(uEvsFail[0].status, STATUS_FAILED)
+
+    process.exec("rm -rf " + shellQuote(root))
+}
+
+test "Homebrew formula generation, Brewfile export, environment status, and sync" {
+    term.setColor(false)
+
+    fDef = generateHomebrewFormula("", "")
+    assertTrue(fDef.contains("class CoffeeBun < Formula"))
+    assertTrue(fDef.contains("depends_on \"KennethanCeyer/up/up\" => :build"))
+    assertTrue(fDef.contains("up\", \"build\", \"-O2\""))
+    assertTrue(fDef.contains("v" + BUN_VERSION + ".tar.gz"))
+
+    fCustom = generateHomebrewFormula("2.1.0", "deadbeef1234")
+    assertTrue(fCustom.contains("v2.1.0.tar.gz"))
+    assertTrue(fCustom.contains("sha256 \"deadbeef1234\""))
+
+    pkgs = allDefaultPackages("/home/dev", "darwin")
+    tapPkg = Package("acme", "Acme", "d", CAT_CLI_TOOLS, TYPE_BREW_FORMULA)
+    tapPkg.brewName = "acme/tap/acme-cli"
+    pkgs.push(tapPkg)
+    bf = generateBrewfile(pkgs)
+    assertTrue(bf.contains("tap \"acme/tap\""))
+    assertTrue(bf.contains("brew \"zoxide\""))
+    assertTrue(bf.contains("cask \"iterm2\""))
+
+    # Brew not installed
+    brewRoot = makeInstSandbox("brew")
+    noBrew = ExecEnv("linux", brewRoot, "")
+    noBrew.setMockBin("brew", false)
+    stNone = inspectBrewEnvironment(noBrew)
+    assertFalse(stNone.installed)
+    assertTrue(formatBrewStatus(stNone).contains("not installed"))
+    assertEq(syncBrewPackages(noBrew, pkgs), -1)
+
+    # Brew installed on macOS with outdated items
+    macBrew = ExecEnv("darwin", brewRoot, "")
+    macBrew.setMockBin("brew", true)
+    macBrew.setMockCmd("brew --version", 0, "Homebrew 7.0.9")
+    macBrew.setMockCmd("brew --prefix", 0, "/opt/homebrew")
+    macBrew.setMockCmd("brew list --formula", 0, "git\nzoxide\nripgrep\n")
+    macBrew.setMockCmd("brew list --cask", 0, "iterm2\n")
+    macBrew.setMockCmd("brew outdated --json=v2", 0, "{\"formulae\":[{\"name\":\"zoxide\",\"installed_versions\":[\"0.9.5\"],\"current_version\":\"0.9.6\"}],\"casks\":[]}")
+    stMac = inspectBrewEnvironment(macBrew)
+    assertTrue(stMac.installed)
+    assertEq(stMac.prefix, "/opt/homebrew")
+    assertEq(stMac.formulaCount, 3)
+    assertEq(stMac.caskCount, 1)
+    assertEq(stMac.outdatedCount, 1)
+    assertTrue(formatBrewStatus(stMac).contains("pending upgrade"))
+
+    # Zero outdated
+    macBrew.setMockCmd("brew outdated --json=v2", 0, "{\"formulae\":[],\"casks\":[]}")
+    stClean = inspectBrewEnvironment(macBrew)
+    assertEq(stClean.outdatedCount, 0)
+    assertTrue(formatBrewStatus(stClean).contains("0 packages outdated"))
+
+    # Sync missing brew packages
+    smallPkgs = List<Package>()
+    p1 = Package("zoxide", "Zoxide", "d", CAT_CLI_TOOLS, TYPE_BREW_FORMULA)
+    p1.brewName = "zoxide"
+    p2 = Package("git", "Git", "d", CAT_SYSTEM, TYPE_BREW_FORMULA)
+    p2.brewName = "git"
+    p2.installed = true
+    smallPkgs.push(p1)
+    smallPkgs.push(p2)
+    macBrew.setMockCmd("brew install zoxide", 0, "ok")
+    assertEq(syncBrewPackages(macBrew, smallPkgs), 1)
+    process.exec("rm -rf " + shellQuote(brewRoot))
+}

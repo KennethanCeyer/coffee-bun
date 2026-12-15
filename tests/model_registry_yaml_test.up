@@ -1,0 +1,288 @@
+##! Unit tests for model, registry, and bun.yaml configuration loading & merging.
+
+import os
+import file
+import path
+import process
+import BUN_VERSION, CAT_SYSTEM, CAT_TERMINAL, CAT_CLOUD, CAT_VIM, CAT_LANGUAGES, CAT_CLI_TOOLS, CAT_APPS, TYPE_BREW_FORMULA, TYPE_SCRIPT, Package, PackageGroup, BunConfig, DiagnosticReport, currentPlatform, normalizePlatform, platformDisplayName, userHomeDir, defaultFontsDir, expandHome, shellQuote, listContainsStr, subStr from model
+import allDefaultGroups, allDefaultPackages, filterCatalogForOs, selectInstallTargets from registry
+import defaultConfigCandidates, findConfigFile, parseBunYaml, loadConfigFile, overridePackage, mergeWithDefaults, loadEffectiveCatalog from yaml_config
+
+func makeTempDir(tag: str) -> str {
+    root = path.join(file.tempDir(), "cb_mry_" + tag + "_" + str(os.pid()))
+    process.exec("rm -rf " + shellQuote(root))
+    file.mkdirAll(root)
+    return root
+}
+
+test "model platform helpers, paths, quoting, Package and DiagnosticReport" {
+    assertEq(normalizePlatform("Darwin"), "darwin")
+    assertEq(normalizePlatform("macOS"), "darwin")
+    assertEq(normalizePlatform("Windows_NT"), "windows")
+    assertEq(normalizePlatform("Linux"), "linux")
+
+    assertEq(platformDisplayName("darwin"), "macOS")
+    assertEq(platformDisplayName("windows"), "Windows")
+    assertEq(platformDisplayName("linux"), "Linux")
+
+    os.setEnv("BUN_OS", "darwin")
+    assertEq(currentPlatform(), "darwin")
+    os.setEnv("BUN_OS", "")
+    pNow = currentPlatform()
+    assertTrue(pNow == "linux" || pNow == "darwin" || pNow == "windows")
+
+    assertTrue(userHomeDir() != "")
+    assertTrue(defaultFontsDir("/home/dev", "darwin").contains("Library/Fonts"))
+    assertTrue(defaultFontsDir("/home/dev", "linux").contains(".local/share/fonts"))
+    os.setEnv("LOCALAPPDATA", "")
+    assertTrue(defaultFontsDir("/home/dev", "windows").contains("Microsoft/Windows/Fonts"))
+    os.setEnv("LOCALAPPDATA", "/win/local")
+    assertTrue(defaultFontsDir("/home/dev", "windows").contains("/win/local/Microsoft/Windows/Fonts"))
+    os.setEnv("LOCALAPPDATA", "")
+
+    assertEq(expandHome("~", "/tmp/h"), "/tmp/h")
+    assertEq(expandHome("~/bin/x", "/tmp/h"), "/tmp/h/bin/x")
+    assertEq(expandHome("/abs/x", "/tmp/h"), "/abs/x")
+
+    assertEq(shellQuote("simple"), "'simple'")
+    assertEq(shellQuote("it's"), "'it'\\''s'")
+    assertEq(subStr("abcdef", 1, 4), "bcd")
+
+    items = List<str>()
+    items.push("a")
+    items.push("b")
+    assertTrue(listContainsStr(items, "b"))
+    assertFalse(listContainsStr(items, "z"))
+
+    pkg = Package("git", "Git", "VCS", CAT_SYSTEM, TYPE_BREW_FORMULA)
+    assertTrue(pkg.isSupportedOn("darwin"))
+    assertTrue(pkg.isSupportedOn("windows"))
+    pkg.supportedOs.push("darwin")
+    pkg.supportedOs.push("linux")
+    assertTrue(pkg.isSupportedOn("darwin"))
+    assertFalse(pkg.isSupportedOn("windows"))
+    pkg.dependencies.push("brew")
+
+    assertEq(pkg.summaryLine(), "Git (missing)")
+    pkg.installed = true
+    assertEq(pkg.summaryLine(), "Git (installed)")
+    pkg.version = "2.50.0"
+    assertEq(pkg.summaryLine(), "Git (2.50.0)")
+    pkg.outdated = true
+    pkg.latestVersion = "2.56.0"
+    assertEq(pkg.summaryLine(), "Git (2.50.0 -> 2.56.0)")
+
+    cp = pkg.clone()
+    assertEq(cp.id, "git")
+    assertEq(len(cp.supportedOs), 2)
+    assertEq(len(cp.dependencies), 1)
+    assertEq(cp.latestVersion, "2.56.0")
+
+    grp = PackageGroup(CAT_SYSTEM, "Sys", "Desc", "[sys]")
+    grp.packageIds.push("git")
+    gcp = grp.clone()
+    assertEq(len(gcp.packageIds), 1)
+
+    rep = DiagnosticReport()
+    rep.add("Sec", "ok", "A", "good")
+    rep.add("Sec", "warn", "B", "meh")
+    rep.add("Sec", "fail", "C", "bad")
+    assertEq(rep.passed, 1)
+    assertEq(rep.warnings, 1)
+    assertEq(rep.failed, 1)
+    assertEq(len(rep.rows), 3)
+}
+
+test "registry catalog OS filtering and install target selection" {
+    groups = allDefaultGroups()
+    assertEq(len(groups), 7)
+
+    pkgsMac = allDefaultPackages("/home/dev", "darwin")
+    assertGt(len(pkgsMac), 30)
+
+    catMac = filterCatalogForOs(groups, pkgsMac, "darwin")
+    catLin = filterCatalogForOs(groups, pkgsMac, "linux")
+    catWin = filterCatalogForOs(groups, pkgsMac, "windows")
+    assertEq(len(catMac.groups), 7)
+    assertEq(len(catLin.groups), 7)
+    assertEq(len(catWin.groups), 7)
+    assertGt(len(catMac.packages), len(catWin.packages))
+
+    # Select all missing
+    emptyArgs = List<str>()
+    allMiss = selectInstallTargets(catLin.packages, emptyArgs, false)
+    assertEq(len(allMiss), len(catLin.packages))
+
+    allArg = List<str>()
+    allArg.push("all")
+    assertEq(len(selectInstallTargets(catLin.packages, allArg, false)), len(catLin.packages))
+    assertEq(len(selectInstallTargets(catLin.packages, emptyArgs, true)), len(catLin.packages))
+
+    # Domain aliases
+    domains = List<str>()
+    domains.push("system")
+    domains.push("terminal")
+    domains.push("cloud")
+    domains.push("vim")
+    domains.push("languages")
+    domains.push("cli")
+    domains.push("apps")
+    for di in range(len(domains)) {
+        a = List<str>()
+        a.push(domains[di])
+        picked = selectInstallTargets(catLin.packages, a, false)
+        assertGt(len(picked), 0)
+    }
+
+    # Specific ID and Name matching + skip installed
+    catLin.packages[0].installed = true
+    byId = List<str>()
+    byId.push("zoxide")
+    byId.push("Ripgrep")
+    matched = selectInstallTargets(catLin.packages, byId, false)
+    assertEq(len(matched), 2)
+}
+
+test "yaml_config parsing, discovery, overrides, and merging" {
+    tmp = makeTempDir("yaml")
+    home = path.join(tmp, "home")
+    work = path.join(tmp, "work")
+    file.mkdirAll(path.join(home, ".config/coffee-bun"))
+    file.mkdirAll(work)
+
+    cands = defaultConfigCandidates(home)
+    assertGt(len(cands), 6)
+
+    os.setEnv("BUN_CONFIG", "")
+    assertEq(findConfigFile(path.join(tmp, "missing.yaml"), home, work), "")
+    assertEq(findConfigFile("", home, work), "")
+
+    yamlText = "version: \"1.0\" # comment\n" +
+        "hooks:\n" +
+        "  pre_install: \"echo pre\"\n" +
+        "  post_install: |\n" +
+        "    echo line1\n" +
+        "    echo line2\n" +
+        "groups:\n" +
+        "  - category: \"Acme Internal\"\n" +
+        "    title: \"Corporate Tools\"\n" +
+        "    description: \"Internal CLIs\"\n" +
+        "    icon: \"[corp]\"\n" +
+        "    packages:\n" +
+        "      - acme-cli\n" +
+        "  - category: \"Modern CLI Utilities\"\n" +
+        "    title: \"CLI Plus\"\n" +
+        "    description: \"Extended CLI\"\n" +
+        "    packages: [zoxide, custom-ungrouped]\n" +
+        "packages:\n" +
+        "  - id: acme-cli\n" +
+        "    name: \"Acme CLI\"\n" +
+        "    description: \"Internal tool\"\n" +
+        "    category: \"Acme Internal\"\n" +
+        "    type: \"brew_formula\"\n" +
+        "    brew_name: \"acme/tap/acme-cli\"\n" +
+        "    apt_name: \"acme-cli\"\n" +
+        "    winget_id: \"Acme.CLI\"\n" +
+        "    choco_name: \"acme-cli\"\n" +
+        "    is_cask: false\n" +
+        "    binary_name: \"acme\"\n" +
+        "    app_path: \"~/Apps/Acme.app\"\n" +
+        "    git_url: \"https://example.com/acme.git\"\n" +
+        "    install_path: \"~/acme\"\n" +
+        "    check_cmd: \"acme --version\"\n" +
+        "    check_file: \"~/acme.ok\"\n" +
+        "    install_cmd: |\n" +
+        "      echo install-acme\n" +
+        "    update_cmd: |\n" +
+        "      echo update-acme\n" +
+        "    supported_os:\n" +
+        "      - darwin\n" +
+        "      - linux\n" +
+        "    dependencies: [git]\n" +
+        "    requires_sudo: true\n" +
+        "    sudo_snippet: \"sudo acme-init\"\n" +
+        "  - id: git\n" +
+        "    name: \"Git Enterprise\"\n" +
+        "    description: \"Pinned Git\"\n" +
+        "    category: \"System & Toolchains\"\n" +
+        "    type: \"brew_formula\"\n" +
+        "    brew_name: \"git\"\n" +
+        "    apt_name: \"git\"\n" +
+        "    winget_id: \"Git.Git\"\n" +
+        "    choco_name: \"git\"\n" +
+        "    is_cask: true\n" +
+        "    binary_name: \"git\"\n" +
+        "    app_path: \"/Applications/Git.app\"\n" +
+        "    git_url: \"https://example.com/git.git\"\n" +
+        "    install_path: \"/tmp/git\"\n" +
+        "    check_cmd: \"git --version\"\n" +
+        "    check_file: \"/tmp/git.ok\"\n" +
+        "    install_cmd: \"echo igit\"\n" +
+        "    update_cmd: \"echo ugit\"\n" +
+        "    supported_os: [darwin, linux]\n" +
+        "    dependencies: [brew]\n" +
+        "    requires_sudo: true\n" +
+        "    sudo_snippet: \"sudo git-fix\"\n" +
+        "  - id: custom-ungrouped\n" +
+        "    type: \"script\"\n" +
+        "    install_cmd: \"echo hi\"\n" +
+        "  - id: orphan-cat\n" +
+        "    name: \"Orphan\"\n" +
+        "    category: \"Solo Domain\"\n" +
+        "    type: \"script\"\n"
+
+    workYaml = path.join(work, "bun.yaml")
+    file.writeAll(workYaml, yamlText)
+
+    assertEq(findConfigFile(workYaml, home, work), workYaml)
+    assertEq(findConfigFile("", home, work), workYaml)
+
+    os.setEnv("BUN_CONFIG", workYaml)
+    assertEq(findConfigFile("", home, ""), workYaml)
+    os.setEnv("BUN_CONFIG", "")
+
+    emptyLoaded = loadConfigFile(path.join(tmp, "nope.yaml"), home)
+    assertEq(len(emptyLoaded.packages), 0)
+
+    cfg = loadConfigFile(workYaml, home)
+    assertEq(cfg.version, "1.0")
+    assertEq(cfg.hooks.preInstall, "echo pre")
+    assertTrue(cfg.hooks.postInstall.contains("echo line2"))
+    assertEq(len(cfg.groups), 2)
+    assertEq(len(cfg.packages), 4)
+    assertEq(cfg.packages[0].installPath, path.join(home, "acme"))
+    assertEq(cfg.packages[0].checkFile, path.join(home, "acme.ok"))
+    assertEq(cfg.packages[0].appPath, path.join(home, "Apps/Acme.app"))
+    assertTrue(cfg.packages[0].requiresSudo)
+    assertEq(len(cfg.packages[0].supportedOs), 2)
+    assertEq(len(cfg.packages[0].dependencies), 1)
+
+    # Empty merge passthrough
+    baseG = allDefaultGroups()
+    baseP = allDefaultPackages(home, "linux")
+    mEmpty = mergeWithDefaults(baseG, baseP, BunConfig())
+    assertEq(len(mEmpty.packages), len(baseP))
+
+    # Full effective catalog merge
+    eff = loadEffectiveCatalog(workYaml, home, work, "linux")
+    assertEq(eff.configPath, workYaml)
+    foundGit = false
+    foundAcme = false
+    for i in range(len(eff.packages)) {
+        if eff.packages[i].id == "git" {
+            assertEq(eff.packages[i].name, "Git Enterprise")
+            foundGit = true
+        }
+        if eff.packages[i].id == "acme-cli" {
+            foundAcme = true
+        }
+    }
+    assertTrue(foundGit)
+    assertTrue(foundAcme)
+
+    # Fallback when no config exists
+    noCfg = loadEffectiveCatalog("", path.join(tmp, "empty_h"), path.join(tmp, "empty_w"), "linux")
+    assertEq(noCfg.configPath, "")
+
+    process.exec("rm -rf " + shellQuote(tmp))
+}

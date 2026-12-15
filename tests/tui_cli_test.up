@@ -1,0 +1,334 @@
+##! Unit & E2E tests for TreeTuiModel (Vim keys, folding, bar focus) and CLI dispatcher.
+
+import os
+import file
+import path
+import process
+import term
+import CAT_SYSTEM, CAT_CLI_TOOLS, TYPE_BREW_FORMULA, STATUS_SUCCESS, STATUS_FAILED, STATUS_WAITING_ACTION, STATUS_INSTALLING, Package, PackageGroup, CheckSummary, InstallEvent, shellQuote from model
+import allDefaultGroups, allDefaultPackages, filterCatalogForOs from registry
+import ExecEnv from exec_env
+import asciiHeaderRaw, renderAsciiHeader, uiPadRight, renderCheckTable, formatInstallEvents, TreeTuiModel from ui
+import formatHelpText, parseCliArgs, cmdDispatchWithEnv from commands
+
+func makeCliSandbox(tag: str) -> str {
+    root = path.join(file.tempDir(), "cb_tc_" + tag + "_" + str(os.pid()))
+    process.exec("rm -rf " + shellQuote(root))
+    file.mkdirAll(root)
+    return root
+}
+
+test "UI banner, table, install events, and complete TreeTuiModel Vim navigation" {
+    term.setColor(false)
+    raw = asciiHeaderRaw()
+    assertTrue(raw.contains("▄▄██████▄▄"))
+    styled = renderAsciiHeader()
+    assertTrue(styled.contains("▄▄██████▄▄"))
+    assertEq(len(uiPadRight("ab", 5)), 5)
+    assertEq(uiPadRight("abcdef", 3), "abcdef")
+
+    p1 = Package("git", "Git", "VCS", CAT_SYSTEM, TYPE_BREW_FORMULA)
+    p1.installed = true
+    p1.version = "2.56.0"
+    p2 = Package("zoxide", "Zoxide", "Smarter cd", CAT_CLI_TOOLS, TYPE_BREW_FORMULA)
+    p2.installed = true
+    p2.outdated = true
+    p2.version = "0.9.5"
+    p2.latestVersion = "0.9.6"
+    p3 = Package("ripgrep", "Ripgrep", "Fast grep", CAT_CLI_TOOLS, TYPE_BREW_FORMULA)
+
+    pkgs = List<Package>()
+    pkgs.push(p1)
+    pkgs.push(p2)
+    pkgs.push(p3)
+
+    sum = CheckSummary()
+    sum.total = 3
+    sum.installed = 2
+    sum.outdated = 1
+    sum.missing = 1
+    tbl = renderCheckTable(pkgs, sum, "/tmp/bun.yaml")
+    assertTrue(tbl.contains("[OK]"))
+    assertTrue(tbl.contains("[UPD]"))
+    assertTrue(tbl.contains("[MISS]"))
+    assertTrue(tbl.contains("/tmp/bun.yaml"))
+
+    evs = List<InstallEvent>()
+    evs.push(InstallEvent("a", "A", STATUS_SUCCESS, "ok", ""))
+    evs.push(InstallEvent("b", "B", STATUS_FAILED, "err", ""))
+    evs.push(InstallEvent("c", "C", STATUS_WAITING_ACTION, "sudo", "sudo run"))
+    evs.push(InstallEvent("d", "D", STATUS_INSTALLING, "working", ""))
+    evTxt = formatInstallEvents(evs)
+    assertTrue(evTxt.contains("[OK]"))
+    assertTrue(evTxt.contains("[FAIL]"))
+    assertTrue(evTxt.contains("[ACTION]"))
+    assertTrue(evTxt.contains("sudo run"))
+
+    g1 = PackageGroup(CAT_SYSTEM, "System", "Core", "[sys]")
+    g1.packageIds.push("git")
+    g2 = PackageGroup(CAT_CLI_TOOLS, "CLI", "Tools", "[cli]")
+    g2.packageIds.push("zoxide")
+    g2.packageIds.push("ripgrep")
+    groups = List<PackageGroup>()
+    groups.push(g1)
+    groups.push(g2)
+
+    m = TreeTuiModel(groups, pkgs)
+    m.viewportHeight = 4
+    # Initially outdated (zoxide) + missing (ripgrep) are selected
+    assertEq(m.selectedCount(), 2)
+    assertEq(len(m.selectedPackages()), 2)
+    assertEq(len(m.visibleRows()), 5)
+
+    # Navigation: j, k, G, g, Ctrl+d, Ctrl+u, H, M, L
+    m.handleKey(106) # j
+    assertEq(m.cursor, 1)
+    m.handleKey(107) # k
+    assertEq(m.cursor, 0)
+    m.handleKey(71)  # G
+    assertEq(m.cursor, 4)
+    m.handleKey(103) # g
+    assertEq(m.cursor, 0)
+    m.handleKey(4)   # Ctrl+d
+    assertEq(m.cursor, 2)
+    m.handleKey(21)  # Ctrl+u
+    assertEq(m.cursor, 0)
+    m.handleKey(76)  # L
+    assertGt(m.cursor, 0)
+    m.handleKey(77)  # M
+    m.handleKey(72)  # H
+    assertEq(m.cursor, m.scrollOffset)
+
+    # Fold / unfold: h on group, l on group, h on child jumps to parent
+    m.handleKey(103) # g (row 0: group 0)
+    m.handleKey(104) # h -> fold group 0
+    assertTrue(m.folded[0])
+    m.handleKey(108) # l -> unfold group 0
+    assertFalse(m.folded[0])
+    m.handleKey(106) # j -> row 1 (child git)
+    m.handleKey(104) # h -> collapses parent group 0 and jumps to row 0
+    assertTrue(m.folded[0])
+    assertEq(m.cursor, 0)
+
+    # o / c / f / z
+    m.handleKey(111) # o -> open all
+    assertFalse(m.folded[0])
+    assertFalse(m.folded[1])
+    m.handleKey(99)  # c -> close all
+    assertTrue(m.folded[0])
+    assertTrue(m.folded[1])
+    m.handleKey(102) # f -> opens all since none open
+    assertFalse(m.folded[0])
+    m.handleKey(122) # z -> closes all since open
+    assertTrue(m.folded[0])
+    m.handleKey(111) # o -> open all again
+
+    # Space & Enter on group & child
+    m.handleKey(103) # g -> group 0
+    m.handleKey(32)  # Space toggles group 0 (git selected)
+    assertTrue(m.selected[0])
+    m.handleKey(32)  # Space again unselects group 0
+    assertFalse(m.selected[0])
+    m.handleKey(13)  # Enter toggles fold on group 0
+    assertTrue(m.folded[0])
+    m.handleKey(13)  # Enter unfolds group 0
+    assertFalse(m.folded[0])
+    m.handleKey(106) # j -> child git
+    m.handleKey(13)  # Enter toggles child selection
+    assertTrue(m.selected[0])
+
+    # a / m / u / r filters (all 3 are currently selected, so first 'a' deselects all, second selects all)
+    assertEq(m.selectedCount(), 3)
+    m.handleKey(97)  # a -> deselect all (0)
+    assertEq(m.selectedCount(), 0)
+    m.handleKey(97)  # a -> select all (3)
+    assertEq(m.selectedCount(), 3)
+    m.handleKey(117) # u -> outdated only (1)
+    assertEq(m.selectedCount(), 1)
+    m.handleKey(109) # m -> missing & outdated (2)
+    assertEq(m.selectedCount(), 2)
+    m.handleKey(114) # r -> refresh
+    assertTrue(m.refreshRequested)
+
+    # Render tree frame
+    frame = m.render()
+    assertTrue(frame.contains("Start Install (2)"))
+
+    # Help overlay '?' and dismiss
+    m.handleKey(63)
+    assertTrue(m.showHelp)
+    helpFrame = m.render()
+    assertTrue(helpFrame.contains("Keyboard Shortcuts"))
+    m.handleKey(27)
+    assertFalse(m.showHelp)
+
+    # Focus action bar with Tab, navigate left/right, press Enter for Start Install
+    m.handleKey(9)   # Tab -> focusBar = true
+    assertTrue(m.focusBar)
+    m.handleKey(104) # h -> Exit button (0)
+    assertEq(m.barButton, 0)
+    barExitFrame = m.render()
+    assertTrue(barExitFrame.contains("[ < Exit ]"))
+    m.handleKey(108) # l -> Install button (1)
+    assertEq(m.barButton, 1)
+    m.handleKey(107) # k -> back to tree
+    assertFalse(m.focusBar)
+    m.handleKey(9)   # Tab -> focusBar = true
+    m.handleKey(13)  # Enter on Install button
+    assertTrue(m.startInstall)
+
+    # Quit with bar button 0 & 'q' & Ctrl+C
+    m2 = TreeTuiModel(groups, pkgs)
+    m2.handleKey(9)
+    m2.handleKey(104)
+    m2.handleKey(13)
+    assertTrue(m2.quitting)
+
+    m3 = TreeTuiModel(groups, pkgs)
+    m3.handleKey(113) # q
+    assertTrue(m3.quitting)
+
+    m4 = TreeTuiModel(groups, pkgs)
+    m4.handleKey(3)   # Ctrl+C
+    assertTrue(m4.quitting)
+}
+
+test "CLI argument parser and full command dispatch across all subcommands" {
+    term.setColor(false)
+    root = makeCliSandbox("cli")
+    assertTrue(formatHelpText().contains("COMMANDS"))
+    assertTrue(formatHelpText().contains("brew <subcommand>"))
+
+    # parseCliArgs coverage
+    a1 = List<str>()
+    a1.push("-C")
+    a1.push("/tmp/x.yaml")
+    a1.push("--os")
+    a1.push("darwin")
+    a1.push("-a")
+    a1.push("install")
+    a1.push("zoxide")
+    p1 = parseCliArgs(a1)
+    assertEq(p1.configPath, "/tmp/x.yaml")
+    assertEq(p1.osOverride, "darwin")
+    assertTrue(p1.allFlag)
+    assertEq(p1.subcmd, "install")
+    assertEq(len(p1.rest), 1)
+
+    a2 = List<str>()
+    a2.push("--config=/tmp/y.yaml")
+    a2.push("-c")
+    a2.push("-v")
+    a2.push("-h")
+    p2 = parseCliArgs(a2)
+    assertEq(p2.configPath, "/tmp/y.yaml")
+    assertTrue(p2.checkFlag)
+    assertTrue(p2.versionFlag)
+    assertTrue(p2.helpFlag)
+
+    env = ExecEnv("darwin", root, root)
+    env.setMockBin("brew", true)
+    env.setMockBin("git", true)
+    env.setMockCmd("brew --version", 0, "Homebrew 7.0.9")
+    env.setMockCmd("brew --prefix", 0, "/opt/homebrew")
+    env.setMockCmd("brew list --formula", 0, "git\n")
+    env.setMockCmd("brew list --cask", 0, "")
+    env.setMockCmd("brew outdated --json=v2", 0, "{\"formulae\":[],\"casks\":[]}")
+    env.setMockCmd("brew update", 0, "")
+    env.setMockCmd("brew upgrade git", 0, "")
+    env.setMockCmd("brew install zoxide", 0, "")
+
+    # help & version
+    hArgs = List<str>()
+    hArgs.push("help")
+    assertEq(cmdDispatchWithEnv(hArgs, env, false), 0)
+
+    vArgs = List<str>()
+    vArgs.push("version")
+    assertEq(cmdDispatchWithEnv(vArgs, env, false), 0)
+
+    # default (no args, non-TTY -> check) & explicit check & doctor
+    assertEq(cmdDispatchWithEnv(List<str>(), env, false), 0)
+
+    chkArgs = List<str>()
+    chkArgs.push("check")
+    assertEq(cmdDispatchWithEnv(chkArgs, env, false), 0)
+
+    docArgs = List<str>()
+    docArgs.push("doctor")
+    assertEq(cmdDispatchWithEnv(docArgs, env, false), 0)
+
+    # install specific & already installed
+    instArgs = List<str>()
+    instArgs.push("install")
+    instArgs.push("zoxide")
+    assertEq(cmdDispatchWithEnv(instArgs, env, false), 0)
+
+    instDone = List<str>()
+    instDone.push("install")
+    instDone.push("git")
+    assertEq(cmdDispatchWithEnv(instDone, env, false), 0)
+
+    # update
+    updArgs = List<str>()
+    updArgs.push("update")
+    assertEq(cmdDispatchWithEnv(updArgs, env, false), 0)
+
+    # brew status, formula (stdout + --write), brewfile (stdout + --write), sync, unknown
+    bSt = List<str>()
+    bSt.push("brew")
+    bSt.push("status")
+    assertEq(cmdDispatchWithEnv(bSt, env, false), 0)
+
+    bForm = List<str>()
+    bForm.push("brew")
+    bForm.push("formula")
+    bForm.push("--version")
+    bForm.push("1.2.0")
+    bForm.push("--sha256")
+    bForm.push("abc123")
+    assertEq(cmdDispatchWithEnv(bForm, env, false), 0)
+
+    formFile = path.join(root, "coffee-bun.rb")
+    bFormW = List<str>()
+    bFormW.push("brew")
+    bFormW.push("formula")
+    bFormW.push("--write")
+    bFormW.push(formFile)
+    assertEq(cmdDispatchWithEnv(bFormW, env, false), 0)
+    assertTrue(file.exists(formFile))
+
+    bFile = List<str>()
+    bFile.push("brew")
+    bFile.push("brewfile")
+    assertEq(cmdDispatchWithEnv(bFile, env, false), 0)
+
+    bfOut = path.join(root, "Brewfile")
+    bFileW = List<str>()
+    bFileW.push("brew")
+    bFileW.push("brewfile")
+    bFileW.push("--write")
+    bFileW.push(bfOut)
+    assertEq(cmdDispatchWithEnv(bFileW, env, false), 0)
+    assertTrue(file.exists(bfOut))
+
+    bSync = List<str>()
+    bSync.push("brew")
+    bSync.push("sync")
+    assertEq(cmdDispatchWithEnv(bSync, env, false), 0)
+
+    noBrewEnv = ExecEnv("linux", root, root)
+    noBrewEnv.setMockBin("brew", false)
+    assertEq(cmdDispatchWithEnv(bSync, noBrewEnv, false), 1)
+
+    bBad = List<str>()
+    bBad.push("brew")
+    bBad.push("bogus")
+    assertEq(cmdDispatchWithEnv(bBad, env, false), 1)
+
+    badCmd = List<str>()
+    badCmd.push("unknown-cmd")
+    assertEq(cmdDispatchWithEnv(badCmd, env, false), 1)
+
+    process.exec("rm -rf " + shellQuote(root))
+}

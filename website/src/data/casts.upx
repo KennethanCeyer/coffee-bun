@@ -123,14 +123,14 @@ export const COFFEE_BUN_DOCTOR_CAST = buildCast("bun doctor", 80, 21, [
 
 export const COFFEE_BUN_INSTALL_CAST = buildCast("coffee-bun bootstrap", 80, 15, [
     { kind: "cmd", text: "curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.sh | bash" },
-    { kind: "out", text: "  " + CYAN + "[check]" + RESET + " Go 1.24+ detected (/opt/homebrew/bin/go)", delay: 0.24 },
-    { kind: "out", text: "  " + CYAN + "[build]" + RESET + " compiling stripped binary -> ~/.local/bin/bun", delay: 0.36 },
+    { kind: "out", text: "  " + CYAN + "[check]" + RESET + " up 0.1.0 compiler ready (~/.local/bin/up)", delay: 0.24 },
+    { kind: "out", text: "  " + CYAN + "[build]" + RESET + " up build -O2 -> ~/.local/bin/bun (364 KB native)", delay: 0.36 },
     { kind: "out", text: "  " + GREEN + "[link] " + RESET + " symlinked ~/.local/bin/coffee-bun -> bun", delay: 0.20 },
     { kind: "out", text: "  " + GREEN + "[path] " + RESET + " ~/.local/bin verified in ~/.zshrc", delay: 0.32 },
     { kind: "cmd", text: "which bun coffee-bun && bun version" },
     { kind: "out", text: "  ~/.local/bin/bun", delay: 0.12 },
     { kind: "out", text: "  ~/.local/bin/coffee-bun", delay: 0.12 },
-    { kind: "out", text: "  " + BOLD + "coffee-bun v1.0.0" + RESET + " " + DIM + "(darwin/arm64)" + RESET, delay: 0.35 },
-    { kind: "cmd", text: "bun check" },
-    { kind: "out", text: "  " + GREEN + "[ok]" + RESET + " scanned 32 packages across 7 domains in 410 ms", delay: 0.4 }
+    { kind: "out", text: "  " + BOLD + "Coffee Bun v1.0.0" + RESET + " " + DIM + "(darwin, built in up)" + RESET, delay: 0.35 },
+    { kind: "cmd", text: "bun brew status && bun check" },
+    { kind: "out", text: "  " + GREEN + "[ok]" + RESET + " Homebrew ready; scanned 32 packages across 7 domains", delay: 0.4 }
 ])

@@ -1,0 +1,249 @@
+##! Comprehensive 22-point workstation diagnostics (bun doctor).
+
+import path
+import term
+import Package, DiagnosticReport, platformDisplayName, defaultFontsDir from model
+import ExecEnv from exec_env
+import firstLine, checkAllPackages, detectLinuxPkgManager, detectWindowsPkgManager from checker
+import ShellConfigurator from shell_cfg
+
+## Runs all 5 workstation diagnostic sections and returns a structured DiagnosticReport.
+func runDoctorDiagnostics(env: ExecEnv, pkgs: List<Package>) -> DiagnosticReport {
+    rep = DiagnosticReport()
+    sc = ShellConfigurator(env.homeDir)
+
+    # Section 1: System & Platform
+    sec1 = "System & Platform"
+    osDetail = platformDisplayName(env.plat) + " (" + env.plat + ")"
+    rep.add(sec1, "ok", "Operating System", osDetail)
+
+    lang = env.envVal("LANG")
+    if lang == "" { lang = env.envVal("LC_ALL") }
+    langUp = lang.toUpper()
+    if env.plat == "windows" || langUp.contains("UTF-8") || langUp.contains("UTF8") {
+        locVal = lang
+        if locVal == "" { locVal = "UTF-8 (PowerShell)" }
+        rep.add(sec1, "ok", "Terminal Locale", locVal + " (UTF-8 ready)")
+    } else {
+        rep.add(sec1, "warn", "Terminal Locale", "Set export LANG=\"en_US.UTF-8\"")
+    }
+
+    localBin = path.join(env.homeDir, ".local/bin")
+    pathEnv = env.envVal("PATH")
+    if pathEnv.contains(".local/bin") || pathEnv.contains(".local\\bin") {
+        rep.add(sec1, "ok", "Local Bin PATH", localBin + " is in PATH")
+    } else {
+        rep.add(sec1, "warn", "Local Bin PATH", localBin + " is not in current PATH")
+    }
+
+    netRes = env.capture("curl -fsSI --max-time 3 https://github.com")
+    if netRes.exitCode == 0 {
+        rep.add(sec1, "ok", "Network (github.com)", "Reachable (HTTPS 200 OK)")
+    } else {
+        rep.add(sec1, "warn", "Network (github.com)", "Offline or unreachable")
+    }
+
+    # Section 2: Package Managers & Toolchains
+    sec2 = "Package Managers & Toolchains"
+    if env.plat == "darwin" {
+        clt = env.capture("xcode-select -p")
+        if clt.exitCode == 0 && clt.output != "" {
+            rep.add(sec2, "ok", "Xcode CLI Tools", firstLine(clt.output))
+        } else {
+            rep.add(sec2, "fail", "Xcode CLI Tools", "Missing (Run xcode-select --install)")
+        }
+        if env.hasBin("brew") {
+            bv = firstLine(env.capture("brew --version").output)
+            if bv == "" { bv = "Homebrew" }
+            rep.add(sec2, "ok", "Homebrew", bv)
+        } else {
+            rep.add(sec2, "fail", "Homebrew", "Missing (Install via https://brew.sh)")
+        }
+    } else if env.plat == "linux" {
+        mgr = detectLinuxPkgManager(env)
+        if mgr != "" {
+            rep.add(sec2, "ok", "Linux Package Manager", mgr + " available")
+        } else {
+            rep.add(sec2, "warn", "Linux Package Manager", "No apt-get, dnf, apk, or brew detected")
+        }
+    } else {
+        wmgr = detectWindowsPkgManager(env)
+        if wmgr != "" {
+            rep.add(sec2, "ok", "Windows Package Manager", wmgr + " available")
+        } else {
+            rep.add(sec2, "warn", "Windows Package Manager", "Neither winget nor choco detected")
+        }
+    }
+
+    if env.hasBin("git") {
+        gv = firstLine(env.capture("git --version").output)
+        if gv == "" { gv = "git" }
+        rep.add(sec2, "ok", "Git", gv)
+    } else {
+        rep.add(sec2, "fail", "Git", "Missing (Install via bun install git)")
+    }
+
+    gitName = firstLine(env.capture("git config --global user.name").output)
+    gitEmail = firstLine(env.capture("git config --global user.email").output)
+    if gitName != "" && gitEmail != "" {
+        rep.add(sec2, "ok", "Git Global Identity", gitName + " <" + gitEmail + ">")
+    } else {
+        rep.add(sec2, "warn", "Git Global Identity", "Not configured (git config --global user.name/email)")
+    }
+
+    sshEd = path.join(env.homeDir, ".ssh/id_ed25519")
+    sshRsa = path.join(env.homeDir, ".ssh/id_rsa")
+    if env.pathExists(sshEd) {
+        rep.add(sec2, "ok", "SSH Key", "~/.ssh/id_ed25519 present")
+    } else if env.pathExists(sshRsa) {
+        rep.add(sec2, "ok", "SSH Key", "~/.ssh/id_rsa present")
+    } else {
+        rep.add(sec2, "warn", "SSH Key", "No SSH key found in ~/.ssh")
+    }
+
+    # Section 3: Terminal, Shell & Fonts
+    sec3 = "Terminal, Shell & Fonts"
+    fontsDir = defaultFontsDir(env.homeDir, env.plat)
+    fontPath = path.join(fontsDir, "MesloLGS NF Regular.ttf")
+    if env.pathExists(fontPath) {
+        rep.add(sec3, "ok", "MesloLGS NF Nerd Font", "Installed (" + fontsDir + ")")
+    } else {
+        rep.add(sec3, "warn", "MesloLGS NF Nerd Font", "Missing (Install via bun install meslo-font)")
+    }
+
+    shellEnv = env.envVal("SHELL")
+    if shellEnv == "" {
+        if env.plat == "windows" { shellEnv = "pwsh" } else { shellEnv = "/bin/sh" }
+    }
+    rep.add(sec3, "ok", "Login Shell", shellEnv)
+
+    if env.plat != "windows" {
+        omzDir = path.join(env.homeDir, ".oh-my-zsh")
+        if env.dirExists(omzDir) {
+            rep.add(sec3, "ok", "Oh My Zsh", "Installed (" + omzDir + ")")
+        } else {
+            rep.add(sec3, "warn", "Oh My Zsh", "Not installed")
+        }
+
+        if sc.hasHook("powerlevel10k") {
+            rep.add(sec3, "ok", "Powerlevel10k Theme", "Active in ~/.zshrc")
+        } else {
+            rep.add(sec3, "warn", "Powerlevel10k Theme", "Not configured in ~/.zshrc")
+        }
+
+        if sc.hasHook("zoxide init") {
+            rep.add(sec3, "ok", "Zoxide Shell Hook", "Configured in ~/.zshrc")
+        } else {
+            rep.add(sec3, "warn", "Zoxide Shell Hook", "Not configured in ~/.zshrc")
+        }
+    }
+
+    # Section 4: Runtimes, Compilers & Editors
+    sec4 = "Runtimes, Compilers & Editors"
+    if env.hasBin("up") {
+        uv = firstLine(env.capture("up version").output)
+        if uv == "" { uv = "up" }
+        rep.add(sec4, "ok", "up Compiler", uv)
+    } else {
+        rep.add(sec4, "warn", "up Compiler", "Not detected on PATH")
+    }
+
+    if env.hasBin("go") {
+        rep.add(sec4, "ok", "Go Compiler", firstLine(env.capture("go version").output))
+    } else {
+        rep.add(sec4, "warn", "Go Compiler", "Not installed")
+    }
+
+    if env.hasBin("python3") {
+        rep.add(sec4, "ok", "Python 3", firstLine(env.capture("python3 --version").output))
+    } else {
+        rep.add(sec4, "warn", "Python 3", "Not installed")
+    }
+
+    if env.hasBin("node") {
+        rep.add(sec4, "ok", "Node.js", firstLine(env.capture("node --version").output))
+    } else {
+        rep.add(sec4, "warn", "Node.js", "Not installed")
+    }
+
+    if env.hasBin("clang") || env.hasBin("gcc") {
+        ccBin = "gcc"
+        if env.hasBin("clang") { ccBin = "clang" }
+        rep.add(sec4, "ok", "C/C++ Compiler", firstLine(env.capture(ccBin + " --version").output))
+    } else {
+        rep.add(sec4, "warn", "C/C++ Compiler", "Not installed")
+    }
+
+    vimDir = path.join(env.homeDir, ".vim_runtime")
+    if env.dirExists(vimDir) {
+        rep.add(sec4, "ok", "Ultimate Vim Runtime", "Installed in ~/.vim_runtime")
+    } else {
+        rep.add(sec4, "warn", "Ultimate Vim Runtime", "Not installed")
+    }
+
+    if env.hasBin("code") {
+        rep.add(sec4, "ok", "VS Code CLI (code)", "Linked in PATH")
+    } else {
+        rep.add(sec4, "warn", "VS Code CLI (code)", "Not linked in PATH")
+    }
+
+    # Section 5: Bundle & Update Status
+    sec5 = "Bundle & Update Status"
+    sum = checkAllPackages(env, pkgs)
+    if sum.missing == 0 {
+        rep.add(sec5, "ok", "Bundled Packages", "All " + str(sum.installed) + "/" + str(sum.total) + " supported packages are installed")
+    } else {
+        rep.add(sec5, "warn", "Bundled Packages", str(sum.installed) + "/" + str(sum.total) + " installed (" + str(sum.missing) + " missing)")
+    }
+
+    if sum.outdated == 0 {
+        rep.add(sec5, "ok", "Package Updates", "All installed packages are at their latest versions (0 outdated)")
+    } else {
+        rep.add(sec5, "warn", "Package Updates", str(sum.outdated) + " package(s) outdated (run bun update)")
+    }
+
+    return rep
+}
+
+func padRightLocal(s: str, width: int) -> str {
+    n = len(s)
+    if n >= width { return s }
+    sb = StrBuf()
+    sb.append(s)
+    for i in range(width - n) {
+        sb.append(" ")
+    }
+    return sb.str()
+}
+
+## Renders a DiagnosticReport as a styled terminal string.
+func formatDoctorReport(rep: DiagnosticReport) -> str {
+    sb = StrBuf()
+    lastSec = ""
+    for i in range(len(rep.rows)) {
+        r = rep.rows[i]
+        if r.section != lastSec {
+            if lastSec != "" { sb.append("\n") }
+            sb.append("  " + term.bold(term.cyan("[" + r.section + "]")) + "\n")
+            sb.append("  " + term.gray(term.hr(68)) + "\n")
+            lastSec = r.section
+        }
+        badge = term.bold(term.green("  [OK]   "))
+        if r.status == "warn" {
+            badge = term.bold(term.yellow("  [WARN] "))
+        } else if r.status == "fail" {
+            badge = term.bold(term.red("  [FAIL] "))
+        }
+        sb.append(badge + " " + padRightLocal(r.label, 26) + " " + term.dim(r.detail) + "\n")
+    }
+
+    sb.append("\n  " + term.bold("Diagnostic Summary: ") + str(rep.passed) + " passed, " + str(rep.warnings) + " warning(s), " + str(rep.failed) + " issue(s)\n")
+    if rep.failed == 0 && rep.warnings == 0 {
+        sb.append("  " + term.bold(term.green("[OK]")) + " Your workstation is healthy and all packages are up to date!\n")
+    } else if rep.failed == 0 {
+        sb.append("  " + term.bold(term.yellow("[WARN]")) + " Workstation operational with " + str(rep.warnings) + " advisory notice(s).\n")
+    } else {
+        sb.append("  " + term.bold(term.red("[FAIL]")) + " Resolve " + str(rep.failed) + " critical issue(s) above.\n")
+    }
+    return sb.str()
+}

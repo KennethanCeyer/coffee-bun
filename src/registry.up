@@ -1,0 +1,353 @@
+##! Built-in catalog of 32 developer packages organized across 7 cross-platform domains.
+
+import path
+import Package, PackageGroup, BunConfig, CAT_SYSTEM, CAT_TERMINAL, CAT_CLOUD, CAT_VIM, CAT_LANGUAGES, CAT_CLI_TOOLS, CAT_APPS, TYPE_BREW_FORMULA, TYPE_BREW_CASK, TYPE_GIT_REPO, TYPE_FONT, TYPE_ITERM_CONFIG, TYPE_VIM_RUNTIME, TYPE_CUSTOM, defaultFontsDir, normalizePlatform, listContainsStr from model
+
+func makePkg(
+    id: str,
+    name: str,
+    desc: str,
+    cat: str,
+    pkgType: str,
+    brewName: str,
+    aptName: str,
+    wingetId: str,
+    chocoName: str,
+    binaryName: str
+) -> Package {
+    p = Package(id, name, desc, cat, pkgType)
+    p.brewName = brewName
+    p.aptName = aptName
+    p.wingetId = wingetId
+    p.chocoName = chocoName
+    p.binaryName = binaryName
+    return p
+}
+
+func makeGroup(cat: str, title: str, desc: str, icon: str, ids: List<str>) -> PackageGroup {
+    g = PackageGroup(cat, title, desc, icon)
+    for i in range(len(ids)) {
+        g.packageIds.push(ids[i])
+    }
+    return g
+}
+
+## Returns all 7 unfiltered default domain groups.
+func allDefaultGroups() -> List<PackageGroup> {
+    groups = List<PackageGroup>()
+
+    sysIds = List<str>()
+    sysIds.push("xcode-select")
+    sysIds.push("build-essential")
+    sysIds.push("brew")
+    sysIds.push("winget")
+    sysIds.push("git")
+    groups.push(makeGroup(CAT_SYSTEM, "System & Toolchains", "Core compilers, system package managers, and Git", "[sys]", sysIds))
+
+    termIds = List<str>()
+    termIds.push("iterm2")
+    termIds.push("windows-terminal")
+    termIds.push("meslo-font")
+    termIds.push("iterm2-font-config")
+    termIds.push("brogrammer-theme")
+    termIds.push("oh-my-zsh")
+    termIds.push("powerlevel10k")
+    termIds.push("zsh-autosuggestions")
+    termIds.push("zsh-syntax-highlighting")
+    groups.push(makeGroup(CAT_TERMINAL, "Terminal & Shell", "Terminal emulators, MesloLGS Nerd Font, Oh My Zsh, Powerlevel10k & plugins", "[shell]", termIds))
+
+    cloudIds = List<str>()
+    cloudIds.push("aws")
+    cloudIds.push("gcloud")
+    cloudIds.push("azure")
+    groups.push(makeGroup(CAT_CLOUD, "Cloud & DevOps CLIs (AWS, Google Cloud, Azure)", "AWS CLI, Google Cloud SDK (gcloud), and Azure CLI (az)", "[cloud]", cloudIds))
+
+    edIds = List<str>()
+    edIds.push("vim-runtime")
+    edIds.push("vscode")
+    edIds.push("code-cli")
+    groups.push(makeGroup(CAT_VIM, "Editors & Vim Runtime", "Ultimate Vim runtime (amix/vimrc), Visual Studio Code & code CLI linking", "[editor]", edIds))
+
+    langIds = List<str>()
+    langIds.push("go")
+    langIds.push("python")
+    langIds.push("java")
+    langIds.push("gcc")
+    langIds.push("node")
+    groups.push(makeGroup(CAT_LANGUAGES, "Compilers & Languages (Go, Python, Java, GCC, Node)", "Go, Python 3 (+ pip), Java (OpenJDK), GCC / Clang, Node.js (+ npm)", "[lang]", langIds))
+
+    cliIds = List<str>()
+    cliIds.push("zoxide")
+    cliIds.push("htop")
+    cliIds.push("fzf")
+    cliIds.push("ripgrep")
+    cliIds.push("eza")
+    cliIds.push("tree")
+    cliIds.push("jq")
+    cliIds.push("bat")
+    groups.push(makeGroup(CAT_CLI_TOOLS, "Modern CLI Power Utilities", "zoxide, htop, fzf, ripgrep, eza, tree, jq, bat", "[cli]", cliIds))
+
+    appIds = List<str>()
+    appIds.push("chrome")
+    appIds.push("chrome-default")
+    groups.push(makeGroup(CAT_APPS, "Essential Desktop Apps & Settings", "Google Chrome browser and default browser configuration", "[app]", appIds))
+
+    return groups
+}
+
+## Returns all 32 unfiltered default packages across all 7 domains.
+func allDefaultPackages(homeDir: str, plat: str) -> List<Package> {
+    pkgs = List<Package>()
+    omzDir = path.join(homeDir, ".oh-my-zsh")
+    fontsDir = defaultFontsDir(homeDir, plat)
+
+    # 1. System & Toolchains
+    xcode = makePkg("xcode-select", "Xcode Command Line Tools", "Core compilers, make, headers, and git toolchain for macOS", CAT_SYSTEM, TYPE_CUSTOM, "", "", "", "", "xcode-select")
+    xcode.supportedOs.push("darwin")
+    xcode.sudoSnippet = "xcode-select --install"
+    pkgs.push(xcode)
+
+    buildEss = makePkg("build-essential", "Build Essential (C/C++ Make)", "GNU C/C++ compilers, make, and development headers for Linux", CAT_SYSTEM, TYPE_BREW_FORMULA, "", "build-essential", "", "", "make")
+    buildEss.supportedOs.push("linux")
+    pkgs.push(buildEss)
+
+    brewPkg = makePkg("brew", "Homebrew", "Package manager for macOS and Linux", CAT_SYSTEM, TYPE_CUSTOM, "", "", "", "", "brew")
+    brewPkg.supportedOs.push("darwin")
+    brewPkg.supportedOs.push("linux")
+    brewPkg.requiresSudo = true
+    brewPkg.sudoSnippet = "/bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\""
+    pkgs.push(brewPkg)
+
+    wingetPkg = makePkg("winget", "Windows Package Manager (winget)", "Official Microsoft command-line package manager for Windows", CAT_SYSTEM, TYPE_CUSTOM, "", "", "", "", "winget")
+    wingetPkg.supportedOs.push("windows")
+    pkgs.push(wingetPkg)
+
+    pkgs.push(makePkg("git", "Git", "Fast distributed version control system", CAT_SYSTEM, TYPE_BREW_FORMULA, "git", "git", "Git.Git", "git", "git"))
+
+    # 2. Terminal & Shell
+    iterm = makePkg("iterm2", "iTerm2", "Terminal emulator for macOS with rich customization and tabs", CAT_TERMINAL, TYPE_BREW_CASK, "iterm2", "", "", "", "")
+    iterm.supportedOs.push("darwin")
+    iterm.isCask = true
+    iterm.appPath = "/Applications/iTerm.app"
+    pkgs.push(iterm)
+
+    wt = makePkg("windows-terminal", "Windows Terminal", "Modern, fast, tabbed terminal application for Windows", CAT_TERMINAL, TYPE_BREW_CASK, "", "", "Microsoft.WindowsTerminal", "microsoft-windows-terminal", "wt")
+    wt.supportedOs.push("windows")
+    pkgs.push(wt)
+
+    meslo = makePkg("meslo-font", "MesloLGS NF Font", "Nerd Font with icons for Powerlevel10k and modern terminal prompts", CAT_TERMINAL, TYPE_FONT, "", "", "", "", "")
+    meslo.installPath = path.join(fontsDir, "MesloLGS NF Regular.ttf")
+    pkgs.push(meslo)
+
+    itermFont = makePkg("iterm2-font-config", "iTerm2 Font Config", "Configure iTerm2 default profile to use MesloLGS NF font", CAT_TERMINAL, TYPE_ITERM_CONFIG, "", "", "", "", "")
+    itermFont.supportedOs.push("darwin")
+    pkgs.push(itermFont)
+
+    brog = makePkg("brogrammer-theme", "Brogrammer Theme", "Brogrammer high-contrast aesthetic color theme for iTerm2", CAT_TERMINAL, TYPE_CUSTOM, "", "", "", "", "")
+    brog.supportedOs.push("darwin")
+    pkgs.push(brog)
+
+    omz = makePkg("oh-my-zsh", "Oh My Zsh", "Community-driven framework for managing zsh configuration", CAT_TERMINAL, TYPE_CUSTOM, "", "", "", "", "")
+    omz.supportedOs.push("darwin")
+    omz.supportedOs.push("linux")
+    omz.installPath = omzDir
+    pkgs.push(omz)
+
+    p10k = makePkg("powerlevel10k", "Powerlevel10k", "Fast, flexible, and visually stunning theme for Zsh", CAT_TERMINAL, TYPE_GIT_REPO, "", "", "", "", "")
+    p10k.supportedOs.push("darwin")
+    p10k.supportedOs.push("linux")
+    p10k.gitUrl = "https://github.com/romkatv/powerlevel10k.git"
+    p10k.installPath = path.join(omzDir, "custom/themes/powerlevel10k")
+    p10k.dependencies.push("oh-my-zsh")
+    pkgs.push(p10k)
+
+    zAuto = makePkg("zsh-autosuggestions", "Zsh Autosuggestions", "Fish-like fast autosuggestions for zsh", CAT_TERMINAL, TYPE_GIT_REPO, "", "", "", "", "")
+    zAuto.supportedOs.push("darwin")
+    zAuto.supportedOs.push("linux")
+    zAuto.gitUrl = "https://github.com/zsh-users/zsh-autosuggestions.git"
+    zAuto.installPath = path.join(omzDir, "custom/plugins/zsh-autosuggestions")
+    zAuto.dependencies.push("oh-my-zsh")
+    pkgs.push(zAuto)
+
+    zSyn = makePkg("zsh-syntax-highlighting", "Zsh Syntax Highlighting", "Fish shell-like syntax highlighting for zsh", CAT_TERMINAL, TYPE_GIT_REPO, "", "", "", "", "")
+    zSyn.supportedOs.push("darwin")
+    zSyn.supportedOs.push("linux")
+    zSyn.gitUrl = "https://github.com/zsh-users/zsh-syntax-highlighting.git"
+    zSyn.installPath = path.join(omzDir, "custom/plugins/zsh-syntax-highlighting")
+    zSyn.dependencies.push("oh-my-zsh")
+    pkgs.push(zSyn)
+
+    # 3. Cloud & DevOps CLIs
+    pkgs.push(makePkg("aws", "AWS CLI", "Unified tool to manage your AWS cloud services", CAT_CLOUD, TYPE_BREW_FORMULA, "awscli", "awscli", "Amazon.AWSCLI", "awscli", "aws"))
+
+    gcloud = makePkg("gcloud", "Google Cloud SDK", "Google Cloud CLI (gcloud) tools and libraries", CAT_CLOUD, TYPE_BREW_CASK, "google-cloud-sdk", "google-cloud-cli", "Google.CloudSDK", "gcloudsdk", "gcloud")
+    gcloud.isCask = true
+    pkgs.push(gcloud)
+
+    pkgs.push(makePkg("azure", "Azure CLI", "Microsoft Azure command-line tools (az)", CAT_CLOUD, TYPE_BREW_FORMULA, "azure-cli", "azure-cli", "Microsoft.AzureCLI", "azure-cli", "az"))
+
+    # 4. Editors & Vim Runtime
+    vimRt = makePkg("vim-runtime", "Ultimate Vim Runtime", "The Ultimate Vim configuration (amix/vimrc) with plugins and syntax", CAT_VIM, TYPE_VIM_RUNTIME, "", "", "", "", "")
+    vimRt.gitUrl = "https://github.com/amix/vimrc.git"
+    vimRt.installPath = path.join(homeDir, ".vim_runtime")
+    pkgs.push(vimRt)
+
+    vscode = makePkg("vscode", "Visual Studio Code", "Code editor redefined and optimized for building modern apps", CAT_VIM, TYPE_BREW_CASK, "visual-studio-code", "", "Microsoft.VisualStudioCode", "vscode", "code")
+    vscode.isCask = true
+    vscode.appPath = "/Applications/Visual Studio Code.app"
+    pkgs.push(vscode)
+
+    pkgs.push(makePkg("code-cli", "VS Code CLI (code)", "Symlink code binary into PATH for instant terminal access", CAT_VIM, TYPE_CUSTOM, "", "", "", "", "code"))
+
+    # 5. Compilers & Languages
+    pkgs.push(makePkg("go", "Go", "Open source programming language for fast and reliable software", CAT_LANGUAGES, TYPE_BREW_FORMULA, "go", "golang-go", "GoLang.Go", "golang", "go"))
+    pkgs.push(makePkg("python", "Python 3", "Python interpreter bundled with pip", CAT_LANGUAGES, TYPE_BREW_FORMULA, "python", "python3", "Python.Python.3.12", "python", "python3"))
+
+    javaPkg = makePkg("java", "Java (OpenJDK)", "Java Development Kit open source reference implementation", CAT_LANGUAGES, TYPE_BREW_FORMULA, "openjdk", "default-jdk", "Microsoft.OpenJDK.21", "openjdk", "java")
+    javaPkg.requiresSudo = true
+    javaPkg.sudoSnippet = "sudo ln -sfn /opt/homebrew/opt/openjdk/libexec/openjdk.jdk /Library/Java/JavaVirtualMachines/openjdk.jdk"
+    pkgs.push(javaPkg)
+
+    pkgs.push(makePkg("gcc", "GCC / Clang", "GNU Compiler Collection & C/C++ command-line developer tools", CAT_LANGUAGES, TYPE_BREW_FORMULA, "gcc", "gcc", "BrechtSanders.WinLibs.POSIX.UCRT", "mingw", "gcc"))
+    pkgs.push(makePkg("node", "Node.js", "JavaScript runtime built on Chrome's V8 engine with npm", CAT_LANGUAGES, TYPE_BREW_FORMULA, "node", "nodejs", "OpenJS.NodeJS.LTS", "nodejs-lts", "node"))
+
+    # 6. Modern CLI Tools
+    pkgs.push(makePkg("zoxide", "Zoxide", "A smarter cd command that learns your habits for fast jumping", CAT_CLI_TOOLS, TYPE_BREW_FORMULA, "zoxide", "zoxide", "ajeetdsouza.zoxide", "zoxide", "zoxide"))
+
+    htopPkg = makePkg("htop", "Htop", "Interactive real-time process viewer and system monitor", CAT_CLI_TOOLS, TYPE_BREW_FORMULA, "htop", "htop", "", "", "htop")
+    htopPkg.supportedOs.push("darwin")
+    htopPkg.supportedOs.push("linux")
+    pkgs.push(htopPkg)
+
+    pkgs.push(makePkg("fzf", "Fzf", "General-purpose command-line fuzzy finder with preview support", CAT_CLI_TOOLS, TYPE_BREW_FORMULA, "fzf", "fzf", "junegunn.fzf", "fzf", "fzf"))
+    pkgs.push(makePkg("ripgrep", "Ripgrep", "Ultra-fast line-oriented search tool respecting .gitignore", CAT_CLI_TOOLS, TYPE_BREW_FORMULA, "ripgrep", "ripgrep", "BurntSushi.ripgrep.MSVC", "ripgrep", "rg"))
+    pkgs.push(makePkg("eza", "Eza", "Modern, maintained replacement for ls with colors and git status", CAT_CLI_TOOLS, TYPE_BREW_FORMULA, "eza", "eza", "eza-community.eza", "eza", "eza"))
+
+    treePkg = makePkg("tree", "Tree", "Recursive directory listing program producing depth-indented tree", CAT_CLI_TOOLS, TYPE_BREW_FORMULA, "tree", "tree", "", "", "tree")
+    treePkg.supportedOs.push("darwin")
+    treePkg.supportedOs.push("linux")
+    pkgs.push(treePkg)
+
+    pkgs.push(makePkg("jq", "Jq", "Lightweight and flexible command-line JSON processor", CAT_CLI_TOOLS, TYPE_BREW_FORMULA, "jq", "jq", "jqlang.jq", "jq", "jq"))
+    pkgs.push(makePkg("bat", "Bat", "A cat clone with syntax highlighting and Git integration", CAT_CLI_TOOLS, TYPE_BREW_FORMULA, "bat", "bat", "sharkdp.bat", "bat", "bat"))
+
+    # 7. Essential Apps
+    chrome = makePkg("chrome", "Google Chrome", "Fast, reliable web browser built for modern web development", CAT_APPS, TYPE_BREW_CASK, "google-chrome", "", "Google.Chrome", "googlechrome", "google-chrome")
+    chrome.isCask = true
+    chrome.appPath = "/Applications/Google Chrome.app"
+    pkgs.push(chrome)
+
+    chromeDef = makePkg("chrome-default", "Set Chrome as Default", "Configure Google Chrome as macOS default web browser", CAT_APPS, TYPE_CUSTOM, "", "", "", "", "")
+    chromeDef.supportedOs.push("darwin")
+    chromeDef.dependencies.push("chrome")
+    pkgs.push(chromeDef)
+
+    return pkgs
+}
+
+## Holds an OS-filtered pair of package groups and packages.
+class Catalog {
+    groups: List<PackageGroup>
+    packages: List<Package>
+    configPath: str
+    config: BunConfig
+
+    func init(groups: List<PackageGroup>, packages: List<Package>, configPath: str, cfg: BunConfig) {
+        this.groups = groups
+        this.packages = packages
+        this.configPath = configPath
+        this.config = cfg
+    }
+}
+
+## Filters groups and packages to those supported on `plat`.
+func filterCatalogForOs(groups: List<PackageGroup>, pkgs: List<Package>, plat: str) -> Catalog {
+    norm = normalizePlatform(plat)
+    supportedIds = List<str>()
+    keptPkgs = List<Package>()
+
+    for i in range(len(pkgs)) {
+        p = pkgs[i]
+        if p.isSupportedOn(norm) {
+            supportedIds.push(p.id)
+            keptPkgs.push(p.clone())
+        }
+    }
+
+    keptGroups = List<PackageGroup>()
+    for gi in range(len(groups)) {
+        g = groups[gi]
+        validIds = List<str>()
+        for pi in range(len(g.packageIds)) {
+            pid = g.packageIds[pi]
+            if listContainsStr(supportedIds, pid) {
+                validIds.push(pid)
+            }
+        }
+        if len(validIds) > 0 {
+            ng = PackageGroup(g.category, g.title, g.description, g.icon)
+            ng.packageIds = validIds
+            keptGroups.push(ng)
+        }
+    }
+
+    return Catalog(keptGroups, keptPkgs, "", BunConfig())
+}
+
+## Selects missing packages matching CLI target arguments (`all`, domain aliases, IDs, or names).
+func selectInstallTargets(pkgs: List<Package>, args: List<str>, installAll: bool) -> List<Package> {
+    out = List<Package>()
+    if installAll || len(args) == 0 {
+        for i in range(len(pkgs)) {
+            if !pkgs[i].installed {
+                out.push(pkgs[i])
+            }
+        }
+        return out
+    }
+
+    first = args[0].toLower().trim()
+    if len(args) == 1 && (first == "all" || first == "everything") {
+        for i in range(len(pkgs)) {
+            if !pkgs[i].installed {
+                out.push(pkgs[i])
+            }
+        }
+        return out
+    }
+
+    targetCat = ""
+    if len(args) == 1 {
+        if first == "system" || first == "sys" { targetCat = CAT_SYSTEM }
+        else if first == "terminal" || first == "shell" { targetCat = CAT_TERMINAL }
+        else if first == "cloud" || first == "devops" { targetCat = CAT_CLOUD }
+        else if first == "vim" || first == "editors" || first == "editor" { targetCat = CAT_VIM }
+        else if first == "languages" || first == "lang" || first == "langs" { targetCat = CAT_LANGUAGES }
+        else if first == "cli" || first == "tools" { targetCat = CAT_CLI_TOOLS }
+        else if first == "apps" || first == "app" { targetCat = CAT_APPS }
+    }
+
+    if targetCat != "" {
+        for i in range(len(pkgs)) {
+            if pkgs[i].category == targetCat && !pkgs[i].installed {
+                out.push(pkgs[i])
+            }
+        }
+        return out
+    }
+
+    wanted = List<str>()
+    for a in range(len(args)) {
+        wanted.push(args[a].toLower().trim())
+    }
+    for i in range(len(pkgs)) {
+        p = pkgs[i]
+        if p.installed { continue }
+        idLow = p.id.toLower()
+        nameLow = p.name.toLower()
+        if listContainsStr(wanted, idLow) || listContainsStr(wanted, nameLow) {
+            out.push(p)
+        }
+    }
+    return out
+}

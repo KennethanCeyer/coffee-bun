@@ -3,14 +3,14 @@ ALIAS_NAME=coffee-bun
 BIN_DIR=bin
 INSTALL_DIR=$(HOME)/.local/bin
 
-.PHONY: all build install test clean lint
+.PHONY: all build install test coverage lint formula clean
 
 all: build
 
 build:
 	@mkdir -p $(BIN_DIR)
 	@rm -f $(BIN_DIR)/$(BINARY_NAME) $(BIN_DIR)/$(ALIAS_NAME)
-	go build -ldflags="-s -w" -o $(BIN_DIR)/$(BINARY_NAME) ./cmd/bun
+	up build -O2 -o $(BIN_DIR)/$(BINARY_NAME) src/main.up
 	@which codesign >/dev/null 2>&1 && codesign -s - -f $(BIN_DIR)/$(BINARY_NAME) 2>/dev/null || true
 	@ln -sf $(BINARY_NAME) $(BIN_DIR)/$(ALIAS_NAME)
 	@echo "Binaries built at $(BIN_DIR)/$(BINARY_NAME) and $(BIN_DIR)/$(ALIAS_NAME)"
@@ -24,14 +24,16 @@ install: build
 	@echo "Installed $(BINARY_NAME) and $(ALIAS_NAME) to $(INSTALL_DIR)"
 
 test:
-	go test -v ./...
+	up test tests/
 
-test-coverage:
-	go test -coverprofile=coverage.out ./...
-	go tool cover -func=coverage.out
+coverage:
+	up test --coverage --no-cache tests/
 
 lint:
-	go vet ./...
+	up lint src/ tests/
+
+formula: build
+	./$(BIN_DIR)/$(BINARY_NAME) brew formula --no-color --write Formula/coffee-bun.rb
 
 clean:
 	rm -rf $(BIN_DIR)

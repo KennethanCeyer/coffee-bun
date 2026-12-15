@@ -77,13 +77,18 @@ coffee-bun --config ./team-bun.yaml`
             },
             {
                 id: "macos-brew",
-                heading: "macOS (Homebrew & Xcode CLI Tools)",
-                body: "On macOS, Coffee Bun verifies Xcode Command Line Tools and Homebrew before installing formulae or GUI casks. It automatically configures iTerm2 to use MesloLGS-NF-Regular 16, imports the Brogrammer color preset, links the VS Code CLI binary on PATH, and wires Oh My Zsh, Powerlevel10k, and zoxide hooks into ~/.zshrc.",
-                codeTitle: "macos bootstrap",
+                heading: "macOS & Homebrew Integration (bun brew)",
+                body: "On macOS and Linuxbrew, Coffee Bun verifies Xcode Command Line Tools and Homebrew before installing formulae or GUI casks. Use bun brew status to inspect Homebrew prefix and outdated counts, bun brew brewfile to export a portable Brewfile, bun brew sync to install missing Homebrew packages, or bun brew formula to regenerate Formula/coffee-bun.rb.",
+                codeTitle: "homebrew integration",
                 codeLang: "bash",
-                code: `# Detects /opt/homebrew/bin/brew (Apple Silicon) or /usr/local/bin/brew (Intel)
-bun install terminal
-bun install languages cli`
+                code: `# Install Coffee Bun via Homebrew tap
+brew tap KennethanCeyer/coffee-bun https://github.com/KennethanCeyer/coffee-bun
+brew install --HEAD coffee-bun
+
+# Inspect Homebrew status, export Brewfile, and sync packages
+bun brew status
+bun brew brewfile --write ./Brewfile
+bun brew sync`
             },
             {
                 id: "linux-wsl",
@@ -192,7 +197,7 @@ bun doctor`
         slug: "enterprise-yaml",
         group: "Reference",
         title: "Enterprise Customization (bun.yaml & MDM)",
-        description: "Add internal CLIs, corporate VPN profiles, private registries, and zero-touch MDM onboarding with declarative YAML and zero Go changes.",
+        description: "Add internal CLIs, corporate VPN profiles, private registries, and zero-touch MDM onboarding with declarative YAML and zero source code changes.",
         sections: [
             {
                 id: "config-precedence",
@@ -247,7 +252,7 @@ packages:
             {
                 id: "schema-fields",
                 heading: "Package Field Reference",
-                body: "Matching an existing core package ID in packages overrides that package without modifying any Go source code.",
+                body: "Matching an existing core package ID in packages overrides that package without modifying any source code.",
                 table: {
                     headers: ["Field", "Type", "Description"],
                     rows: [

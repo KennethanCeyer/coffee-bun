@@ -1,0 +1,284 @@
+##! Top-level CLI argument parser and subcommand dispatcher for Coffee Bun.
+
+import file
+import io
+import term
+import BUN_VERSION, normalizePlatform, subStr from model
+import ExecEnv from exec_env
+import selectInstallTargets from registry
+import loadEffectiveCatalog from yaml_config
+import checkAllPackages from checker
+import installPackages, updatePackages from installer
+import generateHomebrewFormula, generateBrewfile, inspectBrewEnvironment, formatBrewStatus, syncBrewPackages from brew_tools
+import runDoctorDiagnostics, formatDoctorReport from doctor
+import renderAsciiHeader, renderCheckTable, formatInstallEvents, runInteractiveTui from ui
+
+## Returns the formatted CLI help and shortcuts overview.
+func formatHelpText() -> str {
+    return "\n" + renderAsciiHeader() + "\n\n" +
+        "  Cross-platform workstation setup, Tree TUI, diagnostics, and Homebrew bundle CLI.\n\n" +
+        "  " + term.bold(term.cyan("USAGE")) + "\n" +
+        "    bun [command] [flags]\n" +
+        "    coffee-bun [command] [flags]\n\n" +
+        "  " + term.bold(term.cyan("COMMANDS")) + "\n" +
+        "    check                      Inspect installed versions, updates, and missing tools\n" +
+        "    install [all|domain|id..]  Install missing packages non-interactively\n" +
+        "    update                     Upgrade package manager packages and Git plugins\n" +
+        "    doctor                     Run 22-point workstation diagnostics\n" +
+        "    brew <subcommand>          Homebrew integration (status, formula, brewfile, sync)\n" +
+        "    version                    Display Coffee Bun version and platform\n" +
+        "    help                       Show this help message\n\n" +
+        "  " + term.bold(term.cyan("FLAGS")) + "\n" +
+        "    -C, --config <path>        Path to custom bun.yaml configuration\n" +
+        "    -c, --check                Run check overview\n" +
+        "    -a, --all                  Install all missing packages\n" +
+        "    -v, --version              Show version\n" +
+        "    --os <darwin|linux|windows> Override target platform for inspection/export\n" +
+        "    --no-color / --color       Disable or force ANSI color output\n"
+}
+
+## Parsed CLI options returned by `parseCliArgs`.
+class ParsedCli {
+    subcmd: str
+    rest: List<str>
+    configPath: str
+    osOverride: str
+    checkFlag: bool
+    versionFlag: bool
+    allFlag: bool
+    helpFlag: bool
+
+    func init() {
+        this.subcmd = ""
+        this.rest = List<str>()
+        this.configPath = ""
+        this.osOverride = ""
+        this.checkFlag = false
+        this.versionFlag = false
+        this.allFlag = false
+        this.helpFlag = false
+    }
+}
+
+## Parses raw CLI argument tokens (excluding argv[0]) into structured flags and subcommand.
+func parseCliArgs(args: List<str>) -> ParsedCli {
+    p = ParsedCli()
+    i = 0
+    while i < len(args) {
+        a = args[i]
+        if (a == "-C" || a == "--config") && i + 1 < len(args) {
+            p.configPath = args[i + 1]
+            i += 2
+            continue
+        }
+        if a.startsWith("--config=") {
+            p.configPath = subStr(a, 9, len(a))
+            i += 1
+            continue
+        }
+        if a == "--os" && i + 1 < len(args) {
+            p.osOverride = normalizePlatform(args[i + 1])
+            i += 2
+            continue
+        }
+        if a == "-c" || a == "--check" {
+            p.checkFlag = true
+            i += 1
+            continue
+        }
+        if a == "-v" || a == "--version" {
+            p.versionFlag = true
+            i += 1
+            continue
+        }
+        if a == "-a" || a == "--all" {
+            p.allFlag = true
+            i += 1
+            continue
+        }
+        if a == "-h" || a == "--help" {
+            p.helpFlag = true
+            i += 1
+            continue
+        }
+        if p.subcmd == "" && !a.startsWith("-") {
+            p.subcmd = a.toLower()
+        } else {
+            p.rest.push(a)
+        }
+        i += 1
+    }
+    return p
+}
+
+## Executes the `bun brew <status|formula|brewfile|sync>` subcommand.
+func runBrewSubcmd(env: ExecEnv, subArgs: List<str>, configPath: str) -> int {
+    action = "status"
+    if len(subArgs) > 0 && !subArgs[0].startsWith("-") {
+        action = subArgs[0].toLower()
+    }
+
+    if action == "status" {
+        st = inspectBrewEnvironment(env)
+        io.print(formatBrewStatus(st))
+        return 0
+    }
+
+    if action == "formula" {
+        ver = BUN_VERSION
+        sha = ""
+        writePath = ""
+        i = 1
+        while i < len(subArgs) {
+            tok = subArgs[i]
+            if tok == "--version" && i + 1 < len(subArgs) {
+                ver = subArgs[i + 1]
+                i += 2
+            } else if tok == "--sha256" && i + 1 < len(subArgs) {
+                sha = subArgs[i + 1]
+                i += 2
+            } else if tok == "--write" {
+                writePath = "Formula/coffee-bun.rb"
+                if i + 1 < len(subArgs) && !subArgs[i + 1].startsWith("-") {
+                    writePath = subArgs[i + 1]
+                    i += 2
+                } else {
+                    i += 1
+                }
+            } else {
+                i += 1
+            }
+        }
+        rb = generateHomebrewFormula(ver, sha)
+        if writePath != "" {
+            file.writeAll(writePath, rb)
+            io.print("  " + term.green("[OK]") + " Wrote Homebrew formula -> " + writePath + "\n")
+        } else {
+            io.print(rb)
+        }
+        return 0
+    }
+
+    if action == "brewfile" {
+        cat = loadEffectiveCatalog(configPath, env.homeDir, env.workDir, env.plat)
+        bf = generateBrewfile(cat.packages)
+        writePath = ""
+        i = 1
+        while i < len(subArgs) {
+            if subArgs[i] == "--write" {
+                writePath = "Brewfile"
+                if i + 1 < len(subArgs) && !subArgs[i + 1].startsWith("-") {
+                    writePath = subArgs[i + 1]
+                    i += 2
+                } else {
+                    i += 1
+                }
+            } else {
+                i += 1
+            }
+        }
+        if writePath != "" {
+            file.writeAll(writePath, bf)
+            io.print("  " + term.green("[OK]") + " Wrote Brewfile -> " + writePath + "\n")
+        } else {
+            io.print(bf)
+        }
+        return 0
+    }
+
+    if action == "sync" {
+        cat = loadEffectiveCatalog(configPath, env.homeDir, env.workDir, env.plat)
+        checkAllPackages(env, cat.packages)
+        synced = syncBrewPackages(env, cat.packages)
+        if synced < 0 {
+            io.print("  " + term.red("[FAIL]") + " Homebrew is not installed on PATH\n")
+            return 1
+        }
+        io.print("  " + term.green("[OK]") + " Synced " + str(synced) + " Homebrew package(s)\n")
+        return 0
+    }
+
+    io.print("  " + term.red("[FAIL]") + " Unknown brew subcommand: " + action + " (use: status, formula, brewfile, sync)\n")
+    return 1
+}
+
+## Dispatches Coffee Bun CLI commands using the provided `ExecEnv`.
+func cmdDispatchWithEnv(args: List<str>, env: ExecEnv, allowTui: bool) -> int {
+    parsed = parseCliArgs(args)
+    if parsed.osOverride != "" {
+        env.plat = parsed.osOverride
+    }
+
+    if parsed.helpFlag || parsed.subcmd == "help" {
+        io.print(formatHelpText())
+        return 0
+    }
+
+    if parsed.versionFlag || parsed.subcmd == "version" {
+        io.print("\n" + renderAsciiHeader() + "\n\n")
+        io.print("  Coffee Bun v" + BUN_VERSION + " (" + env.plat + ", built in up)\n\n")
+        return 0
+    }
+
+    if parsed.subcmd == "brew" {
+        return runBrewSubcmd(env, parsed.rest, parsed.configPath)
+    }
+
+    cat = loadEffectiveCatalog(parsed.configPath, env.homeDir, env.workDir, env.plat)
+
+    if parsed.checkFlag || parsed.subcmd == "check" {
+        sum = checkAllPackages(env, cat.packages)
+        io.print(renderCheckTable(cat.packages, sum, cat.configPath))
+        return 0
+    }
+
+    if parsed.subcmd == "doctor" {
+        io.print("\n" + renderAsciiHeader() + "\n\n")
+        rep = runDoctorDiagnostics(env, cat.packages)
+        io.print(formatDoctorReport(rep))
+        return 0
+    }
+
+    if parsed.subcmd == "install" {
+        checkAllPackages(env, cat.packages)
+        targets = selectInstallTargets(cat.packages, parsed.rest, parsed.allFlag)
+        if len(targets) == 0 {
+            io.print("\n  " + term.green("[OK]") + " Everything is already installed! No action needed.\n\n")
+            return 0
+        }
+        io.print("\n  Installing " + str(len(targets)) + " missing package(s)...\n\n")
+        events = installPackages(env, targets, cat.config.hooks)
+        io.print(formatInstallEvents(events))
+        io.print("\n  " + term.green("[OK]") + " Installation finished!\n\n")
+        return 0
+    }
+
+    if parsed.subcmd == "update" {
+        io.print("\n" + renderAsciiHeader() + "\n\n")
+        io.print("  Checking for updates and running maintenance...\n\n")
+        checkAllPackages(env, cat.packages)
+        events = updatePackages(env, cat.packages)
+        io.print(formatInstallEvents(events))
+        io.print("\n  " + term.green("[OK]") + " Update process completed!\n\n")
+        return 0
+    }
+
+    if parsed.subcmd != "" {
+        io.print("  " + term.red("[FAIL]") + " Unknown command: " + parsed.subcmd + " (run bun help)\n")
+        return 1
+    }
+
+    # Default behavior: interactive Tree TUI if terminal, otherwise check overview
+    sum = checkAllPackages(env, cat.packages)
+    if allowTui && term.isStdinTty() {
+        picked = runInteractiveTui(cat.groups, cat.packages)
+        if len(picked) > 0 {
+            events = installPackages(env, picked, cat.config.hooks)
+            io.print(formatInstallEvents(events))
+        }
+        return 0
+    }
+
+    io.print(renderCheckTable(cat.packages, sum, cat.configPath))
+    return 0
+}

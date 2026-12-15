@@ -1,0 +1,323 @@
+##! Unit tests for shell_cfg, exec_env, checker, and 22-point doctor diagnostics.
+
+import os
+import file
+import path
+import process
+import term
+import CAT_SYSTEM, CAT_TERMINAL, CAT_CLI_TOOLS, TYPE_BREW_FORMULA, TYPE_FONT, TYPE_GIT_REPO, TYPE_CUSTOM, Package, shellQuote from model
+import allDefaultGroups, allDefaultPackages, filterCatalogForOs from registry
+import ShellConfigurator from shell_cfg
+import ExecEnv, liveExecEnv from exec_env
+import firstLine, parseBrewOutdatedJson, detectLinuxPkgManager, detectWindowsPkgManager, probeBinaryVersion, checkPackage, checkAllPackages from checker
+import runDoctorDiagnostics, formatDoctorReport from doctor
+
+func makeSandbox(tag: str) -> str {
+    root = path.join(file.tempDir(), "cb_scd_" + tag + "_" + str(os.pid()))
+    process.exec("rm -rf " + shellQuote(root))
+    file.mkdirAll(root)
+    return root
+}
+
+test "ShellConfigurator creates, backs up, configures p10k, zoxide, plugins, and PATH safely" {
+    root = makeSandbox("shell")
+    sc = ShellConfigurator(root)
+
+    assertFalse(sc.hasHook("powerlevel10k"))
+    assertEq(sc.backupZshrc(), "")
+
+    assertTrue(sc.configurePowerlevel10k())
+    assertTrue(sc.hasHook("powerlevel10k/powerlevel10k"))
+    assertTrue(sc.hasHook("export LANG=\"en_US.UTF-8\""))
+
+    bak = sc.backupZshrc()
+    assertTrue(bak != "" && file.exists(bak))
+
+    # Overwrite with commented theme and no plugins line
+    file.writeAll(sc.zshrcPath, "# ZSH_THEME=\"robbyrussell\"\nexport FOO=1\n")
+    assertTrue(sc.configurePowerlevel10k())
+    assertTrue(sc.hasHook("ZSH_THEME=\"powerlevel10k/powerlevel10k\""))
+
+    # File with no ZSH_THEME line at all
+    file.writeAll(sc.zshrcPath, "export BAR=1\n")
+    assertTrue(sc.configurePowerlevel10k())
+    assertTrue(sc.hasHook("ZSH_THEME=\"powerlevel10k/powerlevel10k\""))
+
+    assertTrue(sc.configureZoxide())
+    assertTrue(sc.configureZoxide())
+    assertTrue(sc.hasHook("zoxide init zsh"))
+
+    emptyP = List<str>()
+    assertTrue(sc.configurePlugins(emptyP))
+
+    # Append plugins when missing
+    pl = List<str>()
+    pl.push("zsh-autosuggestions")
+    pl.push("zsh-syntax-highlighting")
+    assertTrue(sc.configurePlugins(pl))
+    assertTrue(sc.hasHook("plugins=(zsh-autosuggestions zsh-syntax-highlighting)"))
+
+    # Merge into existing plugins=(git)
+    file.writeAll(sc.zshrcPath, "plugins=(git)\n")
+    assertTrue(sc.configurePlugins(pl))
+    assertTrue(sc.hasHook("plugins=(git zsh-autosuggestions zsh-syntax-highlighting)"))
+
+    assertTrue(sc.ensureLocalBinPath())
+    assertTrue(sc.ensureLocalBinPath())
+    assertTrue(sc.hasHook(".local/bin"))
+
+    process.exec("rm -rf " + shellQuote(root))
+}
+
+test "ExecEnv live and mock modes" {
+    live = liveExecEnv()
+    assertTrue(live.hasBin("sh"))
+    assertFalse(live.hasBin(""))
+    assertFalse(live.pathExists(""))
+    assertFalse(live.dirExists(""))
+    cRes = live.capture("echo hello-cb")
+    assertEq(cRes.exitCode, 0)
+    assertEq(cRes.output, "hello-cb")
+    assertEq(live.run("true"), 0)
+
+    mock = ExecEnv("darwin", "/mock/home", "/mock/work")
+    mock.setMockBin("brew", true)
+    mock.setMockPath("/mock/file", true)
+    mock.setMockEnv("LANG", "en_US.UTF-8")
+    mock.setMockCmd("brew --version", 0, "Homebrew 7.0.9")
+    assertTrue(mock.hasBin("brew"))
+    assertFalse(mock.hasBin("nope"))
+    assertTrue(mock.pathExists("/mock/file"))
+    assertTrue(mock.dirExists("/mock/file"))
+    assertEq(mock.envVal("LANG"), "en_US.UTF-8")
+    assertEq(mock.capture("brew --version").output, "Homebrew 7.0.9")
+    assertEq(mock.capture("unknown-cmd").exitCode, 1)
+    assertEq(mock.run("brew --version"), 0)
+    assertEq(mock.run("unregistered-run"), 0)
+}
+
+test "checker parses brew JSON, detects managers, and probes every package type" {
+    assertEq(firstLine(""), "")
+    assertEq(firstLine("\n  hello \nworld"), "hello")
+
+    assertEq(len(parseBrewOutdatedJson("")), 0)
+    assertEq(len(parseBrewOutdatedJson("not json")), 0)
+    assertEq(len(parseBrewOutdatedJson("[]")), 0)
+
+    sampleJson = "{\"formulae\":[{\"name\":\"zoxide\",\"installed_versions\":[\"0.9.5\"],\"current_version\":\"0.9.6\"}],\"casks\":[{\"name\":\"iterm2\",\"installed_versions\":\"3.5.0\",\"current_version\":\"3.7.6\"},{\"name\":\"google-chrome\",\"installed_versions\":[\"130.0\"],\"current_version\":\"131.0\"}]}"
+    outMap = parseBrewOutdatedJson(sampleJson)
+    assertEq(len(outMap), 3)
+    assertEq(outMap["zoxide"].latestVersion, "0.9.6")
+    assertEq(outMap["iterm2"].installedVersion, "3.5.0")
+    assertEq(outMap["google-chrome"].installedVersion, "130.0")
+
+    # Package manager detection
+    e1 = ExecEnv("linux", "/h", "")
+    e1.setMockBin("apt-get", true)
+    assertEq(detectLinuxPkgManager(e1), "apt-get")
+    e2 = ExecEnv("linux", "/h", "")
+    e2.setMockBin("dnf", true)
+    assertEq(detectLinuxPkgManager(e2), "dnf")
+    e3 = ExecEnv("linux", "/h", "")
+    e3.setMockBin("apk", true)
+    assertEq(detectLinuxPkgManager(e3), "apk")
+    e4 = ExecEnv("linux", "/h", "")
+    e4.setMockBin("brew", true)
+    assertEq(detectLinuxPkgManager(e4), "brew")
+    e5 = ExecEnv("linux", "/h", "")
+    e5.setMockBin("none", false)
+    assertEq(detectLinuxPkgManager(e5), "")
+
+    w1 = ExecEnv("windows", "/h", "")
+    w1.setMockBin("winget", true)
+    assertEq(detectWindowsPkgManager(w1), "winget")
+    w2 = ExecEnv("windows", "/h", "")
+    w2.setMockBin("choco", true)
+    assertEq(detectWindowsPkgManager(w2), "choco")
+    w3 = ExecEnv("windows", "/h", "")
+    w3.setMockBin("none", false)
+    assertEq(detectWindowsPkgManager(w3), "")
+
+    # Binary version probing
+    ev = ExecEnv("darwin", "/h", "")
+    ev.setMockCmd("go version", 0, "go version go1.27.2 darwin/arm64")
+    ev.setMockCmd("java -version", 0, "openjdk version 21.0.5 2025-10-15 LTS very long version string exceeding forty two chars")
+    ev.setMockCmd("empty --version", 0, "")
+    assertEq(probeBinaryVersion(ev, ""), "")
+    assertTrue(probeBinaryVersion(ev, "go").contains("go1.27.2"))
+    assertEq(len(probeBinaryVersion(ev, "java")), 42)
+    assertEq(probeBinaryVersion(ev, "empty"), "installed")
+
+    # Package checks across all types
+    ev.setMockBin("brew", true)
+    ev.setMockBin("zoxide", true)
+    ev.setMockCmd("brew outdated --json=v2", 0, sampleJson)
+    ev.setMockCmd("zoxide --version", 0, "zoxide 0.9.5")
+    ev.setMockCmd("xcode-select -p", 0, "/Library/Developer/CommandLineTools")
+    ev.setMockCmd("defaults read com.googlecode.iterm2 \"New Bookmarks\"", 0, "MesloLGS-NF-Regular")
+    ev.setMockCmd("defaults read com.googlecode.iterm2 \"Custom Color Presets\"", 0, "Brogrammer")
+    ev.setMockCmd("defaults read com.apple.LaunchServices/com.apple.launchservices.secure LSHandlers", 0, "com.google.chrome")
+    ev.setMockCmd("custom-check", 0, "v2.0.0")
+    ev.setMockPath("/h/marker", true)
+    ev.setMockPath("/h/Library/Fonts/MesloLGS NF Regular.ttf", true)
+    ev.setMockPath("/h/.oh-my-zsh", true)
+    ev.setMockCmd("git -C '/h/.oh-my-zsh' rev-parse --short HEAD", 0, "964ddf7")
+    ev.setMockPath("/Applications/iTerm.app", true)
+
+    pCmd = Package("c1", "CustomCmd", "d", CAT_SYSTEM, TYPE_CUSTOM)
+    pCmd.checkCmd = "custom-check"
+    checkPackage(ev, pCmd, outMap)
+    assertTrue(pCmd.installed)
+    assertEq(pCmd.version, "v2.0.0")
+
+    pFile = Package("c2", "CustomFile", "d", CAT_SYSTEM, TYPE_CUSTOM)
+    pFile.checkFile = "/h/marker"
+    checkPackage(ev, pFile, outMap)
+    assertTrue(pFile.installed)
+
+    pXc = Package("xcode-select", "Xcode", "d", CAT_SYSTEM, TYPE_CUSTOM)
+    checkPackage(ev, pXc, outMap)
+    assertTrue(pXc.installed)
+
+    pIf = Package("iterm2-font-config", "iTerm Font", "d", CAT_TERMINAL, TYPE_CUSTOM)
+    checkPackage(ev, pIf, outMap)
+    assertTrue(pIf.installed)
+
+    pBr = Package("brogrammer-theme", "Brog", "d", CAT_TERMINAL, TYPE_CUSTOM)
+    checkPackage(ev, pBr, outMap)
+    assertTrue(pBr.installed)
+
+    pCh = Package("chrome-default", "ChromeDef", "d", CAT_SYSTEM, TYPE_CUSTOM)
+    checkPackage(ev, pCh, outMap)
+    assertTrue(pCh.installed)
+
+    pFont = Package("meslo-font", "Meslo", "d", CAT_TERMINAL, TYPE_FONT)
+    pFont.installPath = "/h/Library/Fonts/MesloLGS NF Regular.ttf"
+    checkPackage(ev, pFont, outMap)
+    assertTrue(pFont.installed)
+
+    pOmz = Package("oh-my-zsh", "OMZ", "d", CAT_TERMINAL, TYPE_CUSTOM)
+    pOmz.installPath = "/h/.oh-my-zsh"
+    checkPackage(ev, pOmz, outMap)
+    assertTrue(pOmz.installed)
+    assertEq(pOmz.version, "964ddf7")
+
+    pIt = Package("iterm2", "iTerm2", "d", CAT_TERMINAL, TYPE_CUSTOM)
+    pIt.appPath = "/Applications/iTerm.app"
+    pIt.brewName = "iterm2"
+    checkPackage(ev, pIt, outMap)
+    assertTrue(pIt.installed)
+    assertTrue(pIt.outdated)
+
+    pZox = Package("zoxide", "Zoxide", "d", CAT_CLI_TOOLS, TYPE_BREW_FORMULA)
+    pZox.binaryName = "zoxide"
+    pZox.brewName = "zoxide"
+    checkPackage(ev, pZox, outMap)
+    assertTrue(pZox.installed)
+    assertTrue(pZox.outdated)
+    assertEq(pZox.latestVersion, "0.9.6")
+
+    listPkgs = List<Package>()
+    listPkgs.push(pZox)
+    listPkgs.push(Package("missing-one", "Missing", "d", CAT_CLI_TOOLS, TYPE_BREW_FORMULA))
+    sum = checkAllPackages(ev, listPkgs)
+    assertEq(sum.total, 2)
+    assertEq(sum.installed, 1)
+    assertEq(sum.outdated, 1)
+    assertEq(sum.missing, 1)
+}
+
+test "doctor runs across macOS, Linux, and Windows and formats healthy, warning, and failure states" {
+    term.setColor(false)
+    root = makeSandbox("doc")
+    sc = ShellConfigurator(root)
+    sc.configurePowerlevel10k()
+    sc.configureZoxide()
+
+    # 1. Healthy macOS workstation
+    mac = ExecEnv("darwin", root, "")
+    mac.setMockEnv("LANG", "en_US.UTF-8")
+    mac.setMockEnv("PATH", root + "/.local/bin:/usr/bin")
+    mac.setMockEnv("SHELL", "/bin/zsh")
+    mac.setMockCmd("curl -fsSI --max-time 3 https://github.com", 0, "HTTP/2 200")
+    mac.setMockCmd("xcode-select -p", 0, "/Library/Developer/CommandLineTools")
+    mac.setMockBin("brew", true)
+    mac.setMockCmd("brew --version", 0, "Homebrew 7.0.9")
+    mac.setMockCmd("brew outdated --json=v2", 0, "{\"formulae\":[],\"casks\":[]}")
+    mac.setMockBin("git", true)
+    mac.setMockCmd("git --version", 0, "git version 2.56.0")
+    mac.setMockCmd("git config --global user.name", 0, "Dev")
+    mac.setMockCmd("git config --global user.email", 0, "dev@example.com")
+    mac.setMockPath(path.join(root, ".ssh/id_ed25519"), true)
+    mac.setMockPath(path.join(root, "Library/Fonts/MesloLGS NF Regular.ttf"), true)
+    mac.setMockPath(path.join(root, ".oh-my-zsh"), true)
+    mac.setMockPath(path.join(root, ".vim_runtime"), true)
+    mac.setMockBin("up", true)
+    mac.setMockCmd("up version", 0, "up 0.1.0")
+    mac.setMockBin("go", true)
+    mac.setMockCmd("go version", 0, "go version go1.27.2")
+    mac.setMockBin("python3", true)
+    mac.setMockCmd("python3 --version", 0, "Python 3.15.0")
+    mac.setMockBin("node", true)
+    mac.setMockCmd("node --version", 0, "v26.12.0")
+    mac.setMockBin("clang", true)
+    mac.setMockCmd("clang --version", 0, "Apple clang 21.0")
+    mac.setMockBin("code", true)
+
+    pOne = Package("git", "Git", "d", CAT_SYSTEM, TYPE_BREW_FORMULA)
+    pOne.binaryName = "git"
+    pList = List<Package>()
+    pList.push(pOne)
+
+    repMac = runDoctorDiagnostics(mac, pList)
+    assertEq(repMac.failed, 0)
+    assertEq(repMac.warnings, 0)
+    txtMac = formatDoctorReport(repMac)
+    assertTrue(txtMac.contains("Your workstation is healthy"))
+
+    # 2. Failing macOS (missing xcode, brew, git)
+    macBad = ExecEnv("darwin", path.join(root, "empty_h"), "")
+    macBad.setMockEnv("LANG", "C")
+    macBad.setMockEnv("PATH", "/usr/bin")
+    macBad.setMockEnv("SHELL", "")
+    macBad.setMockBin("none", false)
+    repFail = runDoctorDiagnostics(macBad, pList)
+    assertGt(repFail.failed, 0)
+    txtFail = formatDoctorReport(repFail)
+    assertTrue(txtFail.contains("critical issue"))
+
+    # 3. Linux with warnings + RSA SSH key
+    lin = ExecEnv("linux", path.join(root, "empty_h"), "")
+    lin.setMockEnv("LANG", "en_US.UTF-8")
+    lin.setMockEnv("PATH", "/usr/bin")
+    lin.setMockBin("apt-get", true)
+    lin.setMockBin("git", true)
+    lin.setMockCmd("git --version", 0, "git 2.40")
+    lin.setMockPath(path.join(root, "empty_h/.ssh/id_rsa"), true)
+    repLin = runDoctorDiagnostics(lin, pList)
+    assertEq(repLin.failed, 0)
+    assertGt(repLin.warnings, 0)
+    txtLin = formatDoctorReport(repLin)
+    assertTrue(txtLin.contains("advisory notice"))
+
+    # 4. Windows + Linux without package manager
+    linNoMgr = ExecEnv("linux", path.join(root, "empty_h"), "")
+    linNoMgr.setMockBin("none", false)
+    repLinNo = runDoctorDiagnostics(linNoMgr, pList)
+    assertGt(repLinNo.warnings, 0)
+
+    winOk = ExecEnv("windows", root, "")
+    winOk.setMockEnv("LANG", "")
+    winOk.setMockEnv("SHELL", "")
+    winOk.setMockBin("winget", true)
+    winOk.setMockBin("git", true)
+    repWin = runDoctorDiagnostics(winOk, pList)
+    assertGt(repWin.passed, 0)
+
+    winNo = ExecEnv("windows", root, "")
+    winNo.setMockBin("none", false)
+    repWinNo = runDoctorDiagnostics(winNo, pList)
+    assertGt(repWinNo.warnings, 0)
+
+    process.exec("rm -rf " + shellQuote(root))
+}

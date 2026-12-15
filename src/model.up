@@ -1,0 +1,371 @@
+##! Core data models, platform helpers, and path utilities for Coffee Bun.
+
+import os
+import file
+import path
+
+const BUN_VERSION = "1.0.0"
+
+const CAT_SYSTEM = "System & Toolchains"
+const CAT_TERMINAL = "Terminal & Shell"
+const CAT_CLOUD = "Cloud & DevOps CLIs"
+const CAT_VIM = "Editors & Vim Runtime"
+const CAT_LANGUAGES = "Compilers & Runtimes"
+const CAT_CLI_TOOLS = "Modern CLI Utilities"
+const CAT_APPS = "Essential Desktop Apps"
+
+const TYPE_BREW_FORMULA = "brew_formula"
+const TYPE_BREW_CASK = "brew_cask"
+const TYPE_GIT_REPO = "git_repo"
+const TYPE_FONT = "font"
+const TYPE_ITERM_CONFIG = "iterm_config"
+const TYPE_VIM_RUNTIME = "vim_runtime"
+const TYPE_SCRIPT = "script"
+const TYPE_COMMAND = "command"
+const TYPE_CUSTOM = "custom"
+
+const STATUS_PENDING = "pending"
+const STATUS_INSTALLING = "installing"
+const STATUS_WAITING_ACTION = "waiting_action"
+const STATUS_SUCCESS = "success"
+const STATUS_FAILED = "failed"
+const STATUS_SKIPPED = "skipped"
+
+## Detects the normalized operating system identifier (`darwin`, `linux`, or `windows`).
+func currentPlatform() -> str {
+    ov = os.env("BUN_OS")
+    if ov != "" {
+        return normalizePlatform(ov)
+    }
+    return normalizePlatform(os.platform())
+}
+
+## Normalizes raw OS names into `darwin`, `linux`, or `windows`.
+func normalizePlatform(raw: str) -> str {
+    p = raw.toLower().trim()
+    if p.contains("darwin") || p.contains("mac") {
+        return "darwin"
+    }
+    if p.contains("win") {
+        return "windows"
+    }
+    return "linux"
+}
+
+## Returns a human-readable display name for the given platform identifier.
+func platformDisplayName(plat: str) -> str {
+    p = normalizePlatform(plat)
+    if p == "darwin" { return "macOS" }
+    if p == "windows" { return "Windows" }
+    return "Linux"
+}
+
+## Returns the user's home directory, respecting `HOME` and `USERPROFILE`.
+func userHomeDir() -> str {
+    h = os.env("HOME")
+    if h != "" { return h }
+    userProf = os.env("USERPROFILE")
+    if userProf != "" { return userProf }
+    return file.tempDir()
+}
+
+## Extracts a substring from `start` to `end` (helper avoiding allocations inside loops).
+func subStr(s: str, start: int, end: int) -> str {
+    return s.slice(start, end)
+}
+
+## Returns the OS-specific user fonts directory.
+func defaultFontsDir(homeDir: str, plat: str) -> str {
+    p = normalizePlatform(plat)
+    if p == "darwin" {
+        return path.join(homeDir, "Library/Fonts")
+    }
+    if p == "windows" {
+        localApp = os.env("LOCALAPPDATA")
+        if localApp != "" {
+            return path.join(localApp, "Microsoft/Windows/Fonts")
+        }
+        return path.join(homeDir, "AppData/Local/Microsoft/Windows/Fonts")
+    }
+    return path.join(homeDir, ".local/share/fonts")
+}
+
+## Expands a leading `~/` prefix against `homeDir`.
+func expandHome(rawPath: str, homeDir: str) -> str {
+    if rawPath == "~" { return homeDir }
+    if rawPath.startsWith("~/") {
+        return path.join(homeDir, rawPath.slice(2, len(rawPath)))
+    }
+    return rawPath
+}
+
+## Safely single-quotes a string for POSIX shell execution.
+func shellQuote(s: str) -> str {
+    sb = StrBuf()
+    sb.append("'")
+    n = len(s)
+    for i in range(n) {
+        b = s.byteAt(i)
+        if b == 39 {
+            sb.append("'\\''")
+        } else {
+            sb.appendByte(byte(b))
+        }
+    }
+    sb.append("'")
+    return sb.str()
+}
+
+## Checks whether a string list contains `target`.
+func listContainsStr(items: List<str>, target: str) -> bool {
+    for i in range(len(items)) {
+        if items[i] == target {
+            return true
+        }
+    }
+    return false
+}
+
+## Declarative specification for an installable developer workstation component.
+class Package {
+    id: str
+    name: str
+    description: str
+    category: str
+    pkgType: str
+    supportedOs: List<str>
+    brewName: str
+    aptName: str
+    wingetId: str
+    chocoName: str
+    isCask: bool
+    binaryName: str
+    appPath: str
+    gitUrl: str
+    installPath: str
+    checkCmd: str
+    checkFile: str
+    installCmd: str
+    updateCmd: str
+    dependencies: List<str>
+    requiresSudo: bool
+    sudoSnippet: str
+    installed: bool
+    version: str
+    outdated: bool
+    latestVersion: str
+
+    func init(id: str, name: str, description: str, category: str, pkgType: str) {
+        this.id = id
+        this.name = name
+        this.description = description
+        this.category = category
+        this.pkgType = pkgType
+        this.supportedOs = List<str>()
+        this.brewName = ""
+        this.aptName = ""
+        this.wingetId = ""
+        this.chocoName = ""
+        this.isCask = false
+        this.binaryName = ""
+        this.appPath = ""
+        this.gitUrl = ""
+        this.installPath = ""
+        this.checkCmd = ""
+        this.checkFile = ""
+        this.installCmd = ""
+        this.updateCmd = ""
+        this.dependencies = List<str>()
+        this.requiresSudo = false
+        this.sudoSnippet = ""
+        this.installed = false
+        this.version = ""
+        this.outdated = false
+        this.latestVersion = ""
+    }
+
+    ## Returns true if this package is supported on the given OS (`darwin`, `linux`, `windows`).
+    func isSupportedOn(plat: str) -> bool {
+        if len(this.supportedOs) == 0 {
+            return true
+        }
+        norm = normalizePlatform(plat)
+        for i in range(len(this.supportedOs)) {
+            if normalizePlatform(this.supportedOs[i]) == norm {
+                return true
+            }
+        }
+        return false
+    }
+
+    ## Formats a concise status summary string for this package.
+    func summaryLine() -> str {
+        if this.installed {
+            if this.outdated && this.latestVersion != "" {
+                return this.name + " (" + this.version + " -> " + this.latestVersion + ")"
+            }
+            if this.version != "" {
+                return this.name + " (" + this.version + ")"
+            }
+            return this.name + " (installed)"
+        }
+        return this.name + " (missing)"
+    }
+
+    ## Returns an independent copy of this package specification.
+    func clone() -> Package {
+        cp = Package(this.id, this.name, this.description, this.category, this.pkgType)
+        for i in range(len(this.supportedOs)) {
+            cp.supportedOs.push(this.supportedOs[i])
+        }
+        cp.brewName = this.brewName
+        cp.aptName = this.aptName
+        cp.wingetId = this.wingetId
+        cp.chocoName = this.chocoName
+        cp.isCask = this.isCask
+        cp.binaryName = this.binaryName
+        cp.appPath = this.appPath
+        cp.gitUrl = this.gitUrl
+        cp.installPath = this.installPath
+        cp.checkCmd = this.checkCmd
+        cp.checkFile = this.checkFile
+        cp.installCmd = this.installCmd
+        cp.updateCmd = this.updateCmd
+        for j in range(len(this.dependencies)) {
+            cp.dependencies.push(this.dependencies[j])
+        }
+        cp.requiresSudo = this.requiresSudo
+        cp.sudoSnippet = this.sudoSnippet
+        cp.installed = this.installed
+        cp.version = this.version
+        cp.outdated = this.outdated
+        cp.latestVersion = this.latestVersion
+        return cp
+    }
+}
+
+## Logical folding group of packages in the Tree TUI and reports.
+class PackageGroup {
+    category: str
+    title: str
+    description: str
+    icon: str
+    packageIds: List<str>
+
+    func init(category: str, title: str, description: str, icon: str) {
+        this.category = category
+        this.title = title
+        this.description = description
+        this.icon = icon
+        this.packageIds = List<str>()
+    }
+
+    ## Returns an independent copy of this group.
+    func clone() -> PackageGroup {
+        cp = PackageGroup(this.category, this.title, this.description, this.icon)
+        for i in range(len(this.packageIds)) {
+            cp.packageIds.push(this.packageIds[i])
+        }
+        return cp
+    }
+}
+
+## Lifecycle shell hooks executed before and after installation.
+class Hooks {
+    preInstall: str
+    postInstall: str
+
+    func init() {
+        this.preInstall = ""
+        this.postInstall = ""
+    }
+}
+
+## Declarative bun.yaml configuration overlay.
+class BunConfig {
+    version: str
+    groups: List<PackageGroup>
+    packages: List<Package>
+    hooks: Hooks
+
+    func init() {
+        this.version = "1.0"
+        this.groups = List<PackageGroup>()
+        this.packages = List<Package>()
+        this.hooks = Hooks()
+    }
+}
+
+## Aggregate counts produced after inspecting a package catalog.
+class CheckSummary {
+    total: int
+    installed: int
+    outdated: int
+    missing: int
+
+    func init() {
+        this.total = 0
+        this.installed = 0
+        this.outdated = 0
+        this.missing = 0
+    }
+}
+
+## Progress event emitted during package installation or maintenance.
+class InstallEvent {
+    packageId: str
+    name: str
+    status: str
+    message: str
+    actionSnippet: str
+
+    func init(packageId: str, name: str, status: str, message: str, actionSnippet: str) {
+        this.packageId = packageId
+        this.name = name
+        this.status = status
+        this.message = message
+        this.actionSnippet = actionSnippet
+    }
+}
+
+## Single health check item inside a bun doctor diagnostic report.
+class DiagnosticRow {
+    section: str
+    status: str
+    label: str
+    detail: str
+
+    func init(section: str, status: str, label: str, detail: str) {
+        this.section = section
+        this.status = status
+        this.label = label
+        this.detail = detail
+    }
+}
+
+## Full structured result produced by bun doctor.
+class DiagnosticReport {
+    rows: List<DiagnosticRow>
+    passed: int
+    warnings: int
+    failed: int
+
+    func init() {
+        this.rows = List<DiagnosticRow>()
+        this.passed = 0
+        this.warnings = 0
+        this.failed = 0
+    }
+
+    ## Appends a diagnostic row and updates summary counters.
+    func add(section: str, status: str, label: str, detail: str) {
+        this.rows.push(DiagnosticRow(section, status, label, detail))
+        if status == "ok" {
+            this.passed += 1
+        } else if status == "warn" {
+            this.warnings += 1
+        } else {
+            this.failed += 1
+        }
+    }
+}
