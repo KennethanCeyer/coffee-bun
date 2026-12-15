@@ -9,7 +9,7 @@ import selectInstallTargets from registry
 import loadEffectiveCatalog from yaml_config
 import checkAllPackages from checker
 import installPackages, updatePackages from installer
-import generateHomebrewFormula, generateBrewfile, inspectBrewEnvironment, formatBrewStatus, syncBrewPackages from brew_tools
+import FormulaChecksums, generateHomebrewFormula, generateBrewfile, inspectBrewEnvironment, formatBrewStatus, syncBrewPackages from brew_tools
 import runDoctorDiagnostics, formatDoctorReport from doctor
 import renderAsciiHeader, renderCheckTable, formatInstallEvents, runInteractiveTui from ui
 
@@ -126,7 +126,7 @@ func runBrewSubcmd(env: ExecEnv, subArgs: List<str>, configPath: str) -> int {
 
     if action == "formula" {
         ver = BUN_VERSION
-        sha = ""
+        sums = FormulaChecksums()
         writePath = ""
         i = 1
         while i < len(subArgs) {
@@ -134,8 +134,17 @@ func runBrewSubcmd(env: ExecEnv, subArgs: List<str>, configPath: str) -> int {
             if tok == "--version" && i + 1 < len(subArgs) {
                 ver = subArgs[i + 1]
                 i += 2
-            } else if tok == "--sha256" && i + 1 < len(subArgs) {
-                sha = subArgs[i + 1]
+            } else if tok == "--sha-darwin-arm64" && i + 1 < len(subArgs) {
+                sums.darwinArm64 = subArgs[i + 1]
+                i += 2
+            } else if tok == "--sha-darwin-x86-64" && i + 1 < len(subArgs) {
+                sums.darwinX8664 = subArgs[i + 1]
+                i += 2
+            } else if tok == "--sha-linux-aarch64" && i + 1 < len(subArgs) {
+                sums.linuxAarch64 = subArgs[i + 1]
+                i += 2
+            } else if tok == "--sha-linux-x86-64" && i + 1 < len(subArgs) {
+                sums.linuxX8664 = subArgs[i + 1]
                 i += 2
             } else if tok == "--write" {
                 writePath = "Formula/coffee-bun.rb"
@@ -149,7 +158,7 @@ func runBrewSubcmd(env: ExecEnv, subArgs: List<str>, configPath: str) -> int {
                 i += 1
             }
         }
-        rb = generateHomebrewFormula(ver, sha)
+        rb = generateHomebrewFormula(ver, sums)
         if writePath != "" {
             file.writeAll(writePath, rb)
             io.print("  " + term.green("[OK]") + " Wrote Homebrew formula -> " + writePath + "\n")

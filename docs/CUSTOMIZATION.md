@@ -2,14 +2,14 @@
 
 coffee-bun is architected from the ground up to support seamless organization-specific customization. Whether you need to distribute company-internal CLI tools, configure enterprise VPN profiles, connect to private package registries, or manage standardized developer presets across an engineering department, coffee-bun provides a clean, two-tier customization framework:
 
-1. **Declarative Configuration (Zero Go code)**: Define company tools, categories, and lifecycle hooks in a clean YAML specification (`bun.yaml` or `/etc/coffee-bun/bun.yaml`).
-2. **Code-as-Documentation Architecture**: Clean, modular Go domain files where each category is a standalone, self-documenting package specification.
+1. **Declarative Configuration (Zero source edits)**: Define company tools, categories, and lifecycle hooks in a clean YAML specification (`bun.yaml` or `/etc/coffee-bun/bun.yaml`).
+2. **Code-as-Documentation Architecture**: Clean, modular `up` modules where each domain is a self-documenting package specification.
 
 ---
 
 ## 1. Declarative Configuration (`bun.yaml`)
 
-You can introduce new packages, override existing tools, organize custom categories, and hook into installation lifecycles without compiling Go code.
+You can introduce new packages, override existing tools, organize custom categories, and hook into installation lifecycles without recompiling source code.
 
 ### Configuration Resolution Order
 
@@ -179,42 +179,36 @@ Because `/etc/coffee-bun/bun.yaml` is located at the system level, all newly onb
 
 ## 5. Code-as-Documentation Architecture
 
-The core codebase of coffee-bun is partitioned into clean, self-documenting domain modules under [`internal/packages/`](file:///Users/pignose/bundle/internal/packages/):
+The core codebase of coffee-bun is organized into clean, self-documenting `up` modules under [`src/`](../src/):
 
 ```text
-internal/packages/
-├── domain_system.go      - System & Toolchains (Xcode Tools, Homebrew, Git)
-├── domain_terminal.go    - Terminal & Shell (iTerm2, Fonts, OMZ, p10k, plugins)
-├── domain_cloud.go       - Cloud & DevOps CLIs (AWS, Google Cloud, Azure)
-├── domain_editors.go     - Editors & Vim Runtime (amix/vimrc, VS Code, code CLI)
-├── domain_languages.go   - Compilers & Runtimes (Go, Python 3, Java, GCC, Node)
-├── domain_cli.go         - Modern CLI Utilities (zoxide, htop, fzf, ripgrep, eza, tree, jq, bat)
-├── domain_apps.go        - Essential macOS Apps (Google Chrome, Default browser)
-└── registry.go           - Consolidated registry and customization merger
+src/
+├── model.up         - Package, group, hooks, diagnostic, and event types
+├── registry.up      - All 32 bundled packages across 7 domains + OS filtering
+├── yaml_config.up   - Declarative bun.yaml discovery, parsing, and overlay merging
+├── shell_cfg.up     - Safe ~/.zshrc / ~/.bashrc hook management
+├── exec_env.up      - Cross-platform shell execution & PATH lookup abstraction
+├── checker.up       - Version probing, Homebrew outdated JSON, and status inspection
+├── installer.up     - Package manager dispatch (brew, apt, dnf, apk, winget, choco)
+├── brew_tools.up    - Homebrew status, Brewfile export, Formula generator, and sync
+├── doctor.up        - 22-point workstation diagnostics across macOS, Linux, and Windows
+├── ui.up            - Half-block ASCII header, check tables, and Vim-driven Tree TUI
+├── commands.up      - CLI argument parsing and subcommand dispatch
+└── main.up          - Native entrypoint
 ```
 
-### Uniform Domain Pattern
+### Adding a New Package in `up`
 
-Each domain file functions as living technical documentation. It declares:
-- A descriptive domain header comment.
-- A `model.CustomGroup` defining the title, description, badge icon, and members.
-- A slice of `model.Package` specifications using the exact same schema.
+To add a new tool directly to the built-in registry in `src/registry.up`, add a `Package` specification:
 
-#### Example: Adding a New Tool in Go
-
-To add a new tool directly to a core domain or an enterprise fork, simply add a package declaration following the standard format:
-
-```go
-{
-    ID:          "docker",
-    Name:        "Docker CLI",
-    Description: "Pack, ship, and run distributed applications in containers",
-    Category:    model.CategoryCLITools,
-    Type:        model.TypeBrewFormula,
-    BrewName:    "docker",
-    BinaryName:  "docker",
-    CheckCmd:    "docker --version",
-},
+```up
+p = Package("docker", "Docker CLI", "Pack, ship, and run distributed applications", CAT_CLI_TOOLS, TYPE_BREW_FORMULA)
+p.brewName = "docker"
+p.aptName = "docker.io"
+p.wingetId = "Docker.DockerCLI"
+p.binaryName = "docker"
+p.checkCmd = "docker --version"
+pkgs.push(p)
 ```
 
-No switch statements, hardcoded UI adjustments, or runner plumbing are needed. The checker, runner, updater, table generator, and interactive TUI automatically discover the new tool.
+No switch statements, hardcoded UI adjustments, or runner plumbing are needed. The checker, installer, updater, Brewfile exporter, table renderer, and interactive TUI automatically pick up the new tool.

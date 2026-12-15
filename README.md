@@ -107,14 +107,18 @@ While you enjoy your break, **Coffee Bun** takes care of the heavy lifting in th
 
 ### 1. Homebrew (macOS & Linux)
 
+Downloads the prebuilt, SHA-256 verified native binary with zero compiler dependencies:
+
 ```bash
 brew tap KennethanCeyer/coffee-bun https://github.com/KennethanCeyer/coffee-bun
-brew install --HEAD coffee-bun
+brew install coffee-bun
 ```
 
 ---
 
 ### 2. macOS, Linux & WSL (One-Line Bootstrap)
+
+Downloads the prebuilt release archive for your OS/architecture, verifies its SHA-256 checksum against `SHA256SUMS.txt`, and installs `bun` and `coffee-bun` into `~/.local/bin`:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.sh | bash
@@ -123,6 +127,8 @@ curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/inst
 ---
 
 ### 3. Windows PowerShell (One-Line Bootstrap)
+
+Downloads the prebuilt Windows `x86_64` archive, verifies its SHA-256 checksum against `SHA256SUMS.txt`, installs `bun.exe` and `coffee-bun.exe` into `%USERPROFILE%\.local\bin`, and updates your User PATH:
 
 ```powershell
 irm https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.ps1 | iex

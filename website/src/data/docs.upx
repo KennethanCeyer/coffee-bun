@@ -81,9 +81,9 @@ coffee-bun --config ./team-bun.yaml`
                 body: "On macOS and Linuxbrew, Coffee Bun verifies Xcode Command Line Tools and Homebrew before installing formulae or GUI casks. Use bun brew status to inspect Homebrew prefix and outdated counts, bun brew brewfile to export a portable Brewfile, bun brew sync to install missing Homebrew packages, or bun brew formula to regenerate Formula/coffee-bun.rb.",
                 codeTitle: "homebrew integration",
                 codeLang: "bash",
-                code: `# Install Coffee Bun via Homebrew tap
+                code: `# Install Coffee Bun via Homebrew tap (prebuilt, zero compiler dependencies)
 brew tap KennethanCeyer/coffee-bun https://github.com/KennethanCeyer/coffee-bun
-brew install --HEAD coffee-bun
+brew install coffee-bun
 
 # Inspect Homebrew status, export Brewfile, and sync packages
 bun brew status
@@ -103,7 +103,7 @@ bun install all`
             {
                 id: "windows-ps",
                 heading: "Windows (winget & Chocolatey)",
-                body: "On Windows, install.ps1 installs Go via winget if absent, compiles bun.exe and coffee-bun.exe into %USERPROFILE%\\.local\\bin, and updates the User PATH. Packages resolve through winget IDs with Chocolatey fallback.",
+                body: "On Windows, install.ps1 downloads the prebuilt x86_64 archive, verifies its SHA-256 checksum, installs bun.exe and coffee-bun.exe into %USERPROFILE%\\.local\\bin, and updates the User PATH. Packages resolve through winget IDs with Chocolatey fallback.",
                 codeTitle: "powershell",
                 codeLang: "powershell",
                 code: `# Run in Windows PowerShell

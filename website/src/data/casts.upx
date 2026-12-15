@@ -123,10 +123,10 @@ export const COFFEE_BUN_DOCTOR_CAST = buildCast("bun doctor", 80, 21, [
 
 export const COFFEE_BUN_INSTALL_CAST = buildCast("coffee-bun bootstrap", 80, 15, [
     { kind: "cmd", text: "curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.sh | bash" },
-    { kind: "out", text: "  " + CYAN + "[check]" + RESET + " up 0.1.0 compiler ready (~/.local/bin/up)", delay: 0.24 },
-    { kind: "out", text: "  " + CYAN + "[build]" + RESET + " up build -O2 -> ~/.local/bin/bun (364 KB native)", delay: 0.36 },
-    { kind: "out", text: "  " + GREEN + "[link] " + RESET + " symlinked ~/.local/bin/coffee-bun -> bun", delay: 0.20 },
-    { kind: "out", text: "  " + GREEN + "[path] " + RESET + " ~/.local/bin verified in ~/.zshrc", delay: 0.32 },
+    { kind: "out", text: "  " + CYAN + "[fetch]" + RESET + " coffee-bun-v1.0.0-darwin-arm64.tar.gz (prebuilt native)", delay: 0.24 },
+    { kind: "out", text: "  " + GREEN + "[sha]  " + RESET + " SHA-256 verified against SHA256SUMS.txt", delay: 0.28 },
+    { kind: "out", text: "  " + GREEN + "[link] " + RESET + " installed ~/.local/bin/bun and symlinked coffee-bun", delay: 0.20 },
+    { kind: "out", text: "  " + GREEN + "[path] " + RESET + " ~/.local/bin verified in ~/.zshrc", delay: 0.28 },
     { kind: "cmd", text: "which bun coffee-bun && bun version" },
     { kind: "out", text: "  ~/.local/bin/bun", delay: 0.12 },
     { kind: "out", text: "  ~/.local/bin/coffee-bun", delay: 0.12 },

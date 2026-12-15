@@ -27,33 +27,61 @@ class BrewStatus {
     }
 }
 
-## Generates a canonical Homebrew Formula/coffee-bun.rb for building coffee-bun with up.
-func generateHomebrewFormula(version: str, sha256: str) -> str {
+## Prebuilt archive SHA-256 checksums for multi-architecture Homebrew Formula generation.
+class FormulaChecksums {
+    darwinArm64: str
+    darwinX8664: str
+    linuxAarch64: str
+    linuxX8664: str
+
+    func init() {
+        this.darwinArm64 = "29e3d8525fc8256af69d072c347bdeca98826370a078ed30fd861a3b203a2385"
+        this.darwinX8664 = "4217177a84d015fb53ec07cee2ecc31d5620738b6f68f61280a9cbd27aaa8e66"
+        this.linuxAarch64 = "f5a8bb359397d328e406be601c66e37592ab85c10f987748e5f84f7b84ee4ef3"
+        this.linuxX8664 = "d66f90554d01401afdb236b6bc48642c5784e28ef4110e24b549387ac0cc05f9"
+    }
+}
+
+## Generates a canonical multi-arch prebuilt Homebrew Formula/coffee-bun.rb.
+func generateHomebrewFormula(version: str, sums: FormulaChecksums) -> str {
     ver = version
     if ver == "" { ver = BUN_VERSION }
-    tag = ver
-    if !tag.startsWith("v") { tag = "v" + tag }
-
-    shaLine = ""
-    if sha256 != "" {
-        shaLine = "  sha256 \"" + sha256 + "\"\n"
-    }
+    if ver.startsWith("v") { ver = subStr(ver, 1, len(ver)) }
+    tag = "v" + ver
+    baseUrl = "https://github.com/KennethanCeyer/coffee-bun/releases/download/" + tag + "/coffee-bun-" + tag + "-"
 
     return "class CoffeeBun < Formula\n" +
         "  desc \"Cross-platform workstation setup, Tree TUI, and diagnostics CLI built in up\"\n" +
         "  homepage \"https://coffee-bun.uplang.dev\"\n" +
-        "  url \"https://github.com/KennethanCeyer/coffee-bun/archive/refs/tags/" + tag + ".tar.gz\"\n" +
-        shaLine +
-        "  license \"MIT\"\n" +
-        "  head \"https://github.com/KennethanCeyer/coffee-bun.git\", branch: \"main\"\n\n" +
-        "  depends_on \"KennethanCeyer/up/up\" => :build\n\n" +
+        "  version \"" + ver + "\"\n" +
+        "  license \"MIT\"\n\n" +
+        "  on_macos do\n" +
+        "    on_arm do\n" +
+        "      url \"" + baseUrl + "darwin-arm64.tar.gz\"\n" +
+        "      sha256 \"" + sums.darwinArm64 + "\"\n" +
+        "    end\n" +
+        "    on_intel do\n" +
+        "      url \"" + baseUrl + "darwin-x86_64.tar.gz\"\n" +
+        "      sha256 \"" + sums.darwinX8664 + "\"\n" +
+        "    end\n" +
+        "  end\n\n" +
+        "  on_linux do\n" +
+        "    on_arm do\n" +
+        "      url \"" + baseUrl + "linux-aarch64.tar.gz\"\n" +
+        "      sha256 \"" + sums.linuxAarch64 + "\"\n" +
+        "    end\n" +
+        "    on_intel do\n" +
+        "      url \"" + baseUrl + "linux-x86_64.tar.gz\"\n" +
+        "      sha256 \"" + sums.linuxX8664 + "\"\n" +
+        "    end\n" +
+        "  end\n\n" +
         "  def install\n" +
-        "    system \"up\", \"build\", \"-O2\", \"-o\", bin/\"bun\", \"src/main.up\"\n" +
+        "    bin.install \"bin/bun\"\n" +
         "    bin.install_symlink bin/\"bun\" => \"coffee-bun\"\n" +
         "  end\n\n" +
         "  test do\n" +
-        "    assert_match \"Coffee Bun v\", shell_output(\"#{bin}/bun version\")\n" +
-        "    assert_match \"Coffee Bun v\", shell_output(\"#{bin}/coffee-bun version\")\n" +
+        "    assert_match \"Coffee Bun v\", shell_output(\"#{bin}/bun version --no-color\")\n" +
+        "    assert_match \"Coffee Bun v\", shell_output(\"#{bin}/coffee-bun version --no-color\")\n" +
         "  end\n" +
         "end\n"
 }

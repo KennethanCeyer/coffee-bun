@@ -6,7 +6,7 @@ import { TermrecCastPlayer } from '../components/TermrecCastPlayer.upx'
 import { WorkstationScrollShowcase } from '../components/WorkstationScrollShowcase.upx'
 import { COFFEE_BUN_HERO_CAST } from '../data/casts.upx'
 
-const BREW_INSTALL = "brew tap KennethanCeyer/coffee-bun https://github.com/KennethanCeyer/coffee-bun && brew install --HEAD coffee-bun"
+const BREW_INSTALL = "brew tap KennethanCeyer/coffee-bun https://github.com/KennethanCeyer/coffee-bun && brew install coffee-bun"
 const UNIX_INSTALL = "curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.sh | bash"
 const WIN_INSTALL = "irm https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.ps1 | iex"
 
@@ -217,7 +217,7 @@ const FAQ_ITEMS = [
     {
         id: "enterprise-mdm",
         title: "Can engineering teams deploy custom tools via `bun.yaml` and MDM?",
-        body: "Yes. Drop a `bun.yaml` file in a repository, `~/.config/coffee-bun/bun.yaml`, or `/etc/coffee-bun/bun.yaml` via Jamf, Kandji, or Fleet. You can add custom `brew_formula`, `brew_cask`, `git_repo`, or `script` packages, override core IDs, and attach `pre_install` / `post_install` hooks with zero Go changes.",
+        body: "Yes. Drop a `bun.yaml` file in a repository, `~/.config/coffee-bun/bun.yaml`, or `/etc/coffee-bun/bun.yaml` via Jamf, Kandji, or Fleet. You can add custom `brew_formula`, `brew_cask`, `git_repo`, or `script` packages, override core IDs, and attach `pre_install` / `post_install` hooks without touching source code.",
         docHref: "/docs/enterprise-yaml",
         docLabel: "Read bun.yaml Schema"
     },

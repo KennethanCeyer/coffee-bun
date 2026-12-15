@@ -9,7 +9,7 @@ const INSTALL_TABS = [
         label: "macOS / Linux / WSL",
         title: "bash / zsh",
         lang: "bash",
-        note: "Installs the up compiler if absent, compiles a native LLVM -O2 binary into ~/.local/bin/bun (~364 KB), symlinks coffee-bun, and wires shell PATH hooks.",
+        note: "Downloads the prebuilt native binary for your OS and CPU architecture, verifies its SHA-256 checksum against SHA256SUMS.txt, installs ~/.local/bin/bun and coffee-bun, and wires shell PATH hooks.",
         code: "curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.sh | bash"
     },
     {
@@ -17,16 +17,16 @@ const INSTALL_TABS = [
         label: "Homebrew",
         title: "homebrew",
         lang: "bash",
-        note: "Installs coffee-bun via the official Formula/coffee-bun.rb on macOS or Linuxbrew and links both bun and coffee-bun into Homebrew's bin directory.",
+        note: "Installs the prebuilt, SHA-256 verified binary via Formula/coffee-bun.rb on macOS (Apple Silicon & Intel) or Linuxbrew with zero compiler dependencies.",
         code: `brew tap KennethanCeyer/coffee-bun https://github.com/KennethanCeyer/coffee-bun
-brew install --HEAD coffee-bun`
+brew install coffee-bun`
     },
     {
         id: "windows",
         label: "Windows PowerShell",
         title: "powershell",
         lang: "powershell",
-        note: "Installs the up compiler when absent, compiles bun.exe and coffee-bun.exe into %USERPROFILE%\\.local\\bin, and adds the directory to your User PATH.",
+        note: "Downloads the prebuilt Windows x86_64 zip archive, verifies its SHA-256 checksum, installs bun.exe and coffee-bun.exe into %USERPROFILE%\\.local\\bin, and updates your User PATH.",
         code: "irm https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.ps1 | iex"
     },
     {

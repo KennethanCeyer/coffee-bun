@@ -1,4 +1,4 @@
-name: CI (up Lint, 90%+ Coverage, 3-OS Build & Homebrew Check)
+name: CI (up Lint, 90%+ Coverage, 3-OS Real Install & Homebrew Verification)
 
 on:
   push:
@@ -50,10 +50,10 @@ jobs:
           echo "Measured total coverage: ${PCT}%"
           awk -v pct="$PCT" 'BEGIN { if (pct + 0 < 90.0) { print "Coverage below 90% threshold!"; exit 1 } }'
 
-      - name: Run bootstrap installer & verify Linux CLI + Homebrew features
+      - name: Verify source-build fallback & Formula sync
         run: |
           chmod +x ./install.sh
-          ./install.sh
+          COFFEE_BUN_FROM_SOURCE=1 ./install.sh
           export PATH="$HOME/.local/bin:$PATH"
           bun version --no-color
           coffee-bun version --no-color
@@ -65,6 +65,39 @@ jobs:
           diff -u Formula/coffee-bun.rb /tmp/generated.rb
           bun brew brewfile --os darwin --no-color | grep -q 'brew "zoxide"'
           ruby -c Formula/coffee-bun.rb
+
+      - name: Cross-compile all 5 release targets
+        run: |
+          mkdir -p dist-ci
+          up build -O2 --target x86_64-linux-musl -o dist-ci/bun-linux-x86_64 src/main.up
+          up build -O2 --target aarch64-linux-musl -o dist-ci/bun-linux-aarch64 src/main.up
+          up build -O2 --target x86_64-macos -o dist-ci/bun-darwin-x86_64 src/main.up
+          up build -O2 --target aarch64-macos -o dist-ci/bun-darwin-arm64 src/main.up
+          up build -O2 --target x86_64-windows-gnu -o dist-ci/bun-windows-x86_64.exe src/main.up
+          ls -lh dist-ci/
+
+  verify-install-linux:
+    name: Verify Install Guide (Clean Linux, No Compiler)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Run documented Linux install.sh (prebuilt + SHA-256)
+        run: |
+          set -euo pipefail
+          ! command -v up >/dev/null 2>&1
+          chmod +x ./install.sh
+          ./install.sh
+          export PATH="$HOME/.local/bin:$PATH"
+          bun version --no-color | grep -F "linux"
+          coffee-bun version --no-color | grep -F "Coffee Bun v"
+          bun help --no-color | grep -F "brew <subcommand>"
+          bun check --no-color
+          bun doctor --no-color
+          bun brew status --no-color
+          bun brew brewfile --os darwin --no-color | grep -F 'brew "zoxide"'
 
       - name: Verify custom bun.yaml execution (Linux)
         run: |
@@ -87,44 +120,24 @@ jobs:
           bun -C ci-bun.yaml check --no-color | grep -F "CI Custom Tool"
           rm -f ci-bun.yaml ~/ci-tool-installed.marker
 
-      - name: Cross-compile macOS, Linux ARM64, and Windows binaries
-        run: |
-          mkdir -p dist-ci
-          up build -O2 --target aarch64-linux-gnu -o dist-ci/bun-linux-aarch64 src/main.up
-          up build -O2 --target x86_64-macos -o dist-ci/bun-darwin-x86_64 src/main.up
-          up build -O2 --target aarch64-macos -o dist-ci/bun-darwin-arm64 src/main.up
-          up build -O2 --target x86_64-windows-gnu -o dist-ci/bun-windows-x86_64.exe src/main.up
-          ls -lh dist-ci/
-
-      - name: Upload cross-compiled binaries for macOS & Windows verification
-        uses: actions/upload-artifact@v4
-        with:
-          name: ci-cross-binaries
-          path: dist-ci/
-          retention-days: 1
-
-  verify-macos:
-    name: Verify Native Binary & Homebrew Formula (macOS)
-    needs: build-and-test
-    runs-on: macos-15-intel
+  verify-install-macos:
+    name: Verify Install Guide & Homebrew (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Download cross-compiled binaries
-        uses: actions/download-artifact@v4
-        with:
-          name: ci-cross-binaries
-          path: dist-ci
-
-      - name: Verify native macOS binary & Homebrew integration
+      - name: Run documented macOS install.sh (prebuilt + SHA-256)
         run: |
-          mkdir -p "$HOME/.local/bin"
-          cp dist-ci/bun-darwin-x86_64 "$HOME/.local/bin/bun"
-          chmod +x "$HOME/.local/bin/bun"
-          codesign -s - -f "$HOME/.local/bin/bun" 2>/dev/null || true
-          ln -sf "$HOME/.local/bin/bun" "$HOME/.local/bin/coffee-bun"
+          set -euo pipefail
+          ! command -v up >/dev/null 2>&1
+          chmod +x ./install.sh
+          ./install.sh
           export PATH="$HOME/.local/bin:$PATH"
 
           bun version --no-color | grep -F "darwin"
@@ -134,7 +147,6 @@ jobs:
           bun doctor --no-color
           bun brew status --no-color | grep -F "Homebrew"
           bun brew brewfile --no-color | grep -F 'cask "iterm2"'
-          ruby -c Formula/coffee-bun.rb
 
           cat << 'EOF' > ci-bun.yaml
           version: "1.0"
@@ -154,28 +166,35 @@ jobs:
           bun -C ci-bun.yaml check --no-color | grep -F "CI macOS Tool"
           rm -f ci-bun.yaml ~/ci-mac.marker
 
-  verify-windows:
-    name: Verify Native Binary (Windows PowerShell)
-    needs: build-and-test
+      - name: Run documented Homebrew tap & install + brew test
+        run: |
+          set -euo pipefail
+          ruby -c Formula/coffee-bun.rb
+          HOMEBREW_NO_AUTO_UPDATE=1 brew tap KennethanCeyer/coffee-bun https://github.com/KennethanCeyer/coffee-bun
+          TAP_REPO="$(brew --repository KennethanCeyer/coffee-bun)"
+          cp Formula/coffee-bun.rb "$TAP_REPO/Formula/coffee-bun.rb"
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install KennethanCeyer/coffee-bun/coffee-bun
+          brew test KennethanCeyer/coffee-bun/coffee-bun
+          "$(brew --prefix)/bin/bun" version --no-color | grep -F "darwin"
+          "$(brew --prefix)/bin/coffee-bun" version --no-color | grep -F "Coffee Bun v"
+          brew uninstall coffee-bun
+
+  verify-install-windows:
+    name: Verify Install Guide (Clean Windows PowerShell, No Compiler)
     runs-on: windows-latest
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Download cross-compiled binaries
-        uses: actions/download-artifact@v4
-        with:
-          name: ci-cross-binaries
-          path: dist-ci
-
-      - name: Verify native Windows binary in PowerShell
+      - name: Run documented Windows install.ps1 (prebuilt + SHA-256)
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
+          if (Get-Command up -ErrorAction SilentlyContinue) { throw "Expected clean runner without up" }
+          .\install.ps1
+
           $binDir = Join-Path $HOME ".local\bin"
-          New-Item -ItemType Directory -Force -Path $binDir | Out-Null
-          Copy-Item -Force "dist-ci\bun-windows-x86_64.exe" (Join-Path $binDir "bun.exe")
-          Copy-Item -Force (Join-Path $binDir "bun.exe") (Join-Path $binDir "coffee-bun.exe")
           $env:Path = "$binDir;$env:Path"
 
           $verOut = (bun version --no-color | Out-String)
