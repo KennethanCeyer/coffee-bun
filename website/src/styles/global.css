@@ -197,19 +197,16 @@ pre {
   flex-shrink: 0;
 }
 
-.brand-mark {
+.brand-logo {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 28px;
-  padding: 0 7px;
-  border-radius: var(--radius-sm);
-  background-color: var(--accent);
-  color: var(--accent-contrast);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  color: var(--text-primary);
+  flex-shrink: 0;
+}
+
+.brand-logo svg {
+  display: block;
 }
 
 .brand-sub {
@@ -415,6 +412,24 @@ pre {
 .hero-grid > * {
   min-width: 0;
   max-width: 100%;
+}
+
+.hero-ascii-art {
+  margin: 0 0 var(--space-5) 0;
+  font-family: var(--font-mono);
+  font-size: clamp(8.5px, 1.05vw, 11.5px);
+  line-height: 1.04;
+  letter-spacing: 0;
+  color: var(--text-primary);
+  white-space: pre;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  user-select: text;
+}
+
+.hero-ascii-art::-webkit-scrollbar {
+  display: none;
 }
 
 .hero-desc {

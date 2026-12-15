@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 
+func BrandLogo() {
+    return <span className="brand-logo" aria-hidden="true">
+        <svg viewBox="6 8 20 15" width="26" height="20" fill="none">
+            <path d="M11 8H21V11H24V15H26V23H6V15H8V11H11V8ZM11 15V19H21V15H11Z" fill="currentColor" fillRule="evenodd" clipRule="evenodd" />
+        </svg>
+    </span>
+}
+
 export func Header({ route, navigate, theme, toggleTheme, onOpenSearch }) {
     const [hidden, setHidden] = useState(false)
     const [mobileOpen, setMobileOpen] = useState(false)
@@ -46,7 +54,7 @@ export func Header({ route, navigate, theme, toggleTheme, onOpenSearch }) {
         <header className={hidden ? "site-header is-hidden" : "site-header"}>
             <div className="header-inner">
                 <a href="/" className="brand-link" onClick={(e) => go(e, "/")} aria-label="Coffee Bun home">
-                    <span className="brand-mark">bun</span>
+                    <BrandLogo />
                     <span>coffee-bun</span>
                     <span className="brand-sub">v1.0</span>
                 </a>
@@ -117,7 +125,7 @@ export func Header({ route, navigate, theme, toggleTheme, onOpenSearch }) {
         {mobileOpen && <div className="mobile-drawer" role="dialog" aria-label="Navigation menu">
             <div className="mobile-drawer-head">
                 <span className="brand-link">
-                    <span className="brand-mark">bun</span>
+                    <BrandLogo />
                     <span>coffee-bun</span>
                 </span>
                 <button type="button" className="icon-btn" onClick={() => setMobileOpen(false)} aria-label="Close menu">

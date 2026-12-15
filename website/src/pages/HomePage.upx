@@ -9,6 +9,13 @@ import { COFFEE_BUN_HERO_CAST } from '../data/casts.upx'
 const UNIX_INSTALL = "curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.sh | bash"
 const WIN_INSTALL = "irm https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.ps1 | iex"
 
+const ASCII_BUN_ART = `      ▄▄██████▄▄         ▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀
+   ▄██▀▀▀▀▀▀▀▀▀▀██▄      █    █  █ █▀▀  █▀▀  █▀▀  █▀▀
+  ██▀ ▄▄██████▄▄ ▀██     ▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄
+ ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    █▀▀▄ █  █ █▄ █
+▄██▄▄████████████▄▄██▄   █▀▀▄ █  █ █ ▀█
+ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀   ▀▀  ▀  ▀`
+
 const CAPABILITIES = [
     {
         icon: "ri-radar-line",
@@ -243,7 +250,7 @@ export func HomePage({ navigate, theme }) {
             <div className="container">
                 <div className="hero-grid">
                     <div>
-                        <p className="section-eyebrow">Cross-Platform Workstation Bootstrapper</p>
+                        <pre className="hero-ascii-art" aria-label="Coffee Bun half-block ASCII emblem">{ASCII_BUN_ART}</pre>
                         <h1 className="hero-title">Fresh machine.<br />One command.</h1>
                         <p className="hero-desc">
                             Interactive tree TUI, concurrent installs, 22-point diagnostics, and declarative bun.yaml across macOS, Linux, WSL, and Windows.
