@@ -20,7 +20,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License"></a>
 </p>
 
-Setting up a fresh workstation should feel like stepping away for a hot coffee and a warm bun — not hunting down Nerd Fonts, shell plugins, language runtimes, and broken `PATH` links by hand. **Coffee Bun** (`bun` / `coffee-bun`) bundles your developer toolchain, shell environment, and diagnostics into a single native binary for **macOS**, **Linux / WSL**, and **Windows**.
+**Coffee Bun** (`bun` / `coffee-bun`) installs and maintains your developer toolchain, shell configuration, Nerd Fonts, and diagnostics from a single native binary on **macOS**, **Linux / WSL**, and **Windows**.
 
 ## Installation
 
@@ -95,7 +95,7 @@ bun brew sync                    # install missing Homebrew formulae and casks
 - **Interactive Vim-friendly TUI:** Foldable categories (`h`/`l`, `o`/`c`), viewport jumps (`g`/`G`, `H`/`M`/`L`), and keyboard-accessible action bar (`Tab`).
 - **Guided prerequisite watcher:** When sudo or a manual step is needed, explains why, shows the exact command, and resumes automatically once done.
 - **Cross-platform:** Uses Homebrew on macOS, `apt`/`dnf`/`apk`/Linuxbrew on Linux & WSL, and `winget`/Chocolatey on Windows.
-- **Team customization (`bun.yaml`):** Add internal CLIs, VPN profiles, presets, and hooks declaratively via `bun.yaml` or `--config ./team-bun.yaml` — see the [Customization & Enterprise Guide](./docs/CUSTOMIZATION.md).
+- **Team customization (`bun.yaml`):** Add internal CLIs, VPN profiles, presets, and hooks declaratively via `bun.yaml` or `--config ./team-bun.yaml`. See the [Customization & Enterprise Guide](./docs/CUSTOMIZATION.md).
 
 <details>
 <summary>What's bundled (32 tools across 7 categories)</summary>

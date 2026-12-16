@@ -168,7 +168,7 @@ bun update`
         sections: [
             {
                 id: "doctor-overview",
-                heading: "Five Diagnostic Sections",
+                heading: "5 Diagnostic Sections",
                 body: "bun doctor groups 22 automated checks into five logical sections so new engineers and IT teams can confirm a workstation is ready in seconds.",
                 table: {
                     headers: ["Section", "Checks Performed"],
