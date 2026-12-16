@@ -1,7 +1,7 @@
 /* coffee-bun.uplang.dev flat monochrome minimalist design system */
 
 :root {
-  --font-sans: "Plus Jakarta Sans", "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-sans: "Gilroy", "Plus Jakarta Sans", "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --space-1: 4px;
@@ -14,9 +14,10 @@
   --space-12: 48px;
   --space-16: 64px;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 12px;
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
   --radius-pill: 9999px;
 
   --max-width: 1200px;
@@ -25,15 +26,15 @@
   /* Light theme defaults */
   --bg-canvas: #ffffff;
   --bg-subtle: #fafafa;
-  --bg-elevated: #f5f5f6;
-  --bg-active: #eaebed;
+  --bg-elevated: #f4f4f5;
+  --bg-active: #e4e4e7;
   --bg-code: #f6f8fa;
 
   --text-primary: #101216;
   --text-secondary: #52525b;
   --text-tertiary: #71717a;
 
-  --border-subtle: rgba(16, 18, 22, 0.1);
+  --border-subtle: #eaeaea;
   --border-strong: #d4d4d8;
   --border-focus: rgba(16, 18, 22, 0.36);
 
@@ -59,17 +60,17 @@
 
 html[data-theme="dark"] {
   --bg-canvas: #000000;
-  --bg-subtle: #0b0b0c;
-  --bg-elevated: #141416;
-  --bg-active: #1d1d20;
+  --bg-subtle: #111111;
+  --bg-elevated: #1a1a1a;
+  --bg-active: #27272a;
   --bg-code: #0f0f10;
 
   --text-primary: #ffffff;
   --text-secondary: #a1a1aa;
   --text-tertiary: #71717a;
 
-  --border-subtle: rgba(255, 255, 255, 0.12);
-  --border-strong: #333333;
+  --border-subtle: #262626;
+  --border-strong: #3f3f46;
   --border-focus: rgba(255, 255, 255, 0.36);
 
   --accent: #ffffff;
