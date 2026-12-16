@@ -45,10 +45,7 @@ jobs:
       - name: Run test suite with >= 90% coverage gate
         run: |
           set -euo pipefail
-          OUT=$(up test --coverage --no-cache tests/ | tee /dev/stderr)
-          PCT=$(printf '%s\n' "$OUT" | awk '/TOTAL/ { gsub(/%/, "", $3); print $3 }')
-          echo "Measured total coverage: ${PCT}%"
-          awk -v pct="$PCT" 'BEGIN { if (pct + 0 < 90.0) { print "Coverage below 90% threshold!"; exit 1 } }'
+          up test --coverage --min-coverage 90 --no-color --no-cache tests/
 
       - name: Verify source-build fallback & Formula sync
         run: |
