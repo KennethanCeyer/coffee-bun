@@ -1,48 +1,7 @@
 import { useState } from 'react'
+import { highlightLine, highlightCode } from 'wrapup'
 
-func highlightLine(line, lang, lineIdx) {
-    const trimmed = line.trim()
-
-    if lang === "text" {
-        if trimmed.startsWith("[OK]") {
-            return <span key={lineIdx} className="tok-kw">{line}</span>
-        }
-        if trimmed.startsWith("[") && trimmed.endsWith("]") {
-            return <span key={lineIdx} className="tok-type">{line}</span>
-        }
-        if trimmed.startsWith("---") {
-            return <span key={lineIdx} className="tok-cmt">{line}</span>
-        }
-        return <span key={lineIdx}>{line}</span>
-    }
-
-    if lang === "bash" || lang === "powershell" {
-        if trimmed.startsWith("#") {
-            return <span key={lineIdx} className="tok-cmt">{line}</span>
-        }
-        return <span key={lineIdx}>{line}</span>
-    }
-
-    if lang === "yaml" {
-        if trimmed.startsWith("#") {
-            return <span key={lineIdx} className="tok-cmt">{line}</span>
-        }
-        const colonIdx = line.indexOf(":")
-        if colonIdx > 0 && !trimmed.startsWith("- \"") && !trimmed.startsWith("- '") {
-            const keyPart = line.slice(0, colonIdx)
-            const valPart = line.slice(colonIdx)
-            if new RegExp("^[\\s-]*[A-Za-z0-9_.-]+$").test(keyPart) {
-                return <span key={lineIdx}>
-                    <span className="tok-kw">{keyPart}</span>
-                    <span className="tok-str">{valPart}</span>
-                </span>
-            }
-        }
-        return <span key={lineIdx}>{line}</span>
-    }
-
-    return <span key={lineIdx}>{line}</span>
-}
+export { highlightLine, highlightCode }
 
 export func CodeBlock({ code, title, lang }) {
     const [copied, setCopied] = useState(false)
