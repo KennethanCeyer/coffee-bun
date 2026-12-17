@@ -1,0 +1,328 @@
+##! Catalog integrity validation and readable catalog listing for contributors and PR checks.
+
+import term
+import Package, PackageGroup, TYPE_BREW_FORMULA, TYPE_BREW_CASK, TYPE_GIT_REPO, TYPE_FONT, TYPE_ITERM_CONFIG, TYPE_VIM_RUNTIME, TYPE_SCRIPT, TYPE_COMMAND, TYPE_CUSTOM, listContainsStr from model
+
+## Single validation error or warning found in a package catalog.
+class ValidationIssue {
+    severity: str
+    packageId: str
+    message: str
+
+    func init(severity: str, packageId: str, message: str) {
+        this.severity = severity
+        this.packageId = packageId
+        this.message = message
+    }
+}
+
+## Aggregate validation result produced by `validateCatalog`.
+class ValidationReport {
+    issues: List<ValidationIssue>
+    errorCount: int
+    warningCount: int
+    packageCount: int
+    groupCount: int
+
+    func init(packageCount: int, groupCount: int) {
+        this.issues = List<ValidationIssue>()
+        this.errorCount = 0
+        this.warningCount = 0
+        this.packageCount = packageCount
+        this.groupCount = groupCount
+    }
+
+    ## Records an error or warning issue and increments its counter.
+    func add(severity: str, packageId: str, message: str) {
+        this.issues.push(ValidationIssue(severity, packageId, message))
+        if severity == "error" {
+            this.errorCount += 1
+        } else {
+            this.warningCount += 1
+        }
+    }
+
+    ## Returns true when zero validation errors were found.
+    func isValid() -> bool {
+        return this.errorCount == 0
+    }
+}
+
+## Returns true when `id` is non-empty lowercase ASCII letters, digits, hyphens, or underscores.
+func isValidPackageId(id: str) -> bool {
+    if len(id) == 0 {
+        return false
+    }
+    for i in range(len(id)) {
+        b = id.byteAt(i)
+        isLower = b >= 97 && b <= 122
+        isDigit = b >= 48 && b <= 57
+        isSep = b == 45 || b == 95
+        if !isLower && !isDigit && !isSep {
+            return false
+        }
+    }
+    return true
+}
+
+## Returns true when `pkgType` matches one of the supported Coffee Bun package types.
+func isValidPkgType(pkgType: str) -> bool {
+    return pkgType == TYPE_BREW_FORMULA ||
+        pkgType == TYPE_BREW_CASK ||
+        pkgType == TYPE_GIT_REPO ||
+        pkgType == TYPE_FONT ||
+        pkgType == TYPE_ITERM_CONFIG ||
+        pkgType == TYPE_VIM_RUNTIME ||
+        pkgType == TYPE_SCRIPT ||
+        pkgType == TYPE_COMMAND ||
+        pkgType == TYPE_CUSTOM
+}
+
+## Returns true when `osName` is a recognized normalized platform key.
+func isValidOsName(osName: str) -> bool {
+    low = osName.toLower().trim()
+    return low == "darwin" || low == "linux" || low == "windows"
+}
+
+func isBuiltinSpecialId(id: str) -> bool {
+    return id == "xcode-select" ||
+        id == "oh-my-zsh" ||
+        id == "iterm2-font-config" ||
+        id == "brogrammer-theme" ||
+        id == "chrome-default" ||
+        id == "code-cli" ||
+        id == "winget"
+}
+
+func hasDetectionStrategy(p: Package) -> bool {
+    if p.checkCmd != "" || p.checkFile != "" || p.binaryName != "" || p.appPath != "" || p.installPath != "" {
+        return true
+    }
+    return isBuiltinSpecialId(p.id)
+}
+
+func hasInstallStrategy(p: Package) -> bool {
+    if p.installCmd != "" || p.brewName != "" || p.aptName != "" || p.wingetId != "" || p.chocoName != "" || p.gitUrl != "" || p.sudoSnippet != "" {
+        return true
+    }
+    if p.pkgType == TYPE_FONT && p.installPath != "" {
+        return true
+    }
+    return isBuiltinSpecialId(p.id)
+}
+
+func findPkgById(pkgs: List<Package>, id: str) -> int {
+    for i in range(len(pkgs)) {
+        if pkgs[i].id == id {
+            return i
+        }
+    }
+    return -1
+}
+
+## Detects whether package `startId` participates in a dependency cycle.
+func hasDependencyCycle(pkgs: List<Package>, startId: str) -> bool {
+    visiting = List<str>()
+    stack = List<str>()
+    stack.push(startId)
+    while len(stack) > 0 {
+        cur = stack[len(stack) - 1]
+        stack.pop()
+        idx = findPkgById(pkgs, cur)
+        if idx < 0 { continue }
+        p = pkgs[idx]
+        for di in range(len(p.dependencies)) {
+            dep = p.dependencies[di]
+            if dep == startId {
+                return true
+            }
+            if !listContainsStr(visiting, dep) {
+                visiting.push(dep)
+                stack.push(dep)
+            }
+        }
+    }
+    return false
+}
+
+## Validates catalog integrity: unique IDs, group mapping, OS tags, dependencies, detection, and install specs.
+func validateCatalog(groups: List<PackageGroup>, pkgs: List<Package>) -> ValidationReport {
+    rep = ValidationReport(len(pkgs), len(groups))
+
+    seenIds = List<str>()
+    for i in range(len(pkgs)) {
+        p = pkgs[i]
+        label = p.id
+        if label == "" { label = "<empty-id>" }
+
+        if !isValidPackageId(p.id) {
+            rep.add("error", label, "Package id must be non-empty lowercase kebab-case (a-z, 0-9, -, _)")
+        } else if listContainsStr(seenIds, p.id) {
+            rep.add("error", p.id, "Duplicate package id")
+        } else {
+            seenIds.push(p.id)
+        }
+
+        if p.name.trim() == "" {
+            rep.add("error", label, "Missing display name")
+        }
+        if p.description.trim() == "" {
+            rep.add("warn", label, "Missing description")
+        }
+        if p.category.trim() == "" {
+            rep.add("error", label, "Missing category")
+        }
+        if !isValidPkgType(p.pkgType) {
+            rep.add("error", label, "Unsupported package type: " + p.pkgType)
+        }
+
+        for oi in range(len(p.supportedOs)) {
+            if !isValidOsName(p.supportedOs[oi]) {
+                rep.add("error", label, "Invalid supported_os entry: " + p.supportedOs[oi] + " (use darwin, linux, or windows)")
+            }
+        }
+
+        if (p.pkgType == TYPE_GIT_REPO || p.pkgType == TYPE_VIM_RUNTIME) && (p.gitUrl == "" || p.installPath == "") {
+            rep.add("error", label, "git_repo/vim_runtime packages require both git_url and install_path")
+        }
+
+        if !hasDetectionStrategy(p) {
+            rep.add("error", label, "No detection strategy (set binary_name, check_cmd, check_file, app_path, or install_path)")
+        }
+
+        if !hasInstallStrategy(p) {
+            rep.add("error", label, "No install strategy (set brew_name, apt_name, winget_id, choco_name, git_url, or install_cmd)")
+        }
+    }
+
+    # Check dependency references and cycles
+    for i in range(len(pkgs)) {
+        p = pkgs[i]
+        for di in range(len(p.dependencies)) {
+            dep = p.dependencies[di]
+            if dep == p.id {
+                rep.add("error", p.id, "Package cannot depend on itself")
+            } else if !listContainsStr(seenIds, dep) {
+                rep.add("error", p.id, "Unknown dependency: " + dep)
+            }
+        }
+        if len(p.dependencies) > 0 && hasDependencyCycle(pkgs, p.id) {
+            rep.add("error", p.id, "Circular dependency detected involving " + p.id)
+        }
+    }
+
+    # Check group membership consistency (both directions)
+    groupedIds = List<str>()
+    for gi in range(len(groups)) {
+        g = groups[gi]
+        if g.category.trim() == "" {
+            rep.add("error", "<group>", "Group is missing a category name")
+        }
+        for pi in range(len(g.packageIds)) {
+            pid = g.packageIds[pi]
+            if !listContainsStr(seenIds, pid) {
+                rep.add("error", pid, "Referenced in group '" + g.category + "' but not defined in packages")
+            } else if !listContainsStr(groupedIds, pid) {
+                groupedIds.push(pid)
+            }
+        }
+    }
+
+    for i in range(len(pkgs)) {
+        p = pkgs[i]
+        if p.id != "" && !listContainsStr(groupedIds, p.id) {
+            rep.add("error", p.id, "Package is not listed in any PackageGroup (will be hidden in Tree TUI)")
+        }
+    }
+
+    return rep
+}
+
+## Renders a styled terminal report for `bun validate`.
+func formatValidationReport(rep: ValidationReport, configPath: str) -> str {
+    sb = StrBuf()
+    sb.append("  " + term.bold(term.cyan("Catalog Validation")) + "\n")
+    sb.append("  " + term.gray(term.hr(68)) + "\n")
+    if configPath != "" {
+        sb.append("  " + term.dim("Config overlay: " + configPath) + "\n")
+    }
+    sb.append("  Checked " + str(rep.packageCount) + " package(s) across " + str(rep.groupCount) + " group(s)\n")
+
+    for i in range(len(rep.issues)) {
+        iss = rep.issues[i]
+        badge = term.bold(term.yellow("[WARN]"))
+        if iss.severity == "error" {
+            badge = term.bold(term.red("[FAIL]"))
+        }
+        sb.append("  " + badge + " " + term.bold(iss.packageId) + ": " + iss.message + "\n")
+    }
+
+    sb.append("  " + term.gray(term.hr(68)) + "\n")
+    if rep.isValid() {
+        sb.append("  " + term.bold(term.green("[OK]")) + " Catalog is valid (" + str(rep.warningCount) + " warning(s))\n")
+    } else {
+        sb.append("  " + term.bold(term.red("[FAIL]")) + " Found " + str(rep.errorCount) + " error(s) and " + str(rep.warningCount) + " warning(s)\n")
+    }
+    return sb.str()
+}
+
+func padListCol(s: str, width: int) -> str {
+    if len(s) >= width { return s }
+    sb = StrBuf()
+    sb.append(s)
+    for i in range(width - len(s)) {
+        sb.append(" ")
+    }
+    return sb.str()
+}
+
+func formatOsTag(p: Package) -> str {
+    if len(p.supportedOs) == 0 {
+        return "mac/lin/win"
+    }
+    parts = List<str>()
+    for i in range(len(p.supportedOs)) {
+        o = p.supportedOs[i]
+        if o == "darwin" { parts.push("mac") }
+        else if o == "linux" { parts.push("lin") }
+        else if o == "windows" { parts.push("win") }
+        else { parts.push(o) }
+    }
+    return parts.join("/")
+}
+
+func formatManagersTag(p: Package) -> str {
+    parts = List<str>()
+    if p.brewName != "" { parts.push("brew:" + p.brewName) }
+    if p.aptName != "" { parts.push("apt:" + p.aptName) }
+    if p.wingetId != "" { parts.push("winget") }
+    if p.gitUrl != "" { parts.push("git") }
+    if p.installCmd != "" { parts.push("script") }
+    if len(parts) == 0 { return p.pkgType }
+    return parts.join(", ")
+}
+
+## Renders the grouped package catalog table for `bun list`.
+func renderCatalogList(groups: List<PackageGroup>, pkgs: List<Package>, plat: str, configPath: str) -> str {
+    sb = StrBuf()
+    sb.append("  " + term.bold(term.cyan("Coffee Bun Package Catalog (" + plat + ")")) + "\n")
+    if configPath != "" {
+        sb.append("  " + term.dim("Config overlay: " + configPath) + "\n")
+    }
+    sb.append("  " + term.gray(term.hr(74)) + "\n")
+
+    for gi in range(len(groups)) {
+        g = groups[gi]
+        sb.append("\n  " + term.bold(g.icon + " " + g.title) + " " + term.dim("(" + str(len(g.packageIds)) + ")") + "\n")
+        for pi in range(len(g.packageIds)) {
+            idx = findPkgById(pkgs, g.packageIds[pi])
+            if idx < 0 { continue }
+            p = pkgs[idx]
+            sb.append("    " + term.cyan(padListCol(p.id, 24)) + " " + padListCol(p.name, 26) + " " + term.dim(padListCol(formatOsTag(p), 12)) + " " + term.dim(formatManagersTag(p)) + "\n")
+        }
+    }
+
+    sb.append("\n  " + term.gray(term.hr(74)) + "\n")
+    sb.append("  Total: " + str(len(pkgs)) + " package(s) across " + str(len(groups)) + " group(s)\n")
+    return sb.str()
+}

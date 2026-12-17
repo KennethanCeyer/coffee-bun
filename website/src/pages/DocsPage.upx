@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { DOC_CHAPTERS, DOC_GROUPS, findDocChapter } from '../data/docs.upx'
 import { CodeBlock } from '../components/CodeBlock.upx'
+import { DocVisualDiagram } from '../components/DocVisualDiagram.upx'
 import { TermrecCastPlayer } from '../components/TermrecCastPlayer.upx'
 import { COFFEE_BUN_DOCTOR_CAST, COFFEE_BUN_TUI_CAST } from '../data/casts.upx'
 
@@ -117,6 +118,7 @@ export func DocsPage({ slug, navigate }) {
                 return <section key={sec.id}>
                     <h2 id={sec.id}>{sec.heading}</h2>
                     <p>{sec.body}</p>
+                    {sec.diagramKey && <DocVisualDiagram kind={sec.diagramKey} />}
                     {castCfg && <div className="termrec-shell" style={{ margin: "16px 0" }}>
                         <TermrecCastPlayer
                             cast={castCfg.cast}

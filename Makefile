@@ -3,7 +3,7 @@ ALIAS_NAME=coffee-bun
 BIN_DIR=bin
 INSTALL_DIR=$(HOME)/.local/bin
 
-.PHONY: all build install test coverage lint formula clean
+.PHONY: all build install test e2e validate coverage lint formula clean
 
 all: build
 
@@ -25,6 +25,12 @@ install: build
 
 test:
 	up test tests/
+
+e2e: build
+	bash tests/e2e_functional_test.sh
+
+validate: build
+	./$(BIN_DIR)/$(BINARY_NAME) validate --no-color
 
 coverage:
 	up test --coverage --no-cache tests/

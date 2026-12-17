@@ -543,6 +543,21 @@ func mergeWithDefaults(defaultGroups: List<PackageGroup>, defaultPkgs: List<Pack
     return Catalog(mergedGroups, mergedPkgs, "", cfg)
 }
 
+## Loads the unfiltered catalog merged with any discovered bun.yaml file (used by `bun validate`).
+func loadUnfilteredCatalog(explicitConfigPath: str, homeDir: str, workDir: str, plat: str) -> Catalog {
+    defGroups = allDefaultGroups()
+    defPkgs = allDefaultPackages(homeDir, plat)
+    cfgPath = findConfigFile(explicitConfigPath, homeDir, workDir)
+    if cfgPath == "" {
+        return Catalog(defGroups, defPkgs, "", BunConfig())
+    }
+    cfg = loadConfigFile(cfgPath, homeDir)
+    merged = mergeWithDefaults(defGroups, defPkgs, cfg)
+    merged.configPath = cfgPath
+    merged.config = cfg
+    return merged
+}
+
 ## Loads the effective OS-filtered catalog merged with any discovered bun.yaml file.
 func loadEffectiveCatalog(explicitConfigPath: str, homeDir: str, workDir: str, plat: str) -> Catalog {
     defGroups = allDefaultGroups()

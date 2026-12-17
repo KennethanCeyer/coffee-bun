@@ -129,6 +129,14 @@ func checkPackage(env: ExecEnv, pkg: Package, brewOutdated: Map<str, OutdatedEnt
             v = firstLine(res.output)
             if v == "" { v = "installed" }
             pkg.version = v
+            if pkg.brewName != "" && brewOutdated.has(pkg.brewName) {
+                entry = brewOutdated[pkg.brewName]
+                pkg.outdated = true
+                pkg.latestVersion = entry.latestVersion
+                if entry.installedVersion != "" {
+                    pkg.version = entry.installedVersion
+                }
+            }
         }
         return
     }

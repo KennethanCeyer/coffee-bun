@@ -66,6 +66,7 @@ coffee-bun --config ./team-bun.yaml`
                 id: "platform-matrix",
                 heading: "Supported Platforms & Managers",
                 body: "Each bundled package declares platform-aware identifiers such as brew_name, apt_name, winget_id, and choco_name. Coffee Bun inspects the active OS and available package manager automatically so the same catalog works cleanly across workstations.",
+                diagramKey: "os-routing",
                 table: {
                     headers: ["Platform", "Native Managers", "Fonts Directory", "Platform Scope"],
                     rows: [
@@ -115,48 +116,58 @@ bun install languages cli vim`
     {
         slug: "update-maintenance",
         group: "Operations",
-        title: "bun update & Maintenance",
-        description: "Inspect outdated packages with bun check, script unattended setups with bun install, and keep every tool current with bun update.",
+        title: "Install, Upgrade & Dry-Run",
+        description: "Inspect outdated packages with bun check, preview plans with --dry-run, install multiple domains with dependency resolution, and upgrade everything with bun upgrade.",
         sections: [
             {
                 id: "bun-check",
-                heading: "Inspecting Status with bun check",
-                body: "Use bun check for a fast, non-interactive audit of installed binaries, versions, missing components, and pending package manager upgrades without opening the full TUI.",
+                heading: "Inspecting Status with bun check & bun list",
+                body: "Use bun check for a fast, non-interactive audit of installed binaries, versions, missing components, and pending package manager upgrades, or bun list to browse all tool IDs grouped by category.",
+                diagramKey: "lifecycle",
                 codeTitle: "shell",
                 codeLang: "bash",
                 code: `# Inspect all bundled packages and any active bun.yaml overlay
 bun check
+
+# Browse every available tool ID, OS support, and package manager mapping
+bun list
 
 # Inspect against a specific team configuration
 bun check --config ./team-bun.yaml`
             },
             {
                 id: "bun-install",
-                heading: "Non-Interactive Provisioning (bun install)",
-                body: "Provisioning scripts, dotfiles, and CI image builders can install the entire bundle, specific domains, or individual package IDs directly from the command line.",
+                heading: "Non-Interactive Provisioning & Dry-Run (bun install)",
+                body: "Provisioning scripts, dotfiles, and CI image builders can install the entire bundle, multiple domains at once, or individual package IDs. Missing prerequisites declared in dependencies (such as oh-my-zsh before powerlevel10k) are installed automatically in topological order. Pass --dry-run to preview exact commands safely.",
                 codeTitle: "shell",
                 codeLang: "bash",
-                code: `# Install all missing tools supported on the current OS
+                code: `# Preview planned commands without modifying your machine
+bun --dry-run install terminal cli
+
+# Install all missing tools supported on the current OS
 bun install all
 
-# Install by domain category
-bun install terminal
-bun install vim
-bun install languages
-bun install cli
-bun install apps
+# Install multiple domains in a single command
+bun install terminal languages cli
 
-# Install individual packages by ID
-bun install vim-runtime java zoxide ripgrep`
+# Install individual packages (dependencies auto-resolve in order)
+bun install powerlevel10k zoxide ripgrep`
             },
             {
                 id: "bun-update",
-                heading: "One-Stop Upgrader (bun update)",
-                body: "bun update upgrades package manager formulae and casks while concurrently pulling the latest commits for Git-managed components including Oh My Zsh, Powerlevel10k, zsh-autosuggestions, zsh-syntax-highlighting, and Ultimate Vim Runtime.",
+                heading: "One-Stop & Targeted Upgrader (bun upgrade / bun update)",
+                body: "bun upgrade (alias for bun update) upgrades Homebrew formulae and casks, Linux packages (apt-get, dnf, apk, Linuxbrew), and Windows packages (winget, Chocolatey) while pulling the latest commits for Git-managed frameworks including Oh My Zsh, Powerlevel10k, and Ultimate Vim Runtime.",
                 codeTitle: "shell",
                 codeLang: "bash",
-                code: `# Upgrade all managed packages, casks, and Git-cloned frameworks
-bun update`
+                code: `# Preview every upgrade command first
+bun --dry-run upgrade
+
+# Upgrade all managed packages, casks, and Git-cloned frameworks
+bun upgrade
+
+# Upgrade only specific tools or a category
+bun upgrade zoxide ripgrep
+bun update cli`
             }
         ]
     },
@@ -203,6 +214,7 @@ bun doctor`
                 id: "config-precedence",
                 heading: "Configuration Resolution Precedence",
                 body: "Coffee Bun automatically discovers and merges declarative configuration files from highest to lowest priority so teams can layer repository settings on top of IT-provisioned defaults.",
+                diagramKey: "config-layers",
                 table: {
                     headers: ["Priority", "Location / Flag", "Typical Use Case"],
                     rows: [
@@ -337,6 +349,63 @@ bun doctor`
                         ["Essential Apps", "Google Chrome & Default Browser", "Installs Google Chrome and sets it as the default macOS browser"]
                     ]
                 }
+            }
+        ]
+    },
+    {
+        slug: "contributing-tools",
+        group: "Reference",
+        title: "Contributing a New Tool (PR Guide)",
+        description: "Add a new CLI, runtime, or desktop app to the built-in Coffee Bun catalog in four verified steps — or request one with a GitHub Issue.",
+        sections: [
+            {
+                id: "pr-workflow",
+                heading: "4-Step Tool Contribution Workflow",
+                body: "Every tool in Coffee Bun lives in a single declarative module (src/registry.up). Adding one package specification and one group ID automatically integrates your tool into the Tree TUI, bun check, bun install, bun upgrade, bun list, and Brewfile export.",
+                diagramKey: "pr-flow",
+                codeTitle: "prototype with bun.yaml",
+                codeLang: "bash",
+                code: `# Prototype and validate a new tool locally before opening a PR
+bun -C ./my-new-tool.yaml validate
+bun -C ./my-new-tool.yaml check
+bun -C ./my-new-tool.yaml --dry-run install lazygit`
+            },
+            {
+                id: "edit-registry",
+                heading: "Registering a Tool in src/registry.up",
+                body: "Add the lowercase kebab-case package ID to the matching domain group in allDefaultGroups(), then append its cross-platform Package entry in allDefaultPackages().",
+                codeTitle: "src/registry.up",
+                codeLang: "up",
+                code: `# 1. Add the package ID to allDefaultGroups() so it appears in the Tree TUI
+cliIds.push("lazygit")
+
+# 2. Add the Package specification to allDefaultPackages()
+pkgs.push(makePkg(
+    "lazygit",
+    "Lazygit",
+    "Simple terminal UI for git commands",
+    CAT_CLI_TOOLS,
+    TYPE_BREW_FORMULA,
+    "lazygit",               # Homebrew formula/cask
+    "lazygit",               # apt / dnf / apk
+    "JesseDuffield.lazygit", # Windows winget ID
+    "lazygit",               # Chocolatey
+    "lazygit"                # Binary on PATH
+))`
+            },
+            {
+                id: "validate-and-e2e",
+                heading: "Automated Validation & Real-Binary E2E Tests",
+                body: "Run bun validate (via make validate) and the real-binary E2E suite (make e2e) locally before pushing. GitHub Actions enforces these exact gates on every Pull Request.",
+                codeTitle: "verification commands",
+                codeLang: "bash",
+                code: `# Lint, validate catalog integrity, and run >= 90% coverage tests
+up lint src/ tests/
+make validate
+up test --coverage --min-coverage 90 tests/
+
+# Run real-binary install, upgrade, and PR flow E2E tests
+make e2e`
             }
         ]
     }

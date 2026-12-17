@@ -1,0 +1,85 @@
+name: Request a new tool
+description: Suggest a developer CLI, runtime, or desktop app to add to the Coffee Bun catalog
+title: "[tool]: "
+labels:
+  - "tool-request"
+  - "enhancement"
+  - "status: needs-triage"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Want a new tool bundled in Coffee Bun? Fill out what you know below — you don't need every field!
+        If you'd like to open a Pull Request yourself, see [CONTRIBUTING.md](https://github.com/KennethanCeyer/coffee-bun/blob/main/CONTRIBUTING.md) (usually takes ~5 minutes).
+
+  - type: input
+    id: tool_name
+    attributes:
+      label: Tool name
+      description: Human-readable name displayed in the TUI and status tables.
+      placeholder: e.g. Lazygit, Starship, Neovim, Docker CLI
+    validations:
+      required: true
+
+  - type: input
+    id: tool_id
+    attributes:
+      label: Proposed package ID
+      description: Lowercase kebab-case ID used in `bun install <id>`.
+      placeholder: e.g. lazygit
+    validations:
+      required: true
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - "System & Toolchains"
+        - "Terminal & Shell"
+        - "Cloud & DevOps CLIs"
+        - "Editors & Vim Runtime"
+        - "Compilers & Runtimes"
+        - "Modern CLI Utilities"
+        - "Essential Desktop Apps"
+    validations:
+      required: true
+
+  - type: input
+    id: homepage
+    attributes:
+      label: Official homepage or repository URL
+      placeholder: https://github.com/jesseduffield/lazygit
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: platforms
+    attributes:
+      label: Supported platforms
+      options:
+        - label: macOS (Homebrew)
+        - label: Linux / WSL (apt / dnf / apk / Linuxbrew)
+        - label: Windows (winget / Chocolatey)
+
+  - type: textarea
+    id: package_names
+    attributes:
+      label: Package manager identifiers (fill in any you know)
+      description: Exact formula/cask/apt/winget/choco names and binary/version command.
+      placeholder: |
+        - Homebrew formula/cask: lazygit
+        - apt / dnf / apk: lazygit
+        - winget ID: JesseDuffield.lazygit
+        - Chocolatey: lazygit
+        - Binary name / check command: lazygit --version
+    validations:
+      required: false
+
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Why should this tool be bundled?
+      description: Briefly share how it helps everyday developer workstation setup.
+    validations:
+      required: true

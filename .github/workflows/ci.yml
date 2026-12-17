@@ -55,6 +55,8 @@ jobs:
           bun version --no-color
           coffee-bun version --no-color
           bun help --no-color
+          bun list --no-color
+          bun validate --no-color
           bun check --no-color
           bun doctor --no-color
           bun brew status --no-color
@@ -62,6 +64,11 @@ jobs:
           diff -u Formula/coffee-bun.rb /tmp/generated.rb
           bun brew brewfile --os darwin --no-color | grep -q 'brew "zoxide"'
           ruby -c Formula/coffee-bun.rb
+
+      - name: Run real-binary E2E functional tests (install, upgrade, PR tool flow)
+        run: |
+          chmod +x tests/e2e_functional_test.sh
+          BUN_BIN="$HOME/.local/bin/bun" bash tests/e2e_functional_test.sh
 
       - name: Cross-compile all 5 release targets
         run: |

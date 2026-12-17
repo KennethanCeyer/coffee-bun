@@ -108,16 +108,92 @@ func planUpdateCommand(env: ExecEnv, pkg: Package) -> str {
         }
         return ""
     }
-    if (env.plat == "darwin" || env.plat == "linux") && pkg.brewName != "" && env.hasBin("brew") {
+    if env.plat == "darwin" && pkg.brewName != "" && env.hasBin("brew") {
         if pkg.isCask || pkg.pkgType == TYPE_BREW_CASK {
             return "brew upgrade --cask " + pkg.brewName
         }
         return "brew upgrade " + pkg.brewName
     }
-    if env.plat == "windows" && pkg.wingetId != "" && env.hasBin("winget") {
-        return "winget upgrade --id " + pkg.wingetId + " -e --accept-source-agreements --accept-package-agreements"
+    if env.plat == "linux" {
+        mgr = detectLinuxPkgManager(env)
+        if mgr == "brew" && pkg.brewName != "" {
+            return "brew upgrade " + pkg.brewName
+        }
+        if mgr == "apt-get" && pkg.aptName != "" {
+            return "sudo apt-get install --only-upgrade -y " + pkg.aptName
+        }
+        if mgr == "dnf" && pkg.aptName != "" {
+            return "sudo dnf upgrade -y " + pkg.aptName
+        }
+        if mgr == "apk" && pkg.aptName != "" {
+            return "sudo apk upgrade " + pkg.aptName
+        }
+        if pkg.brewName != "" && env.hasBin("brew") {
+            return "brew upgrade " + pkg.brewName
+        }
+    }
+    if env.plat == "windows" {
+        wmgr = detectWindowsPkgManager(env)
+        if wmgr == "winget" && pkg.wingetId != "" {
+            return "winget upgrade --id " + pkg.wingetId + " -e --accept-source-agreements --accept-package-agreements"
+        }
+        if wmgr == "choco" && pkg.chocoName != "" {
+            return "choco upgrade -y " + pkg.chocoName
+        }
     }
     return ""
+}
+
+## Counts how many InstallEvent records ended in STATUS_FAILED.
+func countFailedEvents(events: List<InstallEvent>) -> int {
+    fails = 0
+    for i in range(len(events)) {
+        if events[i].status == STATUS_FAILED {
+            fails += 1
+        }
+    }
+    return fails
+}
+
+## Produces dry-run preview events for `bun install --dry-run` without executing commands.
+func planDryRunInstall(env: ExecEnv, targets: List<Package>, hooks: Hooks) -> List<InstallEvent> {
+    events = List<InstallEvent>()
+    if hooks.preInstall != "" {
+        events.push(InstallEvent("hook-pre", "Pre-Install Hook", STATUS_INSTALLING, "[dry-run] " + hooks.preInstall, ""))
+    }
+    for i in range(len(targets)) {
+        p = targets[i]
+        cmd = planInstallCommand(env, p)
+        if cmd == "" {
+            if p.sudoSnippet != "" {
+                events.push(InstallEvent(p.id, p.name, STATUS_WAITING_ACTION, "[dry-run] Manual prerequisite required", p.sudoSnippet))
+            } else {
+                events.push(InstallEvent(p.id, p.name, STATUS_SKIPPED, "[dry-run] No install command for " + env.plat, ""))
+            }
+        } else {
+            events.push(InstallEvent(p.id, p.name, STATUS_INSTALLING, "[dry-run] " + cmd, ""))
+        }
+    }
+    if hooks.postInstall != "" {
+        events.push(InstallEvent("hook-post", "Post-Install Hook", STATUS_INSTALLING, "[dry-run] " + hooks.postInstall, ""))
+    }
+    return events
+}
+
+## Produces dry-run preview events for `bun update --dry-run` without executing commands.
+func planDryRunUpdate(env: ExecEnv, pkgs: List<Package>) -> List<InstallEvent> {
+    events = List<InstallEvent>()
+    if env.hasBin("brew") {
+        events.push(InstallEvent("brew-index", "Homebrew Index", STATUS_INSTALLING, "[dry-run] brew update", ""))
+    }
+    for i in range(len(pkgs)) {
+        p = pkgs[i]
+        if !p.installed { continue }
+        cmd = planUpdateCommand(env, p)
+        if cmd == "" { continue }
+        events.push(InstallEvent(p.id, p.name, STATUS_INSTALLING, "[dry-run] " + cmd, ""))
+    }
+    return events
 }
 
 ## Applies post-install shell configuration hooks for shell packages.

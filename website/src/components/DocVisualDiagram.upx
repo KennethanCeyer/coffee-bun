@@ -1,0 +1,108 @@
+export func DocVisualDiagram({ kind }) {
+    if kind === "lifecycle" {
+        const steps = [
+            { num: "01", cmd: "bun check", tag: "Audit", desc: "Probes installed binaries, git commits, Nerd Fonts, and Brew outdated JSON." },
+            { num: "02", cmd: "bun install", tag: "Provision", desc: "Resolves dependencies, supports --dry-run, runs hooks and shell configs." },
+            { num: "03", cmd: "bun upgrade", tag: "Maintain", desc: "Upgrades all or targeted tools across package managers and Git plugins." },
+            { num: "04", cmd: "bun doctor", tag: "Verify", desc: "22-point workstation health check across PATH, UTF-8, SSH, and runtimes." }
+        ]
+        return <div className="doc-diagram" role="figure" aria-label="Coffee Bun install, upgrade, and verification lifecycle">
+            <div className="doc-diagram-head">
+                <span className="doc-diagram-eyebrow">Workstation Lifecycle</span>
+                <span className="doc-diagram-pill">4-Stage Pipeline</span>
+            </div>
+            <div className="doc-diagram-grid-4">
+                {steps.map((s) => <div key={s.num} className="doc-diagram-card">
+                    <div className="doc-diagram-card-top">
+                        <span className="doc-diagram-step tnum">{s.num}</span>
+                        <span className="doc-diagram-tag">{s.tag}</span>
+                    </div>
+                    <code className="doc-diagram-cmd">{s.cmd}</code>
+                    <p className="doc-diagram-desc">{s.desc}</p>
+                </div>)}
+            </div>
+            <div className="doc-diagram-footer">
+                <span><strong>Preview safely:</strong> run <code>bun --dry-run install cli</code> or <code>bun --dry-run upgrade</code> before applying changes.</span>
+            </div>
+        </div>
+    }
+
+    if kind === "os-routing" {
+        const platforms = [
+            { os: "macOS", id: "darwin", mgrs: "Homebrew formulae & casks, xcode-select", extras: "iTerm2 preset, ~/Library/Fonts, .zshrc hooks" },
+            { os: "Linux & WSL", id: "linux", mgrs: "apt-get, dnf, apk, or Linuxbrew", extras: "~/.local/share/fonts, OMZ + P10k, .zshrc hooks" },
+            { os: "Windows", id: "windows", mgrs: "winget with Chocolatey fallback", extras: "PowerShell PATH, Windows Terminal, User Fonts" }
+        ]
+        return <div className="doc-diagram" role="figure" aria-label="Cross-platform package manager dispatch">
+            <div className="doc-diagram-head">
+                <span className="doc-diagram-eyebrow">OS Package Manager Router</span>
+                <span className="doc-diagram-pill">1 Spec -> 3 Platforms</span>
+            </div>
+            <div className="doc-diagram-grid-3">
+                {platforms.map((p) => <div key={p.id} className="doc-diagram-card">
+                    <div className="doc-diagram-card-top">
+                        <strong className="doc-diagram-title">{p.os}</strong>
+                        <code className="doc-diagram-tag">{p.id}</code>
+                    </div>
+                    <p className="doc-diagram-meta">{p.mgrs}</p>
+                    <p className="doc-diagram-desc">{p.extras}</p>
+                </div>)}
+            </div>
+        </div>
+    }
+
+    if kind === "config-layers" {
+        const layers = [
+            { rank: "1 · Highest", path: "bun --config ./custom.yaml", note: "Explicit CLI flag or BUN_CONFIG env var (CI & one-offs)" },
+            { rank: "2 · Project", path: "./bun.yaml", note: "Repository-checked team tools, presets, and post-install hooks" },
+            { rank: "3 · Personal", path: "~/.config/coffee-bun/bun.yaml", note: "Developer dotfiles and personal overrides" },
+            { rank: "4 · System MDM", path: "/etc/coffee-bun/bun.yaml", note: "Enterprise IT provisioning via Jamf, Kandji, or Fleet" }
+        ]
+        return <div className="doc-diagram" role="figure" aria-label="bun.yaml configuration precedence layers">
+            <div className="doc-diagram-head">
+                <span className="doc-diagram-eyebrow">Declarative Overlay Resolution</span>
+                <span className="doc-diagram-pill">Zero Source Edits</span>
+            </div>
+            <div className="doc-diagram-stack">
+                {layers.map((l) => <div key={l.rank} className="doc-diagram-layer">
+                    <span className="doc-diagram-rank tnum">{l.rank}</span>
+                    <code className="doc-diagram-path">{l.path}</code>
+                    <span className="doc-diagram-note">{l.note}</span>
+                </div>)}
+            </div>
+            <div className="doc-diagram-footer">
+                <span><strong>Validate before rollout:</strong> <code>bun -C ./bun.yaml validate</code> checks IDs, Tree TUI groups, and dependencies.</span>
+            </div>
+        </div>
+    }
+
+    if kind === "pr-flow" {
+        const prSteps = [
+            { num: "01", title: "Prototype or Request", cmd: "bun -C tool.yaml check", desc: "Test with a local bun.yaml or open a Tool Request Issue on GitHub." },
+            { num: "02", title: "Add to Registry", cmd: "src/registry.up", desc: "Add 1 Package definition and 1 group ID — TUI, CLI, and Brewfile auto-sync." },
+            { num: "03", title: "Validate & E2E", cmd: "make validate && make e2e", desc: "Verify catalog integrity, dry-run across OSes, and run real-binary tests." },
+            { num: "04", title: "Open PR & Ship", cmd: "CI: 90%+ & 3-OS", desc: "GitHub Actions validates lint, coverage, E2E, and cross-platform builds." }
+        ]
+        return <div className="doc-diagram" role="figure" aria-label="Community Pull Request workflow for adding a new tool">
+            <div className="doc-diagram-head">
+                <span className="doc-diagram-eyebrow">Community Contribution Flow</span>
+                <span className="doc-diagram-pill">~5 Min PR</span>
+            </div>
+            <div className="doc-diagram-grid-4">
+                {prSteps.map((s) => <div key={s.num} className="doc-diagram-card">
+                    <div className="doc-diagram-card-top">
+                        <span className="doc-diagram-step tnum">{s.num}</span>
+                        <span className="doc-diagram-tag">{s.title}</span>
+                    </div>
+                    <code className="doc-diagram-cmd">{s.cmd}</code>
+                    <p className="doc-diagram-desc">{s.desc}</p>
+                </div>)}
+            </div>
+            <div className="doc-diagram-footer">
+                <span><strong>Automated PR guardrail:</strong> <code>bun validate</code> catches duplicate IDs, missing Tree TUI groups, invalid OS tags, and circular dependencies.</span>
+            </div>
+        </div>
+    }
+
+    return null
+}

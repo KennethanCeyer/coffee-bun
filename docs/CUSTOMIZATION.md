@@ -11,6 +11,25 @@ coffee-bun is architected from the ground up to support seamless organization-sp
 
 You can introduce new packages, override existing tools, organize custom categories, and hook into installation lifecycles without recompiling source code.
 
+<p align="center">
+  <img src="./assets/config-precedence.svg" alt="Coffee Bun YAML Configuration Precedence" width="840" />
+</p>
+
+### Quick 3-Step Team Workflow
+
+Before rolling out a new `bun.yaml` to teammates or MDM, validate and preview it safely:
+
+```bash
+# 1. Validate IDs, group references, dependencies, and install/detection specs
+bun -C ./bun.yaml validate
+
+# 2. Preview exact install commands without modifying your workstation
+bun -C ./bun.yaml --dry-run install all
+
+# 3. Apply the team profile and verify health
+bun -C ./bun.yaml install all && bun -C ./bun.yaml doctor
+```
+
 ### Configuration Resolution Order
 
 coffee-bun automatically discovers and merges configurations using the following precedence (highest priority to lowest):
@@ -197,11 +216,15 @@ src/
 └── main.up          - Native entrypoint
 ```
 
-### Adding a New Package in `up`
+### Adding a New Package in `up` (Contributing via PR)
 
-To add a new tool directly to the built-in registry in `src/registry.up`, add a `Package` specification:
+To add a new tool directly to the built-in registry in `src/registry.up`, add a `Package` specification in `allDefaultPackages()` **and** register its ID in the matching group in `allDefaultGroups()`:
 
 ```up
+# In allDefaultGroups():
+cliIds.push("docker")
+
+# In allDefaultPackages():
 p = Package("docker", "Docker CLI", "Pack, ship, and run distributed applications", CAT_CLI_TOOLS, TYPE_BREW_FORMULA)
 p.brewName = "docker"
 p.aptName = "docker.io"
@@ -211,4 +234,12 @@ p.checkCmd = "docker --version"
 pkgs.push(p)
 ```
 
-No switch statements, hardcoded UI adjustments, or runner plumbing are needed. The checker, installer, updater, Brewfile exporter, table renderer, and interactive TUI automatically pick up the new tool.
+Then validate your catalog and run the end-to-end test suite:
+
+```bash
+make validate    # runs `bun validate` to verify IDs, groups, and dependencies
+make test        # runs unit + catalog integrity tests
+make e2e         # runs real-binary install, upgrade, and PR flow E2E tests
+```
+
+No switch statements, hardcoded UI adjustments, or runner plumbing are needed. The checker, installer, updater, Brewfile exporter, table renderer, and interactive TUI automatically pick up the new tool. See [CONTRIBUTING.md](../CONTRIBUTING.md) for the full 4-step PR guide.

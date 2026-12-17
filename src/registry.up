@@ -294,58 +294,184 @@ func filterCatalogForOs(groups: List<PackageGroup>, pkgs: List<Package>, plat: s
     return Catalog(keptGroups, keptPkgs, "", BunConfig())
 }
 
-## Selects missing packages matching CLI target arguments (`all`, domain aliases, IDs, or names).
-func selectInstallTargets(pkgs: List<Package>, args: List<str>, installAll: bool) -> List<Package> {
+## Maps a CLI domain alias token to its canonical category constant, or `""` if not an alias.
+func resolveCategoryAlias(token: str) -> str {
+    t = token.toLower().trim()
+    if t == "system" || t == "sys" { return CAT_SYSTEM }
+    if t == "terminal" || t == "shell" { return CAT_TERMINAL }
+    if t == "cloud" || t == "devops" { return CAT_CLOUD }
+    if t == "vim" || t == "editors" || t == "editor" { return CAT_VIM }
+    if t == "languages" || t == "lang" || t == "langs" { return CAT_LANGUAGES }
+    if t == "cli" || t == "tools" { return CAT_CLI_TOOLS }
+    if t == "apps" || t == "app" { return CAT_APPS }
+    return ""
+}
+
+func findCatalogPkgIndex(pkgs: List<Package>, id: str) -> int {
+    for i in range(len(pkgs)) {
+        if pkgs[i].id == id {
+            return i
+        }
+    }
+    return -1
+}
+
+## Returns any CLI target tokens that match neither `all`/`everything`, a category, nor a package ID/name.
+func findUnknownTargets(pkgs: List<Package>, args: List<str>) -> List<str> {
+    unknown = List<str>()
+    for a in range(len(args)) {
+        raw = args[a].trim()
+        low = raw.toLower()
+        if low == "" || low == "all" || low == "everything" {
+            continue
+        }
+        if resolveCategoryAlias(low) != "" {
+            continue
+        }
+        matched = false
+        for i in range(len(pkgs)) {
+            p = pkgs[i]
+            if p.id.toLower() == low || p.name.toLower() == low || p.category.toLower() == low {
+                matched = true
+                break
+            }
+        }
+        if !matched {
+            unknown.push(raw)
+        }
+    }
+    return unknown
+}
+
+func appendWithDependencies(pkgs: List<Package>, target: Package, visiting: List<str>, addedIds: List<str>, out: List<Package>) {
+    if listContainsStr(addedIds, target.id) || listContainsStr(visiting, target.id) {
+        return
+    }
+    visiting.push(target.id)
+    for di in range(len(target.dependencies)) {
+        depId = target.dependencies[di]
+        depIdx = findCatalogPkgIndex(pkgs, depId)
+        if depIdx >= 0 && !pkgs[depIdx].installed {
+            appendWithDependencies(pkgs, pkgs[depIdx], visiting, addedIds, out)
+        }
+    }
+    if !target.installed && !listContainsStr(addedIds, target.id) {
+        addedIds.push(target.id)
+        out.push(target)
+    }
+}
+
+## Orders selected packages so any missing dependencies are installed first.
+func resolveInstallDependencies(pkgs: List<Package>, selected: List<Package>) -> List<Package> {
     out = List<Package>()
+    addedIds = List<str>()
+    for i in range(len(selected)) {
+        visiting = List<str>()
+        appendWithDependencies(pkgs, selected[i], visiting, addedIds, out)
+    }
+    return out
+}
+
+## Selects missing packages matching CLI target arguments (`all`, domain aliases, IDs, or names) in dependency order.
+func selectInstallTargets(pkgs: List<Package>, args: List<str>, installAll: bool) -> List<Package> {
+    selected = List<Package>()
     if installAll || len(args) == 0 {
         for i in range(len(pkgs)) {
             if !pkgs[i].installed {
-                out.push(pkgs[i])
+                selected.push(pkgs[i])
             }
         }
-        return out
+        return resolveInstallDependencies(pkgs, selected)
     }
 
-    first = args[0].toLower().trim()
-    if len(args) == 1 && (first == "all" || first == "everything") {
+    hasAll = false
+    wantedCats = List<str>()
+    wantedNames = List<str>()
+    for a in range(len(args)) {
+        low = args[a].toLower().trim()
+        if low == "all" || low == "everything" {
+            hasAll = true
+            break
+        }
+        cat = resolveCategoryAlias(low)
+        if cat != "" {
+            if !listContainsStr(wantedCats, cat) {
+                wantedCats.push(cat)
+            }
+        } else if low != "" {
+            wantedNames.push(low)
+        }
+    }
+
+    if hasAll {
         for i in range(len(pkgs)) {
             if !pkgs[i].installed {
-                out.push(pkgs[i])
+                selected.push(pkgs[i])
             }
         }
-        return out
+        return resolveInstallDependencies(pkgs, selected)
     }
 
-    targetCat = ""
-    if len(args) == 1 {
-        if first == "system" || first == "sys" { targetCat = CAT_SYSTEM }
-        else if first == "terminal" || first == "shell" { targetCat = CAT_TERMINAL }
-        else if first == "cloud" || first == "devops" { targetCat = CAT_CLOUD }
-        else if first == "vim" || first == "editors" || first == "editor" { targetCat = CAT_VIM }
-        else if first == "languages" || first == "lang" || first == "langs" { targetCat = CAT_LANGUAGES }
-        else if first == "cli" || first == "tools" { targetCat = CAT_CLI_TOOLS }
-        else if first == "apps" || first == "app" { targetCat = CAT_APPS }
-    }
-
-    if targetCat != "" {
-        for i in range(len(pkgs)) {
-            if pkgs[i].category == targetCat && !pkgs[i].installed {
-                out.push(pkgs[i])
-            }
-        }
-        return out
-    }
-
-    wanted = List<str>()
-    for a in range(len(args)) {
-        wanted.push(args[a].toLower().trim())
-    }
     for i in range(len(pkgs)) {
         p = pkgs[i]
         if p.installed { continue }
         idLow = p.id.toLower()
         nameLow = p.name.toLower()
-        if listContainsStr(wanted, idLow) || listContainsStr(wanted, nameLow) {
+        catLow = p.category.toLower()
+        if listContainsStr(wantedCats, p.category) || listContainsStr(wantedNames, idLow) || listContainsStr(wantedNames, nameLow) || listContainsStr(wantedNames, catLow) {
+            selected.push(p)
+        }
+    }
+    return resolveInstallDependencies(pkgs, selected)
+}
+
+## Selects installed packages matching CLI update arguments (all installed when args are empty or `all`).
+func selectUpdateTargets(pkgs: List<Package>, args: List<str>) -> List<Package> {
+    out = List<Package>()
+    if len(args) == 0 {
+        for i in range(len(pkgs)) {
+            if pkgs[i].installed {
+                out.push(pkgs[i])
+            }
+        }
+        return out
+    }
+
+    hasAll = false
+    wantedCats = List<str>()
+    wantedNames = List<str>()
+    for a in range(len(args)) {
+        low = args[a].toLower().trim()
+        if low == "all" || low == "everything" {
+            hasAll = true
+            break
+        }
+        cat = resolveCategoryAlias(low)
+        if cat != "" {
+            if !listContainsStr(wantedCats, cat) {
+                wantedCats.push(cat)
+            }
+        } else if low != "" {
+            wantedNames.push(low)
+        }
+    }
+
+    if hasAll {
+        for i in range(len(pkgs)) {
+            if pkgs[i].installed {
+                out.push(pkgs[i])
+            }
+        }
+        return out
+    }
+
+    for i in range(len(pkgs)) {
+        p = pkgs[i]
+        if !p.installed { continue }
+        idLow = p.id.toLower()
+        nameLow = p.name.toLower()
+        catLow = p.category.toLower()
+        if listContainsStr(wantedCats, p.category) || listContainsStr(wantedNames, idLow) || listContainsStr(wantedNames, nameLow) || listContainsStr(wantedNames, catLow) {
             out.push(p)
         }
     }

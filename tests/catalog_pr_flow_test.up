@@ -1,0 +1,414 @@
+##! Functional tests for install/upgrade lifecycles, dependency ordering, dry-run, and contributor PR tool-addition flow.
+
+import os
+import file
+import path
+import process
+import term
+import CAT_SYSTEM, CAT_TERMINAL, CAT_CLI_TOOLS, TYPE_BREW_FORMULA, TYPE_GIT_REPO, TYPE_SCRIPT, TYPE_CUSTOM, STATUS_SUCCESS, STATUS_FAILED, STATUS_INSTALLING, STATUS_WAITING_ACTION, STATUS_SKIPPED, Package, PackageGroup, Hooks, shellQuote from model
+import allDefaultGroups, allDefaultPackages, filterCatalogForOs, selectInstallTargets, selectUpdateTargets, findUnknownTargets, resolveInstallDependencies from registry
+import loadUnfilteredCatalog, loadEffectiveCatalog from yaml_config
+import validateCatalog, formatValidationReport, renderCatalogList, isValidPackageId, isValidPkgType, isValidOsName from catalog_validator
+import ExecEnv from exec_env
+import checkAllPackages, checkPackage, parseBrewOutdatedJson from checker
+import planInstallCommand, planUpdateCommand, installPackages, updatePackages, countFailedEvents, planDryRunInstall, planDryRunUpdate from installer
+import generateBrewfile from brew_tools
+import cmdDispatchWithEnv from commands
+
+func makePrSandbox(tag: str) -> str {
+    root = path.join(file.tempDir(), "cb_pr_" + tag + "_" + str(os.pid()))
+    process.exec("rm -rf " + shellQuote(root))
+    file.mkdirAll(root)
+    return root
+}
+
+test "built-in catalog passes full PR integrity validation across macOS, Linux, and Windows" {
+    term.setColor(false)
+    groups = allDefaultGroups()
+    pkgs = allDefaultPackages("/home/dev", "darwin")
+    rep = validateCatalog(groups, pkgs)
+    assertTrue(rep.isValid())
+    assertEq(rep.errorCount, 0)
+    assertEq(rep.warningCount, 0)
+
+    txt = formatValidationReport(rep, "")
+    assertTrue(txt.contains("Catalog is valid"))
+
+    # Verify OS-filtered catalog lists render cleanly on all 3 OSes
+    plats = List<str>()
+    plats.push("darwin")
+    plats.push("linux")
+    plats.push("windows")
+    for i in range(len(plats)) {
+        cat = filterCatalogForOs(groups, allDefaultPackages("/home/dev", plats[i]), plats[i])
+        listed = renderCatalogList(cat.groups, cat.packages, plats[i], "")
+        assertTrue(listed.contains("Coffee Bun Package Catalog (" + plats[i] + ")"))
+        assertTrue(listed.contains("zoxide"))
+    }
+}
+
+test "catalog validator catches every common contributor PR mistake" {
+    term.setColor(false)
+    assertTrue(isValidPackageId("lazygit"))
+    assertTrue(isValidPackageId("my_tool-2"))
+    assertFalse(isValidPackageId(""))
+    assertFalse(isValidPackageId("BadCaps"))
+    assertFalse(isValidPackageId("has space"))
+
+    assertTrue(isValidPkgType(TYPE_BREW_FORMULA))
+    assertFalse(isValidPkgType("invalid_type"))
+    assertTrue(isValidOsName("darwin"))
+    assertTrue(isValidOsName("linux"))
+    assertTrue(isValidOsName("windows"))
+    assertFalse(isValidOsName("solaris"))
+
+    groups = List<PackageGroup>()
+    g = PackageGroup(CAT_CLI_TOOLS, "CLI", "CLI tools", "[cli]")
+    g.packageIds.push("good-tool")
+    g.packageIds.push("dangling-id")
+    groups.push(g)
+    groups.push(PackageGroup("", "Empty Cat", "Bad", "[x]"))
+
+    pkgs = List<Package>()
+
+    # 1. Valid anchor package
+    pGood = Package("good-tool", "Good Tool", "Valid tool", CAT_CLI_TOOLS, TYPE_BREW_FORMULA)
+    pGood.brewName = "good-tool"
+    pGood.binaryName = "good-tool"
+    pkgs.push(pGood)
+
+    # 2. Duplicate ID + missing description/name/category + invalid type + invalid OS + missing detect/install
+    pBad = Package("Bad ID", "", "", "", "mystery")
+    pBad.supportedOs.push("freebsd")
+    pkgs.push(pBad)
+
+    # 3. Duplicate of good-tool
+    pDup = Package("good-tool", "Dup Tool", "Duplicate", CAT_CLI_TOOLS, TYPE_BREW_FORMULA)
+    pDup.brewName = "good-tool"
+    pDup.binaryName = "good-tool"
+    pkgs.push(pDup)
+
+    # 4. git_repo missing git_url & install_path + not in any group
+    pGit = Package("orphan-git", "Orphan Git", "Missing url", CAT_CLI_TOOLS, TYPE_GIT_REPO)
+    pGit.binaryName = "og"
+    pkgs.push(pGit)
+
+    # 5. Self dependency & unknown dependency
+    pSelf = Package("self-dep", "Self Dep", "Depends on self", CAT_CLI_TOOLS, TYPE_SCRIPT)
+    pSelf.checkCmd = "true"
+    pSelf.installCmd = "true"
+    pSelf.dependencies.push("self-dep")
+    pSelf.dependencies.push("does-not-exist")
+    pkgs.push(pSelf)
+
+    # 6. Circular dependency (cyc-a <-> cyc-b)
+    pCycA = Package("cyc-a", "Cycle A", "Cyclic", CAT_CLI_TOOLS, TYPE_SCRIPT)
+    pCycA.checkCmd = "true"
+    pCycA.installCmd = "true"
+    pCycA.dependencies.push("cyc-b")
+    pkgs.push(pCycA)
+
+    pCycB = Package("cyc-b", "Cycle B", "Cyclic", CAT_CLI_TOOLS, TYPE_SCRIPT)
+    pCycB.checkCmd = "true"
+    pCycB.installCmd = "true"
+    pCycB.dependencies.push("cyc-a")
+    pkgs.push(pCycB)
+
+    rep = validateCatalog(groups, pkgs)
+    assertFalse(rep.isValid())
+    assertGt(rep.errorCount, 8)
+    assertGt(rep.warningCount, 0)
+
+    out = formatValidationReport(rep, "/tmp/pr-broken.yaml")
+    assertTrue(out.contains("Config overlay: /tmp/pr-broken.yaml"))
+    assertTrue(out.contains("Duplicate package id"))
+    assertTrue(out.contains("Unknown dependency"))
+    assertTrue(out.contains("Circular dependency"))
+    assertTrue(out.contains("not listed in any PackageGroup"))
+    assertTrue(out.contains("not defined in packages"))
+}
+
+test "install supports multi-category selection, dependency ordering, unknown target errors, and dry-run" {
+    term.setColor(false)
+    root = makePrSandbox("inst_flow")
+    pkgs = allDefaultPackages(root, "darwin")
+
+    # Multi-category install: terminal + cli (previously broken when len(args) > 1)
+    multiArgs = List<str>()
+    multiArgs.push("terminal")
+    multiArgs.push("cli")
+    assertEq(len(findUnknownTargets(pkgs, multiArgs)), 0)
+    multiTargets = selectInstallTargets(pkgs, multiArgs, false)
+    hasP10k = false
+    hasZoxide = false
+    for i in range(len(multiTargets)) {
+        if multiTargets[i].id == "powerlevel10k" { hasP10k = true }
+        if multiTargets[i].id == "zoxide" { hasZoxide = true }
+    }
+    assertTrue(hasP10k)
+    assertTrue(hasZoxide)
+
+    # Dependency resolution: requesting powerlevel10k alone automatically pulls in oh-my-zsh first!
+    p10kOnly = List<str>()
+    p10kOnly.push("powerlevel10k")
+    depOrdered = selectInstallTargets(pkgs, p10kOnly, false)
+    assertEq(len(depOrdered), 2)
+    assertEq(depOrdered[0].id, "oh-my-zsh")
+    assertEq(depOrdered[1].id, "powerlevel10k")
+
+    # Unknown target detection
+    badArgs = List<str>()
+    badArgs.push("zoxide")
+    badArgs.push("nonexistent-xyz")
+    unknown = findUnknownTargets(pkgs, badArgs)
+    assertEq(len(unknown), 1)
+    assertEq(unknown[0], "nonexistent-xyz")
+
+    # Dry-run install & update preview commands without executing env.run()
+    env = ExecEnv("darwin", root, root)
+    env.setMockBin("brew", true)
+    hooks = Hooks()
+    hooks.preInstall = "echo pre-dry"
+    hooks.postInstall = "echo post-dry"
+
+    dryTargets = List<Package>()
+    pZox = Package("zoxide", "Zoxide", "d", CAT_CLI_TOOLS, TYPE_BREW_FORMULA)
+    pZox.brewName = "zoxide"
+    pZox.binaryName = "zoxide"
+    pManual = Package("xcode-select", "Xcode", "d", CAT_SYSTEM, TYPE_CUSTOM)
+    pManual.sudoSnippet = "xcode-select --install"
+    pSkip = Package("noop", "Noop", "d", CAT_SYSTEM, TYPE_CUSTOM)
+    dryTargets.push(pZox)
+    dryTargets.push(pManual)
+    dryTargets.push(pSkip)
+
+    dryEvs = planDryRunInstall(env, dryTargets, hooks)
+    assertEq(len(dryEvs), 5)
+    assertEq(dryEvs[0].status, STATUS_INSTALLING)
+    assertTrue(dryEvs[1].message.contains("brew install zoxide"))
+    assertEq(dryEvs[2].status, STATUS_WAITING_ACTION)
+    assertEq(dryEvs[3].status, STATUS_SKIPPED)
+    assertEq(len(env.executedCmds), 0)
+
+    pZox.installed = true
+    dryUpdList = List<Package>()
+    dryUpdList.push(pZox)
+    dryUpdEvs = planDryRunUpdate(env, dryUpdList)
+    assertEq(len(dryUpdEvs), 2)
+    assertTrue(dryUpdEvs[0].message.contains("brew update"))
+    assertTrue(dryUpdEvs[1].message.contains("brew upgrade zoxide"))
+    assertEq(len(env.executedCmds), 0)
+
+    # Linux & Windows update command planning (apt-get, dnf, apk, brew, winget, choco)
+    pCross = Package("ripgrep", "Ripgrep", "d", CAT_CLI_TOOLS, TYPE_BREW_FORMULA)
+    pCross.brewName = "ripgrep"
+    pCross.aptName = "ripgrep"
+    pCross.wingetId = "BurntSushi.ripgrep.MSVC"
+    pCross.chocoName = "ripgrep"
+
+    eApt = ExecEnv("linux", root, "")
+    eApt.setMockBin("apt-get", true)
+    assertEq(planUpdateCommand(eApt, pCross), "sudo apt-get install --only-upgrade -y ripgrep")
+
+    eDnf = ExecEnv("linux", root, "")
+    eDnf.setMockBin("dnf", true)
+    assertEq(planUpdateCommand(eDnf, pCross), "sudo dnf upgrade -y ripgrep")
+
+    eApk = ExecEnv("linux", root, "")
+    eApk.setMockBin("apk", true)
+    assertEq(planUpdateCommand(eApk, pCross), "sudo apk upgrade ripgrep")
+
+    eLbrew = ExecEnv("linux", root, "")
+    eLbrew.setMockBin("brew", true)
+    assertEq(planUpdateCommand(eLbrew, pCross), "brew upgrade ripgrep")
+
+    eChoco = ExecEnv("windows", root, "")
+    eChoco.setMockBin("choco", true)
+    assertEq(planUpdateCommand(eChoco, pCross), "choco upgrade -y ripgrep")
+
+    # check_cmd + brew_name outdated correlation
+    outMap = parseBrewOutdatedJson("{\"formulae\":[{\"name\":\"lazygit\",\"installed_versions\":[\"0.43.0\"],\"current_version\":\"0.44.1\"}],\"casks\":[]}")
+    env.setMockCmd("lazygit --version", 0, "version=0.43.0")
+    pLg = Package("lazygit", "Lazygit", "Terminal UI for git", CAT_CLI_TOOLS, TYPE_BREW_FORMULA)
+    pLg.brewName = "lazygit"
+    pLg.checkCmd = "lazygit --version"
+    checkPackage(env, pLg, outMap)
+    assertTrue(pLg.installed)
+    assertTrue(pLg.outdated)
+    assertEq(pLg.version, "0.43.0")
+    assertEq(pLg.latestVersion, "0.44.1")
+
+    process.exec("rm -rf " + shellQuote(root))
+}
+
+test "end-to-end contributor PR tool addition, upgrade alias, targeted update, and failure exit codes" {
+    term.setColor(false)
+    root = makePrSandbox("pr_e2e")
+
+    # Simulate another contributor adding 'lazygit' + a dependent 'lazygit-config' via bun.yaml
+    prYaml = path.join(root, "pr-lazygit.yaml")
+    file.writeAll(prYaml, "version: \"1.0\"\n" +
+        "packages:\n" +
+        "  - id: lazygit\n" +
+        "    name: \"Lazygit\"\n" +
+        "    description: \"Simple terminal UI for git commands\"\n" +
+        "    category: \"Modern CLI Utilities\"\n" +
+        "    type: \"brew_formula\"\n" +
+        "    brew_name: \"lazygit\"\n" +
+        "    apt_name: \"lazygit\"\n" +
+        "    winget_id: \"JesseDuffield.lazygit\"\n" +
+        "    binary_name: \"lazygit\"\n" +
+        "    check_cmd: \"lazygit --version\"\n" +
+        "  - id: lazygit-config\n" +
+        "    name: \"Lazygit Config\"\n" +
+        "    description: \"Team default lazygit keybindings\"\n" +
+        "    category: \"Modern CLI Utilities\"\n" +
+        "    type: \"script\"\n" +
+        "    check_file: \"~/.config/lazygit/config.yml\"\n" +
+        "    install_cmd: \"echo config-ok\"\n" +
+        "    update_cmd: \"echo config-upd\"\n" +
+        "    dependencies: [lazygit]\n")
+
+    env = ExecEnv("darwin", root, root)
+    env.setMockBin("brew", true)
+    env.setMockCmd("brew outdated --json=v2", 0, "{\"formulae\":[],\"casks\":[]}")
+    env.setMockCmd("brew install lazygit", 0, "installed lazygit")
+    env.setMockCmd("echo config-ok", 0, "ok")
+    env.setMockCmd("brew update", 0, "")
+    env.setMockCmd("brew upgrade lazygit", 0, "upgraded lazygit")
+    env.setMockCmd("echo config-upd", 0, "updated")
+
+    # 1. bun validate succeeds on valid PR config
+    vArgs = List<str>()
+    vArgs.push("-C")
+    vArgs.push(prYaml)
+    vArgs.push("validate")
+    assertEq(cmdDispatchWithEnv(vArgs, env, false), 0)
+
+    # 2. bun validate fails when config file does not exist
+    vMissing = List<str>()
+    vMissing.push("-C")
+    vMissing.push(path.join(root, "nope.yaml"))
+    vMissing.push("validate")
+    assertEq(cmdDispatchWithEnv(vMissing, env, false), 1)
+
+    # 3. bun list renders the new PR tool
+    lArgs = List<str>()
+    lArgs.push("-C")
+    lArgs.push(prYaml)
+    lArgs.push("list")
+    assertEq(cmdDispatchWithEnv(lArgs, env, false), 0)
+
+    # 4. bun install --dry-run lazygit-config previews dependency (lazygit) first without running
+    dArgs = List<str>()
+    dArgs.push("-C")
+    dArgs.push(prYaml)
+    dArgs.push("--dry-run")
+    dArgs.push("install")
+    dArgs.push("lazygit-config")
+    assertEq(cmdDispatchWithEnv(dArgs, env, false), 0)
+
+    # 5. bun install lazygit-config installs BOTH lazygit and lazygit-config in order
+    iArgs = List<str>()
+    iArgs.push("-C")
+    iArgs.push(prYaml)
+    iArgs.push("install")
+    iArgs.push("lazygit-config")
+    assertEq(cmdDispatchWithEnv(iArgs, env, false), 0)
+
+    # 6. Simulate lazygit now installed & outdated -> bun upgrade lazygit (alias + targeted)
+    env.setMockCmd("lazygit --version", 0, "0.43.0")
+    env.setMockPath(path.join(root, ".config/lazygit/config.yml"), true)
+    env.setMockCmd("brew outdated --json=v2", 0, "{\"formulae\":[{\"name\":\"lazygit\",\"installed_versions\":[\"0.43.0\"],\"current_version\":\"0.44.1\"}],\"casks\":[]}")
+
+    uDry = List<str>()
+    uDry.push("-C")
+    uDry.push(prYaml)
+    uDry.push("--dry-run")
+    uDry.push("upgrade")
+    uDry.push("lazygit")
+    assertEq(cmdDispatchWithEnv(uDry, env, false), 0)
+
+    uArgs = List<str>()
+    uArgs.push("-C")
+    uArgs.push(prYaml)
+    uArgs.push("upgrade")
+    uArgs.push("lazygit")
+    assertEq(cmdDispatchWithEnv(uArgs, env, false), 0)
+
+    # 7. Brewfile export automatically includes contributor's new tool
+    cat = loadEffectiveCatalog(prYaml, root, root, "darwin")
+    bf = generateBrewfile(cat.packages)
+    assertTrue(bf.contains("brew \"lazygit\""))
+
+    # 8. Unknown target on install or upgrade returns exit code 1
+    badInst = List<str>()
+    badInst.push("install")
+    badInst.push("totally-unknown-tool")
+    assertEq(cmdDispatchWithEnv(badInst, env, false), 1)
+
+    badUpd = List<str>()
+    badUpd.push("upgrade")
+    badUpd.push("totally-unknown-tool")
+    assertEq(cmdDispatchWithEnv(badUpd, env, false), 1)
+
+    # 9. Failed install / failed update returns exit code 1
+    failYaml = path.join(root, "fail-tool.yaml")
+    file.writeAll(failYaml, "version: \"1.0\"\n" +
+        "packages:\n" +
+        "  - id: fail-tool\n" +
+        "    name: \"Fail Tool\"\n" +
+        "    description: \"Always fails\"\n" +
+        "    category: \"Modern CLI Utilities\"\n" +
+        "    type: \"script\"\n" +
+        "    check_file: \"~/never.exists\"\n" +
+        "    install_cmd: \"fail-install-cmd\"\n" +
+        "    update_cmd: \"fail-update-cmd\"\n")
+    env.setMockCmd("fail-install-cmd", 1, "")
+    fInst = List<str>()
+    fInst.push("-C")
+    fInst.push(failYaml)
+    fInst.push("install")
+    fInst.push("fail-tool")
+    assertEq(cmdDispatchWithEnv(fInst, env, false), 1)
+
+    env.setMockPath(path.join(root, "never.exists"), true)
+    env.setMockCmd("fail-update-cmd", 1, "")
+    fUpd = List<str>()
+    fUpd.push("-C")
+    fUpd.push(failYaml)
+    fUpd.push("update")
+    fUpd.push("fail-tool")
+    assertEq(cmdDispatchWithEnv(fUpd, env, false), 1)
+
+    # 10. Broken PR bun.yaml fails `bun validate` with exit code 1
+    brokenYaml = path.join(root, "broken-pr.yaml")
+    file.writeAll(brokenYaml, "version: \"1.0\"\n" +
+        "groups:\n" +
+        "  - category: \"Community Tools\"\n" +
+        "    title: \"Community\"\n" +
+        "    packages: [ghost-tool]\n" +
+        "packages:\n" +
+        "  - id: half-baked\n" +
+        "    name: \"Half Baked\"\n" +
+        "    description: \"Missing install and check\"\n" +
+        "    category: \"Community Tools\"\n" +
+        "    type: \"script\"\n")
+    vBroken = List<str>()
+    vBroken.push("-C")
+    vBroken.push(brokenYaml)
+    vBroken.push("validate")
+    assertEq(cmdDispatchWithEnv(vBroken, env, false), 1)
+
+    # 11. selectUpdateTargets with `all` and category
+    catAll = loadUnfilteredCatalog(prYaml, root, root, "darwin")
+    catAll.packages[0].installed = true
+    aAll = List<str>()
+    aAll.push("all")
+    assertEq(len(selectUpdateTargets(catAll.packages, aAll)), 1)
+    aCat = List<str>()
+    aCat.push("system")
+    assertEq(len(selectUpdateTargets(catAll.packages, aCat)), 1)
+
+    process.exec("rm -rf " + shellQuote(root))
+}
