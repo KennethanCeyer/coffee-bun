@@ -1,4 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="6" fill="#101216"/>
-  <path d="M11 8H21V11H24V15H26V23H6V15H8V11H11V8ZM11 15V19H21V15H11Z" fill="#FFFFFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" role="img" aria-label="coffee-bun icon">
+  <rect width="64" height="64" rx="14" fill="#101216" />
+  <g transform="translate(8, 13.25) scale(2.4) translate(-6, -8)">
+    <path d="M11 8H21V11H24V15H26V23H6V15H8V11H11V8ZM11 15V19H21V15H11Z" fill="#FFFFFF" fill-rule="evenodd" clip-rule="evenodd" />
+  </g>
 </svg>
