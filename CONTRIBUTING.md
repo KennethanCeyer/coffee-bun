@@ -59,24 +59,24 @@ Open [`src/registry.up`](./src/registry.up) and make two small edits:
 1. **Register the ID in `allDefaultGroups()`** under the matching category so the tool appears in the Tree TUI:
 
 ```up
-    cliIds.push("lazygit")
+cliIds.push("lazygit")
 ```
 
 2. **Add the `Package` definition in `allDefaultPackages()`**:
 
 ```up
-    pkgs.push(makePkg(
-        "lazygit",                               # id (lowercase kebab-case)
-        "Lazygit",                               # display name
-        "Simple terminal UI for git commands",   # concise description
-        CAT_CLI_TOOLS,                           # category constant
-        TYPE_BREW_FORMULA,                       # package type
-        "lazygit",                               # macOS / Linuxbrew formula or cask
-        "lazygit",                               # Linux apt / dnf / apk package
-        "JesseDuffield.lazygit",                 # Windows winget ID
-        "lazygit",                               # Windows Chocolatey name
-        "lazygit"                                # binary checked on PATH
-    ))
+pkgs.push(makePkg(
+    "lazygit",                               # id (lowercase kebab-case)
+    "Lazygit",                               # display name
+    "Simple terminal UI for git commands",   # concise description
+    CAT_CLI_TOOLS,                           # category constant
+    TYPE_BREW_FORMULA,                       # package type
+    "lazygit",                               # macOS / Linuxbrew formula or cask
+    "lazygit",                               # Linux apt / dnf / apk package
+    "JesseDuffield.lazygit",                 # Windows winget ID
+    "lazygit",                               # Windows Chocolatey name
+    "lazygit"                                # binary checked on PATH
+))
 ```
 
 <details>
