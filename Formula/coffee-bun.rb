@@ -7,22 +7,22 @@ class CoffeeBun < Formula
   on_macos do
     on_arm do
       url "https://github.com/KennethanCeyer/coffee-bun/releases/download/v1.0.0/coffee-bun-v1.0.0-darwin-arm64.tar.gz"
-      sha256 "29e3d8525fc8256af69d072c347bdeca98826370a078ed30fd861a3b203a2385"
+      sha256 "72baf0503b2647a75778622e8599dd8ef5784663228b90f3754589762b71caea"
     end
     on_intel do
       url "https://github.com/KennethanCeyer/coffee-bun/releases/download/v1.0.0/coffee-bun-v1.0.0-darwin-x86_64.tar.gz"
-      sha256 "4217177a84d015fb53ec07cee2ecc31d5620738b6f68f61280a9cbd27aaa8e66"
+      sha256 "6cb32af45f8b8c270b978233546bb443af128082ee4506f1805344efb6d9e83b"
     end
   end
 
   on_linux do
     on_arm do
       url "https://github.com/KennethanCeyer/coffee-bun/releases/download/v1.0.0/coffee-bun-v1.0.0-linux-aarch64.tar.gz"
-      sha256 "f5a8bb359397d328e406be601c66e37592ab85c10f987748e5f84f7b84ee4ef3"
+      sha256 "ad5f928ee5d723336e819a752acc20fceeaa95238639176a369c7126d906d298"
     end
     on_intel do
       url "https://github.com/KennethanCeyer/coffee-bun/releases/download/v1.0.0/coffee-bun-v1.0.0-linux-x86_64.tar.gz"
-      sha256 "d66f90554d01401afdb236b6bc48642c5784e28ef4110e24b549387ac0cc05f9"
+      sha256 "b95412e0b616185d151c2ed5fb52e0cb965071a123eebf3688a0c78cb5a97972"
     end
   end
 
