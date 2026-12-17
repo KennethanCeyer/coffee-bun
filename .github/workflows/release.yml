@@ -1,4 +1,4 @@
-name: Release Cross-Platform Binaries
+name: Release
 
 on:
   push:
@@ -17,14 +17,16 @@ permissions:
   attestations: write
 
 jobs:
-  build-and-publish:
-    name: Build, Package & Publish Release
-    runs-on: ubuntu-latest
+  build-binaries:
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
     steps:
-      - name: Checkout Repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Resolve tag
+      - name: Resolve release tag and semver
         id: meta
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
@@ -32,81 +34,378 @@ jobs:
           else
             TAG="${GITHUB_REF_NAME}"
           fi
+          VER="${TAG#v}"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
 
-      - name: Install Zig 0.13.0 (LLVM 18 driver)
+      - name: Install Zig 0.13.0
         run: |
           mkdir -p "$HOME/.local/opt" "$HOME/.local/bin"
           curl -fsSL https://ziglang.org/download/0.13.0/zig-linux-x86_64-0.13.0.tar.xz \
             | tar -xJ -C "$HOME/.local/opt"
           ln -sf "$HOME/.local/opt/zig-linux-x86_64-0.13.0/zig" "$HOME/.local/bin/zig"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          "$HOME/.local/bin/zig" version
 
       - name: Install up compiler
         run: |
           curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/up/main/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          export PATH="$HOME/.local/bin:$PATH"
-          git clone --depth 1 https://github.com/KennethanCeyer/up.git /tmp/up-main
-          rm -rf "$HOME/.local/share/up/runtime"
-          cp -R /tmp/up-main/runtime "$HOME/.local/share/up/runtime"
-          up build -O0 --no-cache -o /tmp/up-new /tmp/up-main/src/main.up
-          mv -f /tmp/up-new "$HOME/.local/bin/up"
-          rm -rf /tmp/up-main
-          up version
+          "$HOME/.local/bin/up" version
 
-      - name: Cross-compile all 5 targets and package archives
+      - name: Cross-compile all platform binaries and package Linux installers
         run: |
           set -euo pipefail
           TAG="${{ steps.meta.outputs.tag }}"
-          mkdir -p dist/release
+          VER="${{ steps.meta.outputs.version }}"
 
-          build_tar() {
-            local target="$1"
-            local label="$2"
-            local stage="dist/stage-${label}"
-            mkdir -p "${stage}/bin"
-            if [ -z "$target" ]; then
-              up build -O2 -o "${stage}/bin/bun" src/main.up
-            else
-              up build -O2 --target "$target" -o "${stage}/bin/bun" src/main.up
-            fi
-            chmod 755 "${stage}/bin/bun"
-            ln -sf bun "${stage}/bin/coffee-bun"
-            cp LICENSE README.md "${stage}/"
-            tar -czf "dist/release/coffee-bun-${TAG}-${label}.tar.gz" -C "${stage}" bin LICENSE README.md
+          up build -O2 --no-cache --target x86_64-linux-musl -o /tmp/bun-linux-x86_64 src/main.up
+          /tmp/bun-linux-x86_64 version || true
+
+          up build -O2 --no-cache --target aarch64-linux-musl -o /tmp/bun-linux-aarch64 src/main.up
+          up build -O2 --no-cache --target aarch64-macos -o /tmp/bun-darwin-arm64 src/main.up
+          up build -O2 --no-cache --target x86_64-macos -o /tmp/bun-darwin-x86_64 src/main.up
+          up build -O2 --no-cache --target x86_64-windows-gnu -o /tmp/bun-windows-x86_64.exe src/main.up
+
+          mkdir -p dist/release \
+            dist/staging/darwin-arm64/bin \
+            dist/staging/darwin-x86_64/bin \
+            dist/staging/windows-x86_64/bin
+
+          pkg_linux() {
+            local stage="$1"
+            local deb_stage="$2"
+            local bin_src="$3"
+            local arch_label="$4"
+            local deb_arch="$5"
+            mkdir -p "$stage/bin" "$deb_stage/DEBIAN" "$deb_stage/usr/local/bin"
+            cp "$bin_src" "$stage/bin/bun"
+            chmod 755 "$stage/bin/bun"
+          ln -sf bun "$1/bin/coffee-bun"
+            tar -czf "dist/release/coffee-bun-${TAG}-${arch_label}.tar.gz" -C "$stage" bin
+            cp "$bin_src" "$deb_stage/usr/local/bin/bun"
+            chmod 755 "$deb_stage/usr/local/bin/bun"
+          ln -sf bun "$1/usr/local/bin/coffee-bun"
+            cat > "$deb_stage/DEBIAN/control" <<EOF
+          Package: coffee-bun
+          Version: ${VER}
+          Section: utils
+          Priority: optional
+          Architecture: ${deb_arch}
+          Maintainer: Up Language <dev@uplang.dev>
+          Homepage: https://github.com/KennethanCeyer/coffee-bun
+          Description: Cross-platform developer workstation setup and automated package updater CLI
+          EOF
+            dpkg-deb --build --root-owner-group "$deb_stage" "dist/release/coffee-bun-${TAG}-${arch_label}.deb"
           }
 
-          build_tar "x86_64-linux-musl" "linux-x86_64"
-          build_tar "aarch64-linux-musl" "linux-aarch64"
-          build_tar "aarch64-macos" "darwin-arm64"
-          build_tar "x86_64-macos" "darwin-x86_64"
+          pkg_linux dist/pkg-linux-x86_64 dist/deb-amd64 /tmp/bun-linux-x86_64 linux-x86_64 amd64
+          pkg_linux dist/pkg-linux-aarch64 dist/deb-arm64 /tmp/bun-linux-aarch64 linux-aarch64 arm64
 
-          stage_win="dist/stage-windows-x86_64"
-          mkdir -p "${stage_win}/bin"
-          up build -O2 --target x86_64-windows-gnu -o "${stage_win}/bin/bun.exe" src/main.up
-          cp "${stage_win}/bin/bun.exe" "${stage_win}/bin/coffee-bun.exe"
-          cp LICENSE README.md "${stage_win}/"
-          (cd "${stage_win}" && zip -rq "../release/coffee-bun-${TAG}-windows-x86_64.zip" bin LICENSE README.md)
+          cp /tmp/bun-darwin-arm64 dist/staging/darwin-arm64/bin/bun
+          chmod 755 dist/staging/darwin-arm64/bin/bun
+          cp /tmp/bun-darwin-x86_64 dist/staging/darwin-x86_64/bin/bun
+          chmod 755 dist/staging/darwin-x86_64/bin/bun
+          cp /tmp/bun-windows-x86_64.exe dist/staging/windows-x86_64/bin/bun.exe
+          ls -lh dist/release/
 
-          (cd dist/release && sha256sum coffee-bun-* > SHA256SUMS.txt)
-          cat dist/release/SHA256SUMS.txt
+      - name: Upload Linux release packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: dist/release/*
 
-      - name: Attest build provenance (SLSA)
+      - name: Upload macOS staging
+        uses: actions/upload-artifact@v4
+        with:
+          name: staging-macos
+          path: |
+            dist/staging/darwin-arm64
+            dist/staging/darwin-x86_64
+
+      - name: Upload Windows staging
+        uses: actions/upload-artifact@v4
+        with:
+          name: staging-windows
+          path: dist/staging/windows-x86_64
+
+  package-macos-dmg:
+    needs: build-binaries
+    runs-on: macos-latest
+    steps:
+      - name: Download macOS staging
+        uses: actions/download-artifact@v4
+        with:
+          name: staging-macos
+          path: staging
+
+      - name: Package macOS .tar.gz and .dmg installers
+        env:
+          APPLE_CERT_P12_BASE64: ${{ secrets.APPLE_CERT_P12_BASE64 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          TAG="${{ needs.build-binaries.outputs.tag }}"
+          chmod +x staging/darwin-arm64/bin/bun staging/darwin-x86_64/bin/bun
+          staging/darwin-arm64/bin/bun version || true
+
+          SIGN_READY=0
+          if [ -n "$APPLE_CERT_P12_BASE64" ] && [ -n "$APPLE_CERT_PASSWORD" ] && [ -n "$APPLE_SIGNING_IDENTITY" ]; then
+            echo "$APPLE_CERT_P12_BASE64" | base64 --decode > /tmp/devid.p12
+            security create-keychain -p "build-temp" build.keychain
+            security default-keychain -s build.keychain
+            security unlock-keychain -p "build-temp" build.keychain
+            security import /tmp/devid.p12 -k build.keychain -P "$APPLE_CERT_PASSWORD" -T /usr/bin/codesign
+            security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "build-temp" build.keychain
+            SIGN_READY=1
+          fi
+
+          mkdir -p out
+          for ARCH in arm64 x86_64; do
+            STAGE="dmg-${ARCH}"
+            mkdir -p "$STAGE/bin"
+            cp "staging/darwin-${ARCH}/bin/bun" "$STAGE/bin/bun"
+            chmod 755 "$STAGE/bin/bun"
+            ln -sf bun "$STAGE/bin/coffee-bun"
+            tar -czf "out/coffee-bun-${TAG}-darwin-${ARCH}.tar.gz" -C "$STAGE" bin
+            if [ "$SIGN_READY" = "1" ]; then
+              codesign --force --options runtime --timestamp --sign "$APPLE_SIGNING_IDENTITY" "$STAGE/bin/bun"
+            fi
+
+            cat > "$STAGE/Install coffee-bun.command" <<'INSTALL_EOF'
+          #!/bin/bash
+          set -euo pipefail
+          SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
+          TARGET_BIN="$HOME/.local/bin"
+          mkdir -p "$TARGET_BIN"
+          cp -f "$SRC_DIR/bin/bun" "$TARGET_BIN/bun"
+          chmod 755 "$TARGET_BIN/bun"
+          echo "Installed bun to $TARGET_BIN/bun"
+          if [[ ":$PATH:" != *":$TARGET_BIN:"* ]]; then
+            echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.zshrc"
+          fi
+          "$TARGET_BIN/bun" version || true
+          INSTALL_EOF
+            chmod 755 "$STAGE/Install coffee-bun.command"
+
+            DMG_PATH="out/coffee-bun-${TAG}-darwin-${ARCH}.dmg"
+            hdiutil create \
+              -volname "Coffee Bun ${TAG} (${ARCH})" \
+              -srcfolder "$STAGE" \
+              -ov \
+              -format UDZO \
+              "$DMG_PATH"
+
+            if [ "$SIGN_READY" = "1" ]; then
+              codesign --force --timestamp --sign "$APPLE_SIGNING_IDENTITY" "$DMG_PATH"
+              if [ -n "$APPLE_ID" ] && [ -n "$APPLE_APP_SPECIFIC_PASSWORD" ] && [ -n "$APPLE_TEAM_ID" ]; then
+                xcrun notarytool submit "$DMG_PATH" \
+                  --apple-id "$APPLE_ID" \
+                  --password "$APPLE_APP_SPECIFIC_PASSWORD" \
+                  --team-id "$APPLE_TEAM_ID" \
+                  --wait
+                xcrun stapler staple "$DMG_PATH"
+              fi
+            fi
+          done
+          ls -lh out/
+
+      - name: Upload macOS release packages (.tar.gz + .dmg)
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          path: out/*
+
+  package-windows-msi:
+    needs: build-binaries
+    runs-on: windows-latest
+    steps:
+      - name: Checkout packaging assets
+        uses: actions/checkout@v4
+
+      - name: Download Windows staging
+        uses: actions/download-artifact@v4
+        with:
+          name: staging-windows
+          path: staging
+
+      - name: Build Windows .zip, branded WiX v4 .msi, and Store .msix
+        shell: pwsh
+        env:
+          WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $Tag = "${{ needs.build-binaries.outputs.tag }}"
+          $Ver = "${{ needs.build-binaries.outputs.version }}"
+          New-Item -ItemType Directory -Path out -Force | Out-Null
+
+          & ".\staging\bin\bun.exe" version
+          Copy-Item "staging\bin\bun.exe" "staging\bin\coffee-bun.exe" -Force
+
+          $SignTool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
+          $PfxPath = "$env:TEMP\coffee-bun-codesign.pfx"
+          $CanSign = $false
+          if ($env:WINDOWS_CERT_PFX_BASE64 -and $env:WINDOWS_CERT_PASSWORD -and $SignTool) {
+            [IO.File]::WriteAllBytes($PfxPath, [Convert]::FromBase64String($env:WINDOWS_CERT_PFX_BASE64))
+            $CanSign = $true
+            & $SignTool.FullName sign /f $PfxPath /p $env:WINDOWS_CERT_PASSWORD /fd sha256 /tr http://timestamp.digicert.com /td sha256 "staging\bin\bun.exe"
+          }
+
+          Compress-Archive -Path "staging\bin" -DestinationPath "out\coffee-bun-$Tag-windows-x86_64.zip" -Force
+
+          dotnet tool install --global wix --version 4.0.5
+          $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
+          wix extension add -g WixToolset.UI.wixext/4.0.5
+
+          $Wxs = @(
+            '<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">',
+            "  <Package Name=`"Coffee Bun`" Manufacturer=`"Up Language`" Version=`"$Ver`" UpgradeCode=`"9C5A70E2-4DB5-4B96-9A09-3E6CD025FB09`" Scope=`"perMachine`">",
+            '    <MajorUpgrade DowngradeErrorMessage="A newer version of Coffee Bun is already installed." />',
+            '    <MediaTemplate EmbedCab="yes" />',
+            '    <Icon Id="AppIcon.ico" SourceFile="packaging\windows\coffee-bun.ico" />',
+            '    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />',
+            '    <Property Id="ARPURLINFOABOUT" Value="https://github.com/KennethanCeyer/coffee-bun" />',
+            '    <WixVariable Id="WixUIBannerBmp" Value="packaging\windows\banner.bmp" />',
+            '    <WixVariable Id="WixUIDialogBmp" Value="packaging\windows\dialog.bmp" />',
+            '    <WixVariable Id="WixUILicenseRtf" Value="packaging\windows\License.rtf" />',
+            '    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />',
+            '    <StandardDirectory Id="ProgramFiles64Folder">',
+            '      <Directory Id="INSTALLFOLDER" Name="coffee-bun">',
+            '        <Directory Id="BINDIR" Name="bin" />',
+            '      </Directory>',
+            '    </StandardDirectory>',
+            '    <ComponentGroup Id="AppFiles">',
+            '      <Component Id="MainExeComp" Directory="BINDIR" Guid="0D6B81F3-5EC6-4CA7-8B10-4F7DE136AC10">',
+            '        <File Id="MainExe" Source="staging\bin\bun.exe" KeyPath="yes" />',
+            '        <File Id="SecExe" Source="staging\\bin\\coffee-bun.exe" />',
+            '        <Environment Id="AppPath" Name="PATH" Value="[BINDIR]" Permanent="no" Part="last" Action="set" System="yes" />',
+            '      </Component>',
+            '    </ComponentGroup>',
+            '    <Feature Id="MainFeature" Title="Coffee Bun" Level="1">',
+            '      <ComponentGroupRef Id="AppFiles" />',
+            '    </Feature>',
+            '  </Package>',
+            '</Wix>'
+          ) -join "`n"
+
+          Set-Content -Path "coffee-bun.wxs" -Value $Wxs -Encoding UTF8
+          wix build -arch x64 -ext WixToolset.UI.wixext -o "out\coffee-bun-$Tag-windows-x86_64.msi" "coffee-bun.wxs"
+
+          # Build Microsoft Store MSIX package
+          $BaseVer = ($Ver -replace '-.*$', '')
+          $Parts = $BaseVer.Split('.')
+          while ($Parts.Count -lt 3) { $Parts += '0' }
+          $MsixVer = "$($Parts[0]).$($Parts[1]).$($Parts[2]).0"
+
+          $MsixStage = "msix-stage"
+          New-Item -ItemType Directory -Path "$MsixStage\bin", "$MsixStage\Assets" -Force | Out-Null
+          Copy-Item "staging\bin\bun.exe" "$MsixStage\bin\bun.exe" -Force
+          Copy-Item "staging\bin\coffee-bun.exe" "$MsixStage\bin\coffee-bun.exe" -Force
+          Copy-Item "packaging\windows\msix\Assets\*" "$MsixStage\Assets\" -Force
+          $Manifest = (Get-Content "packaging\windows\msix\AppxManifest.xml.template" -Raw).Replace("__MSIX_VERSION__", $MsixVer)
+          Set-Content -Path "$MsixStage\AppxManifest.xml" -Value $Manifest -Encoding UTF8
+
+          $MakeAppx = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\makeappx.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $MakeAppx) { throw "makeappx.exe not found in Windows Kits" }
+          & $MakeAppx.FullName pack /v /o /d $MsixStage /p "out\coffee-bun-$Tag-windows-x86_64.msix"
+          if ($LASTEXITCODE -ne 0) { throw "makeappx pack failed with exit code $LASTEXITCODE" }
+
+          if ($CanSign) {
+            & $SignTool.FullName sign /f $PfxPath /p $env:WINDOWS_CERT_PASSWORD /fd sha256 /tr http://timestamp.digicert.com /td sha256 "out\coffee-bun-$Tag-windows-x86_64.msi"
+            & $SignTool.FullName sign /f $PfxPath /p $env:WINDOWS_CERT_PASSWORD /fd sha256 /tr http://timestamp.digicert.com /td sha256 "out\coffee-bun-$Tag-windows-x86_64.msix"
+            Remove-Item $PfxPath -Force -ErrorAction SilentlyContinue
+          }
+
+          $MsiPath = (Resolve-Path "out\coffee-bun-$Tag-windows-x86_64.msi").Path
+          $p2 = Start-Process msiexec.exe -ArgumentList "/i `"$MsiPath`" /qn /l*v msi_test.log" -Wait -PassThru
+          if ($p2.ExitCode -ne 0) {
+            Get-Content msi_test.log | Select-Object -Last 60
+            throw "msiexec silent install failed with exit code $($p2.ExitCode)"
+          }
+          & "C:\Program Files\coffee-bun\bin\bun.exe" version
+          Get-ChildItem out\
+
+      - name: Upload Windows release packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: |
+            out/*.zip
+            out/*.msi
+            out/*.msix
+
+  publish-microsoft-store:
+    needs: [build-binaries, package-windows-msi]
+    runs-on: windows-latest
+    steps:
+      - name: Download Windows MSIX artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: release-windows
+          path: store-artifacts
+
+      - name: Setup Microsoft Store Developer CLI
+        uses: microsoft/microsoft-store-apppublisher@v1.4
+
+      - name: Publish MSIX to Microsoft Store (when Entra ID secrets are configured)
+        shell: pwsh
+        env:
+          AZURE_AD_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          AZURE_AD_APPLICATION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          AZURE_AD_APPLICATION_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+          MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID }}
+          MSSTORE_PRODUCT_ID: "9NB45ZL4W0X1"
+        run: |
+          $ErrorActionPreference = "Stop"
+          if (-not $env:AZURE_AD_TENANT_ID -or -not $env:AZURE_AD_APPLICATION_CLIENT_ID -or -not $env:AZURE_AD_APPLICATION_SECRET -or -not $env:MSSTORE_SELLER_ID) {
+            Write-Host "Microsoft Store Entra ID secrets are not configured yet; skipping automated Store submission."
+            exit 0
+          }
+          $Msix = Get-ChildItem "store-artifacts\*.msix" | Select-Object -First 1
+          if (-not $Msix) { throw "No .msix package found in store-artifacts" }
+
+          msstore reconfigure `
+            --tenantId $env:AZURE_AD_TENANT_ID `
+            --sellerId $env:MSSTORE_SELLER_ID `
+            --clientId $env:AZURE_AD_APPLICATION_CLIENT_ID `
+            --clientSecret $env:AZURE_AD_APPLICATION_SECRET
+          msstore publish $Msix.FullName -id $env:MSSTORE_PRODUCT_ID
+
+  publish-release:
+    needs: [build-binaries, package-macos-dmg, package-windows-msi]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: collected
+
+      - name: Generate SHA256SUMS.txt and publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ needs.build-binaries.outputs.tag }}"
+          mkdir -p final
+          find collected -type f -exec mv {} final/ \;
+          (cd final && sha256sum coffee-bun-* | sort -k2 > SHA256SUMS.txt)
+          cat final/SHA256SUMS.txt
+          ls -lh final/
+
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$TAG" final/* --repo "${{ github.repository }}" --clobber
+          else
+            gh release create "$TAG" final/* \
+              --repo "${{ github.repository }}" \
+              --title "Coffee Bun ${TAG}" \
+              --generate-notes
+          fi
+
+      - name: Attest build provenance for all release packages
         uses: actions/attest-build-provenance@v2
         with:
-          subject-path: 'dist/release/coffee-bun-*'
-
-      - name: Create or update GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="${{ steps.meta.outputs.tag }}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/release/* --clobber
-          else
-            gh release create "$TAG" dist/release/* \
-              --title "Coffee Bun ${TAG}" \
-              --notes "Native cross-platform Coffee Bun binaries compiled with up (LLVM -O2) for macOS (arm64/x86_64), Linux (x86_64/aarch64), and Windows (x86_64) with SHA256SUMS.txt and SLSA provenance attestations."
-          fi
+          subject-path: 'final/coffee-bun-*'
