@@ -1,21 +1,5 @@
 import { SiteFooter } from 'wrapup'
 
-const ECOSYSTEM_SITES = [
-    { label: "up", href: "https://uplang.dev" },
-    { label: "upx", href: "https://upx.uplang.dev" },
-    { label: "uptrans", href: "https://uptrans.uplang.dev" },
-    { label: "upkg", href: "https://upkg.uplang.dev" },
-    { label: "uplift", href: "https://uplift.uplang.dev" },
-    { label: "upkit", href: "https://upkit.uplang.dev" },
-    { label: "upterm", href: "https://upterm.uplang.dev" },
-    { label: "upped", href: "https://upped.uplang.dev" },
-    { label: "upcom", href: "https://upcom.uplang.dev" },
-    { label: "termrec", href: "https://termrec.uplang.dev" },
-    { label: "coffee-bun", href: "https://coffee-bun.uplang.dev", current: true },
-    { label: "wrapup", href: "https://wrapup.uplang.dev" },
-    { label: "milo", href: "https://milo.uplang.dev" }
-]
-
 export func Footer({ navigate }) {
     return <SiteFooter
         brandName="coffee-bun"
@@ -27,7 +11,7 @@ export func Footer({ navigate }) {
             { label: "GitHub", href: "https://github.com/KennethanCeyer/coffee-bun", external: true },
             { label: "Sponsor", href: "https://github.com/sponsors/KennethanCeyer", external: true }
         ]}
-        ecosystemSites={ECOSYSTEM_SITES}
+        ecosystemCurrent="coffee-bun"
         ecosystemLabel="Ecosystem"
         navigate={navigate}
     />
