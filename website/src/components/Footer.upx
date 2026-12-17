@@ -27,7 +27,7 @@ export func Footer({ navigate }) {
             { label: "GitHub", href: "https://github.com/KennethanCeyer/coffee-bun", external: true },
             { label: "Sponsor", href: "https://github.com/sponsors/KennethanCeyer", external: true }
         ]}
-        ecosystemSites={ECOSYSTEM_SITES}
+        ecosystemCurrent="coffee-bun"
         ecosystemLabel="Ecosystem"
         navigate={navigate}
     />
