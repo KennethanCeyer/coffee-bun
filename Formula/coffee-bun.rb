@@ -27,7 +27,11 @@ class CoffeeBun < Formula
   end
 
   def install
-    bin.install "bin/bun"
+    if File.exist?("bin/bun")
+      bin.install "bin/bun"
+    else
+      bin.install "bun"
+    end
     bin.install_symlink bin/"bun" => "coffee-bun"
   end
 

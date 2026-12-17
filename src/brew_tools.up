@@ -76,7 +76,11 @@ func generateHomebrewFormula(version: str, sums: FormulaChecksums) -> str {
         "    end\n" +
         "  end\n\n" +
         "  def install\n" +
-        "    bin.install \"bin/bun\"\n" +
+        "    if File.exist?(\"bin/bun\")\n" +
+        "      bin.install \"bin/bun\"\n" +
+        "    else\n" +
+        "      bin.install \"bun\"\n" +
+        "    end\n" +
         "    bin.install_symlink bin/\"bun\" => \"coffee-bun\"\n" +
         "  end\n\n" +
         "  test do\n" +
