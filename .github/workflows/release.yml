@@ -46,11 +46,13 @@ jobs:
           ln -sf "$HOME/.local/opt/zig-linux-x86_64-0.13.0/zig" "$HOME/.local/bin/zig"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: Install up compiler
+      - name: Install up v0.3.0 compiler
         run: |
-          curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/up/main/install.sh | sh
+          curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/up/v0.3.0/install.sh | UP_VERSION=0.3.0 sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          "$HOME/.local/bin/up" version
+          export PATH="$HOME/.local/bin:$PATH"
+          up version --verbose
+          up pin
 
       - name: Cross-compile all platform binaries and package Linux installers
         run: |
