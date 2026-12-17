@@ -26,13 +26,18 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/zig" version
 
-      - name: Install up v0.3.0 compiler
+      - name: Install up compiler
         run: |
-          curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/up/v0.3.0/install.sh | UP_VERSION=0.3.0 sh
+          curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/up/main/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           export PATH="$HOME/.local/bin:$PATH"
-          up version --verbose
-          up pin
+          git clone --depth 1 https://github.com/KennethanCeyer/up.git /tmp/up-main
+          rm -rf "$HOME/.local/share/up/runtime"
+          cp -R /tmp/up-main/runtime "$HOME/.local/share/up/runtime"
+          up build -O0 --no-cache -o /tmp/up-new /tmp/up-main/src/main.up
+          mv -f /tmp/up-new "$HOME/.local/bin/up"
+          rm -rf /tmp/up-main
+          up version
 
       - name: Lint source and tests
         run: up lint src/ tests/
