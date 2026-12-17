@@ -84,7 +84,7 @@ jobs:
             tar -czf "dist/release/coffee-bun-${TAG}-${arch_label}.tar.gz" -C "$stage" bin
             cp "$bin_src" "$deb_stage/usr/local/bin/bun"
             chmod 755 "$deb_stage/usr/local/bin/bun"
-          ln -sf bun "$1/usr/local/bin/coffee-bun"
+            ln -sf bun "$deb_stage/usr/local/bin/coffee-bun"
             cat > "$deb_stage/DEBIAN/control" <<EOF
           Package: coffee-bun
           Version: ${VER}
