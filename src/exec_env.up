@@ -1,9 +1,12 @@
-##! Process execution and environment abstraction supporting deterministic testing.
+##! Process execution and environment abstraction supporting fast PATH caching, parallel probes, and deterministic testing.
 
 import os
 import file
+import path
 import process
-import currentPlatform, userHomeDir, shellQuote from model
+import currentPlatform, userHomeDir, shellQuote, subStr from model
+
+const CAPTURE_RC_MARKER = "__BUN_RC__:"
 
 ## Result of capturing a command's stdout and exit status.
 class CmdResult {
@@ -16,7 +19,90 @@ class CmdResult {
     }
 }
 
-## Encapsulates shell execution, binary lookup, and platform context.
+## Splits a PATH environment string into non-empty directory entries for `plat`.
+func splitPathDirs(pathEnv: str, plat: str) -> List<str> {
+    out = List<str>()
+    if pathEnv == "" {
+        return out
+    }
+    sep = ":"
+    if plat == "windows" {
+        sep = ";"
+    }
+    parts = pathEnv.split(sep)
+    for i in range(len(parts)) {
+        d = parts[i].trim()
+        if d != "" {
+            out.push(d)
+        }
+    }
+    return out
+}
+
+func parseNonNegInt(raw: str) -> int {
+    t = raw.trim()
+    if len(t) == 0 { return 1 }
+    val = 0
+    sawDigit = false
+    for i in range(len(t)) {
+        b = t.byteAt(i)
+        if b >= 48 && b <= 57 {
+            val = val * 10 + (b - 48)
+            sawDigit = true
+        } else {
+            break
+        }
+    }
+    if !sawDigit { return 1 }
+    return val
+}
+
+## Parses combined stdout + trailing `__BUN_RC__:<code>` sentinel emitted by single-exec POSIX capture.
+func parseCapturedWithMarker(raw: str) -> CmdResult {
+    idx = raw.lastIndexOf(CAPTURE_RC_MARKER)
+    if idx < 0 {
+        return CmdResult(0, raw.trim())
+    }
+    body = subStr(raw, 0, idx).trim()
+    codeStr = subStr(raw, idx + len(CAPTURE_RC_MARKER), len(raw)).trim()
+    rc = parseNonNegInt(codeStr)
+    return CmdResult(rc, body)
+}
+
+## Pure, Sendable-return single-invocation live command capture usable inside `UpFlow<str>` workers.
+func runCaptureRawLive(plat: str, cmd: str, timeoutSec: int) -> str {
+    if plat == "windows" {
+        out = process.capture(cmd + " 2>NUL").trim()
+        rc = 0
+        if out == "" {
+            rc = process.exec(cmd + " >NUL 2>&1")
+        }
+        return out + "\n" + CAPTURE_RC_MARKER + str(rc)
+    }
+
+    execPart = cmd
+    if timeoutSec > 0 && plat == "linux" {
+        if file.exists("/usr/bin/timeout") {
+            execPart = "/usr/bin/timeout " + str(timeoutSec) + "s sh -c " + shellQuote(cmd)
+        } else if file.exists("/bin/timeout") {
+            execPart = "/bin/timeout " + str(timeoutSec) + "s sh -c " + shellQuote(cmd)
+        }
+    }
+
+    redir = " 2>/dev/null"
+    if cmd == "java -version" {
+        redir = " 2>&1"
+    }
+    wrapped = "( " + execPart + " )" + redir + "; printf '\\n" + CAPTURE_RC_MARKER + "%d' \"$?\""
+    return process.capture(wrapped)
+}
+
+## Pure, thread-safe single-invocation live command capture returning a structured CmdResult.
+func runCaptureOnceLive(plat: str, cmd: str, timeoutSec: int) -> CmdResult {
+    return parseCapturedWithMarker(runCaptureRawLive(plat, cmd, timeoutSec))
+}
+
+## Encapsulates shell execution, cached binary lookup, and platform context.
 class ExecEnv {
     plat: str
     homeDir: str
@@ -28,6 +114,9 @@ class ExecEnv {
     mockPaths: Map<str, bool>
     mockEnvVars: Map<str, str>
     executedCmds: List<str>
+    binCache: Map<str, bool>
+    pathDirs: List<str>
+    pathLoaded: bool
 
     func init(plat: str, homeDir: str, workDir: str) {
         this.plat = plat
@@ -40,6 +129,23 @@ class ExecEnv {
         this.mockPaths = Map<str, bool>()
         this.mockEnvVars = Map<str, str>()
         this.executedCmds = List<str>()
+        this.binCache = Map<str, bool>()
+        this.pathDirs = List<str>()
+        this.pathLoaded = false
+    }
+
+    ## Clears memoized PATH binary lookup cache (called after mutating commands).
+    func invalidateCache() {
+        this.binCache = Map<str, bool>()
+        this.pathLoaded = false
+    }
+
+    func ensurePathLoaded() {
+        if this.pathLoaded {
+            return
+        }
+        this.pathDirs = splitPathDirs(os.env("PATH"), this.plat)
+        this.pathLoaded = true
     }
 
     ## Registers a mocked command response when running in deterministic test mode.
@@ -93,7 +199,7 @@ class ExecEnv {
         return file.isDir(p)
     }
 
-    ## Checks whether an executable binary resolves on PATH.
+    ## Checks whether an executable binary resolves on PATH (in-process cached scan with zero forks).
     func hasBin(binName: str) -> bool {
         if binName == "" { return false }
         if this.mockMode {
@@ -102,15 +208,46 @@ class ExecEnv {
             }
             return false
         }
-        if this.plat == "windows" {
-            rc = process.exec("where " + binName + " >NUL 2>&1")
-            return rc == 0
+        if this.binCache.has(binName) {
+            return this.binCache[binName]
         }
-        rc = process.exec("command -v " + shellQuote(binName) + " >/dev/null 2>&1")
-        return rc == 0
+
+        found = false
+        if binName.contains("/") || (this.plat == "windows" && binName.contains("\\")) {
+            found = file.exists(binName) && !file.isDir(binName)
+            this.binCache[binName] = found
+            return found
+        }
+
+        this.ensurePathLoaded()
+        if len(this.pathDirs) > 0 {
+            for i in range(len(this.pathDirs)) {
+                cand = path.join(this.pathDirs[i], binName)
+                if file.exists(cand) && !file.isDir(cand) {
+                    found = true
+                    break
+                }
+                if this.plat == "windows" {
+                    if file.exists(cand + ".exe") || file.exists(cand + ".cmd") || file.exists(cand + ".bat") || file.exists(cand + ".com") {
+                        found = true
+                        break
+                    }
+                }
+            }
+            this.binCache[binName] = found
+            return found
+        }
+
+        if this.plat == "windows" {
+            found = process.exec("where " + binName + " >NUL 2>&1") == 0
+        } else {
+            found = process.exec("command -v " + shellQuote(binName) + " >/dev/null 2>&1") == 0
+        }
+        this.binCache[binName] = found
+        return found
     }
 
-    ## Executes a shell command and returns its exit code and trimmed output.
+    ## Executes a shell command once and returns its exit code and trimmed output.
     func capture(cmd: str) -> CmdResult {
         this.executedCmds.push(cmd)
         if this.mockMode {
@@ -121,23 +258,19 @@ class ExecEnv {
             }
             return CmdResult(1, "")
         }
-        if this.plat == "windows" {
-            out = process.capture(cmd + " 2>NUL").trim()
-            rc = 0
-            if out == "" {
-                rc = process.exec(cmd + " >NUL 2>&1")
-            }
-            return CmdResult(rc, out)
-        }
-        out = process.capture(cmd + " 2>/dev/null").trim()
-        rc = 0
-        if out == "" {
-            rc = process.exec(cmd + " >/dev/null 2>&1")
-        }
-        return CmdResult(rc, out)
+        return runCaptureOnceLive(this.plat, cmd, 0)
     }
 
-    ## Executes a command returning only its exit code.
+    ## Executes a shell command with an optional timeout budget (seconds) on live hosts.
+    func captureTimed(cmd: str, timeoutSec: int) -> CmdResult {
+        if this.mockMode {
+            return this.capture(cmd)
+        }
+        this.executedCmds.push(cmd)
+        return runCaptureOnceLive(this.plat, cmd, timeoutSec)
+    }
+
+    ## Executes a command returning only its exit code and invalidates PATH cache.
     func run(cmd: str) -> int {
         this.executedCmds.push(cmd)
         if this.mockMode {
@@ -146,7 +279,9 @@ class ExecEnv {
             }
             return 0
         }
-        return process.exec(cmd)
+        rc = process.exec(cmd)
+        this.invalidateCache()
+        return rc
     }
 }
 

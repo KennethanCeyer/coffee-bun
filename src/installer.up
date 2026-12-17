@@ -4,7 +4,8 @@ import file
 import path
 import Package, Hooks, InstallEvent, TYPE_BREW_FORMULA, TYPE_BREW_CASK, TYPE_GIT_REPO, TYPE_FONT, TYPE_ITERM_CONFIG, TYPE_VIM_RUNTIME, TYPE_SCRIPT, TYPE_COMMAND, TYPE_CUSTOM, STATUS_INSTALLING, STATUS_WAITING_ACTION, STATUS_SUCCESS, STATUS_FAILED, STATUS_SKIPPED, shellQuote from model
 import ExecEnv from exec_env
-import detectLinuxPkgManager, detectWindowsPkgManager from checker
+import detectLinuxPkgManager, detectWindowsPkgManager, hasAnyBrewPackage from checker
+import resolveCategoryAlias from registry
 import ShellConfigurator from shell_cfg
 
 ## Builds the OS-appropriate install command for a package specification.
@@ -155,23 +156,50 @@ func countFailedEvents(events: List<InstallEvent>) -> int {
     return fails
 }
 
-## Produces dry-run preview events for `bun install --dry-run` without executing commands.
-func planDryRunInstall(env: ExecEnv, targets: List<Package>, hooks: Hooks) -> List<InstallEvent> {
+func isDirectlyRequested(p: Package, requestedArgs: List<str>) -> bool {
+    if len(requestedArgs) == 0 {
+        return true
+    }
+    idLow = p.id.toLower()
+    nameLow = p.name.toLower()
+    catLow = p.category.toLower()
+    for i in range(len(requestedArgs)) {
+        tok = requestedArgs[i].toLower().trim()
+        if tok == "all" || tok == "everything" {
+            return true
+        }
+        cat = resolveCategoryAlias(tok)
+        if cat != "" && p.category == cat {
+            return true
+        }
+        if tok == idLow || tok == nameLow || tok == catLow {
+            return true
+        }
+    }
+    return false
+}
+
+## Produces dry-run preview events for `bun install --dry-run` with automatic dependency annotations.
+func planDryRunInstallAnnotated(env: ExecEnv, targets: List<Package>, requestedArgs: List<str>, hooks: Hooks) -> List<InstallEvent> {
     events = List<InstallEvent>()
     if hooks.preInstall != "" {
         events.push(InstallEvent("hook-pre", "Pre-Install Hook", STATUS_INSTALLING, "[dry-run] " + hooks.preInstall, ""))
     }
     for i in range(len(targets)) {
         p = targets[i]
+        prefix = "[dry-run] "
+        if !isDirectlyRequested(p, requestedArgs) {
+            prefix = "[dry-run] (auto-dep) "
+        }
         cmd = planInstallCommand(env, p)
         if cmd == "" {
             if p.sudoSnippet != "" {
-                events.push(InstallEvent(p.id, p.name, STATUS_WAITING_ACTION, "[dry-run] Manual prerequisite required", p.sudoSnippet))
+                events.push(InstallEvent(p.id, p.name, STATUS_WAITING_ACTION, prefix + "Manual prerequisite required", p.sudoSnippet))
             } else {
-                events.push(InstallEvent(p.id, p.name, STATUS_SKIPPED, "[dry-run] No install command for " + env.plat, ""))
+                events.push(InstallEvent(p.id, p.name, STATUS_SKIPPED, prefix + "No install command for " + env.plat, ""))
             }
         } else {
-            events.push(InstallEvent(p.id, p.name, STATUS_INSTALLING, "[dry-run] " + cmd, ""))
+            events.push(InstallEvent(p.id, p.name, STATUS_INSTALLING, prefix + cmd, ""))
         }
     }
     if hooks.postInstall != "" {
@@ -180,10 +208,15 @@ func planDryRunInstall(env: ExecEnv, targets: List<Package>, hooks: Hooks) -> Li
     return events
 }
 
+## Produces dry-run preview events for `bun install --dry-run` without executing commands.
+func planDryRunInstall(env: ExecEnv, targets: List<Package>, hooks: Hooks) -> List<InstallEvent> {
+    return planDryRunInstallAnnotated(env, targets, List<str>(), hooks)
+}
+
 ## Produces dry-run preview events for `bun update --dry-run` without executing commands.
 func planDryRunUpdate(env: ExecEnv, pkgs: List<Package>) -> List<InstallEvent> {
     events = List<InstallEvent>()
-    if env.hasBin("brew") {
+    if hasAnyBrewPackage(pkgs) && env.hasBin("brew") {
         events.push(InstallEvent("brew-index", "Homebrew Index", STATUS_INSTALLING, "[dry-run] brew update", ""))
     }
     for i in range(len(pkgs)) {
@@ -283,10 +316,10 @@ func installPackages(env: ExecEnv, targets: List<Package>, hooks: Hooks) -> List
     return events
 }
 
-## Updates Homebrew index (when available) and upgrades installed packages.
+## Updates Homebrew index (when Homebrew targets exist) and upgrades installed packages.
 func updatePackages(env: ExecEnv, pkgs: List<Package>) -> List<InstallEvent> {
     events = List<InstallEvent>()
-    if env.hasBin("brew") {
+    if hasAnyBrewPackage(pkgs) && env.hasBin("brew") {
         rcIdx = env.run("brew update")
         if rcIdx == 0 {
             events.push(InstallEvent("brew-index", "Homebrew Index", STATUS_SUCCESS, "Updated formulae & casks index", ""))

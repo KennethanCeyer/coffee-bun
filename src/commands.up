@@ -2,17 +2,18 @@
 
 import file
 import io
+import path
 import term
 import BUN_VERSION, normalizePlatform, subStr from model
 import ExecEnv from exec_env
-import selectInstallTargets, selectUpdateTargets, findUnknownTargets from registry
-import loadEffectiveCatalog, loadUnfilteredCatalog from yaml_config
-import validateCatalog, formatValidationReport, renderCatalogList from catalog_validator
+import selectInstallTargets, selectOutdatedUpdateTargets, selectCandidatePackagesForCheck, findUnknownTargets from registry
+import loadEffectiveCatalog, loadUnfilteredCatalog, generateStarterBunYaml from yaml_config
+import validateCatalog, formatValidationReport, formatValidationReportJson, renderCatalogList, renderCatalogListJson from catalog_validator
 import checkAllPackages from checker
-import installPackages, updatePackages, countFailedEvents, planDryRunInstall, planDryRunUpdate from installer
+import installPackages, updatePackages, countFailedEvents, planDryRunInstallAnnotated, planDryRunUpdate from installer
 import FormulaChecksums, generateHomebrewFormula, generateBrewfile, inspectBrewEnvironment, formatBrewStatus, syncBrewPackages from brew_tools
-import runDoctorDiagnostics, formatDoctorReport from doctor
-import renderAsciiHeader, renderCheckTable, formatInstallEvents, runInteractiveTui from ui
+import runDoctorDiagnosticsWithOptions, formatDoctorReport, formatDoctorReportJson from doctor
+import renderAsciiHeader, renderCheckTable, renderCheckJson, filterCheckPackages, formatInstallEvents, runInteractiveTui from ui
 
 ## Returns the formatted CLI help and shortcuts overview.
 func formatHelpText() -> str {
@@ -26,9 +27,10 @@ func formatHelpText() -> str {
         "    install [all|domain|id..]  Install missing packages non-interactively\n" +
         "    update [all|domain|id..]   Upgrade installed packages and Git plugins (alias: upgrade)\n" +
         "    upgrade [all|domain|id..]  Alias for update\n" +
+        "    init [path]                Scaffold a starter bun.yaml manifest\n" +
         "    list                       List all supported tools grouped by category\n" +
         "    validate                   Validate built-in catalog and bun.yaml integrity (for PRs)\n" +
-        "    doctor                     Run 22-point workstation diagnostics\n" +
+        "    doctor                     Run 22-point workstation diagnostics with fix hints\n" +
         "    brew <subcommand>          Homebrew integration (status, formula, brewfile, sync)\n" +
         "    version                    Display Coffee Bun version and platform\n" +
         "    help                       Show this help message\n\n" +
@@ -36,7 +38,13 @@ func formatHelpText() -> str {
         "    -C, --config <path>        Path to custom bun.yaml configuration\n" +
         "    -c, --check                Run check overview\n" +
         "    -a, --all                  Install all missing packages\n" +
-        "    --dry-run                  Preview planned install/upgrade commands without running\n" +
+        "    --dry-run                  Preview planned install/upgrade/init actions without changes\n" +
+        "    --json                     Emit machine-readable JSON (check, doctor, list, validate)\n" +
+        "    --missing                  Filter check output to missing packages only\n" +
+        "    --outdated                 Filter check/upgrade to outdated packages only\n" +
+        "    --strict                   Exit non-zero from doctor if critical issues are found\n" +
+        "    --offline                  Skip network reachability probe during doctor\n" +
+        "    --force                    Overwrite existing file during init\n" +
         "    -v, --version              Show version\n" +
         "    --os <darwin|linux|windows> Override target platform for inspection/export\n" +
         "    --no-color / --color       Disable or force ANSI color output\n"
@@ -52,6 +60,12 @@ class ParsedCli {
     versionFlag: bool
     allFlag: bool
     dryRunFlag: bool
+    jsonFlag: bool
+    missingOnlyFlag: bool
+    outdatedOnlyFlag: bool
+    strictFlag: bool
+    offlineFlag: bool
+    forceFlag: bool
     helpFlag: bool
 
     func init() {
@@ -63,6 +77,12 @@ class ParsedCli {
         this.versionFlag = false
         this.allFlag = false
         this.dryRunFlag = false
+        this.jsonFlag = false
+        this.missingOnlyFlag = false
+        this.outdatedOnlyFlag = false
+        this.strictFlag = false
+        this.offlineFlag = false
+        this.forceFlag = false
         this.helpFlag = false
     }
 }
@@ -108,6 +128,36 @@ func parseCliArgs(args: List<str>) -> ParsedCli {
             i += 1
             continue
         }
+        if a == "--json" {
+            p.jsonFlag = true
+            i += 1
+            continue
+        }
+        if a == "--missing" {
+            p.missingOnlyFlag = true
+            i += 1
+            continue
+        }
+        if a == "--outdated" {
+            p.outdatedOnlyFlag = true
+            i += 1
+            continue
+        }
+        if a == "--strict" {
+            p.strictFlag = true
+            i += 1
+            continue
+        }
+        if a == "--offline" || a == "--skip-network" {
+            p.offlineFlag = true
+            i += 1
+            continue
+        }
+        if a == "--force" || a == "-f" {
+            p.forceFlag = true
+            i += 1
+            continue
+        }
         if a == "-h" || a == "--help" {
             p.helpFlag = true
             i += 1
@@ -121,6 +171,34 @@ func parseCliArgs(args: List<str>) -> ParsedCli {
         i += 1
     }
     return p
+}
+
+## Executes the `bun init [path] [--force] [--dry-run]` subcommand.
+func runInitSubcmd(env: ExecEnv, subArgs: List<str>, dryRun: bool, force: bool) -> int {
+    targetPath = "bun.yaml"
+    if len(subArgs) > 0 && !subArgs[0].startsWith("-") {
+        targetPath = subArgs[0]
+    } else if env.workDir != "" {
+        targetPath = path.join(env.workDir, "bun.yaml")
+    }
+
+    content = generateStarterBunYaml()
+    if dryRun {
+        io.print(content)
+        return 0
+    }
+    if file.exists(targetPath) && !force {
+        io.print("  " + term.red("[FAIL]") + " File already exists: " + targetPath + " (pass --force to overwrite)\n")
+        return 1
+    }
+    parentDir = path.dir(targetPath)
+    if parentDir != "" && parentDir != "." && !file.isDir(parentDir) {
+        file.mkdirAll(parentDir)
+    }
+    file.writeAll(targetPath, content)
+    io.print("  " + term.green("[OK]") + " Created starter manifest -> " + targetPath + "\n")
+    io.print("  " + term.dim("Next: bun -C " + targetPath + " validate && bun -C " + targetPath + " --dry-run install") + "\n")
+    return 0
 }
 
 ## Executes the `bun brew <status|formula|brewfile|sync>` subcommand.
@@ -241,6 +319,10 @@ func cmdDispatchWithEnv(args: List<str>, env: ExecEnv, allowTui: bool) -> int {
         return 0
     }
 
+    if parsed.subcmd == "init" {
+        return runInitSubcmd(env, parsed.rest, parsed.dryRunFlag, parsed.forceFlag)
+    }
+
     if parsed.subcmd == "brew" {
         return runBrewSubcmd(env, parsed.rest, parsed.configPath)
     }
@@ -252,7 +334,11 @@ func cmdDispatchWithEnv(args: List<str>, env: ExecEnv, allowTui: bool) -> int {
         }
         fullCat = loadUnfilteredCatalog(parsed.configPath, env.homeDir, env.workDir, env.plat)
         vRep = validateCatalog(fullCat.groups, fullCat.packages)
-        io.print("\n" + formatValidationReport(vRep, fullCat.configPath) + "\n")
+        if parsed.jsonFlag {
+            io.print(formatValidationReportJson(vRep, fullCat.configPath))
+        } else {
+            io.print("\n" + formatValidationReport(vRep, fullCat.configPath) + "\n")
+        }
         if !vRep.isValid() {
             return 1
         }
@@ -262,20 +348,36 @@ func cmdDispatchWithEnv(args: List<str>, env: ExecEnv, allowTui: bool) -> int {
     cat = loadEffectiveCatalog(parsed.configPath, env.homeDir, env.workDir, env.plat)
 
     if parsed.subcmd == "list" {
-        io.print("\n" + renderCatalogList(cat.groups, cat.packages, env.plat, cat.configPath) + "\n")
+        if parsed.jsonFlag {
+            io.print(renderCatalogListJson(cat.groups, cat.packages, env.plat, cat.configPath))
+        } else {
+            io.print("\n" + renderCatalogList(cat.groups, cat.packages, env.plat, cat.configPath) + "\n")
+        }
         return 0
     }
 
     if parsed.checkFlag || parsed.subcmd == "check" {
         sum = checkAllPackages(env, cat.packages)
-        io.print(renderCheckTable(cat.packages, sum, cat.configPath))
+        shown = filterCheckPackages(cat.packages, parsed.missingOnlyFlag, parsed.outdatedOnlyFlag)
+        if parsed.jsonFlag {
+            io.print(renderCheckJson(shown, sum, env.plat, cat.configPath))
+        } else {
+            io.print(renderCheckTable(shown, sum, cat.configPath))
+        }
         return 0
     }
 
     if parsed.subcmd == "doctor" {
-        io.print("\n" + renderAsciiHeader() + "\n\n")
-        rep = runDoctorDiagnostics(env, cat.packages)
-        io.print(formatDoctorReport(rep))
+        rep = runDoctorDiagnosticsWithOptions(env, cat.packages, parsed.offlineFlag)
+        if parsed.jsonFlag {
+            io.print(formatDoctorReportJson(rep, env.plat))
+        } else {
+            io.print("\n" + renderAsciiHeader() + "\n\n")
+            io.print(formatDoctorReport(rep))
+        }
+        if parsed.strictFlag && rep.failed > 0 {
+            return 1
+        }
         return 0
     }
 
@@ -287,17 +389,18 @@ func cmdDispatchWithEnv(args: List<str>, env: ExecEnv, allowTui: bool) -> int {
                 return 1
             }
         }
-        checkAllPackages(env, cat.packages)
-        targets = selectInstallTargets(cat.packages, parsed.rest, parsed.allFlag)
+        candidates = selectCandidatePackagesForCheck(cat.packages, parsed.rest, parsed.allFlag)
+        checkAllPackages(env, candidates)
+        targets = selectInstallTargets(candidates, parsed.rest, parsed.allFlag)
         if len(targets) == 0 {
             io.print("\n  " + term.green("[OK]") + " Everything is already installed! No action needed.\n\n")
             return 0
         }
         if parsed.dryRunFlag {
-            io.print("\n  [dry-run] Planned install for " + str(len(targets)) + " package(s):\n\n")
-            dryEvents = planDryRunInstall(env, targets, cat.config.hooks)
+            io.print("\n  [dry-run] Planned install for " + str(len(targets)) + " package(s) on " + env.plat + ":\n\n")
+            dryEvents = planDryRunInstallAnnotated(env, targets, parsed.rest, cat.config.hooks)
             io.print(formatInstallEvents(dryEvents))
-            io.print("\n  " + term.cyan("[INFO]") + " Dry run complete — no changes were made.\n\n")
+            io.print("\n  " + term.cyan("[INFO]") + " Dry run complete — " + str(len(dryEvents)) + " planned step(s), no changes were made.\n\n")
             return 0
         }
         io.print("\n  Installing " + str(len(targets)) + " missing package(s)...\n\n")
@@ -322,12 +425,17 @@ func cmdDispatchWithEnv(args: List<str>, env: ExecEnv, allowTui: bool) -> int {
         }
         io.print("\n" + renderAsciiHeader() + "\n\n")
         io.print("  Checking for updates and running maintenance...\n\n")
-        checkAllPackages(env, cat.packages)
-        updTargets = selectUpdateTargets(cat.packages, parsed.rest)
+        updCandidates = selectCandidatePackagesForCheck(cat.packages, parsed.rest, len(parsed.rest) == 0)
+        checkAllPackages(env, updCandidates)
+        updTargets = selectOutdatedUpdateTargets(updCandidates, parsed.rest, parsed.outdatedOnlyFlag)
+        if len(updTargets) == 0 {
+            io.print("  " + term.green("[OK]") + " All targeted packages are already up to date!\n\n")
+            return 0
+        }
         if parsed.dryRunFlag {
             dryUpd = planDryRunUpdate(env, updTargets)
             io.print(formatInstallEvents(dryUpd))
-            io.print("\n  " + term.cyan("[INFO]") + " Dry run complete — no changes were made.\n\n")
+            io.print("\n  " + term.cyan("[INFO]") + " Dry run complete — " + str(len(dryUpd)) + " planned step(s), no changes were made.\n\n")
             return 0
         }
         events = updatePackages(env, updTargets)

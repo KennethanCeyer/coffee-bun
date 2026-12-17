@@ -1,16 +1,33 @@
-##! Comprehensive 22-point workstation diagnostics (bun doctor).
+##! Comprehensive 22-point workstation diagnostics (bun doctor) with remediation hints and JSON output.
 
 import path
 import term
-import Package, DiagnosticReport, platformDisplayName, defaultFontsDir from model
+import Package, DiagnosticReport, platformDisplayName, defaultFontsDir, jsonEscape from model
 import ExecEnv from exec_env
 import firstLine, checkAllPackages, detectLinuxPkgManager, detectWindowsPkgManager from checker
 import ShellConfigurator from shell_cfg
 
-## Runs all 5 workstation diagnostic sections and returns a structured DiagnosticReport.
-func runDoctorDiagnostics(env: ExecEnv, pkgs: List<Package>) -> DiagnosticReport {
+func findProbedBinVersion(probed: Map<str, str>, binName: str) -> str {
+    if probed.has(binName) {
+        return probed[binName]
+    }
+    return ""
+}
+
+## Runs all 5 workstation diagnostic sections with optional offline mode and returns a structured DiagnosticReport.
+func runDoctorDiagnosticsWithOptions(env: ExecEnv, pkgs: List<Package>, skipNetwork: bool) -> DiagnosticReport {
     rep = DiagnosticReport()
     sc = ShellConfigurator(env.homeDir)
+
+    # Probe bundled packages upfront (concurrently on live hosts) so versions can be reused without duplicate forks
+    sum = checkAllPackages(env, pkgs)
+    probedVersions = Map<str, str>()
+    for pi in range(len(pkgs)) {
+        p = pkgs[pi]
+        if p.installed && p.binaryName != "" && p.version != "" && p.version != "installed" {
+            probedVersions[p.binaryName] = p.version
+        }
+    }
 
     # Section 1: System & Platform
     sec1 = "System & Platform"
@@ -26,6 +43,7 @@ func runDoctorDiagnostics(env: ExecEnv, pkgs: List<Package>) -> DiagnosticReport
         rep.add(sec1, "ok", "Terminal Locale", locVal + " (UTF-8 ready)")
     } else {
         rep.add(sec1, "warn", "Terminal Locale", "Set export LANG=\"en_US.UTF-8\"")
+        rep.addRemediation("export LANG=\"en_US.UTF-8\" LC_ALL=\"en_US.UTF-8\"")
     }
 
     localBin = path.join(env.homeDir, ".local/bin")
@@ -34,13 +52,18 @@ func runDoctorDiagnostics(env: ExecEnv, pkgs: List<Package>) -> DiagnosticReport
         rep.add(sec1, "ok", "Local Bin PATH", localBin + " is in PATH")
     } else {
         rep.add(sec1, "warn", "Local Bin PATH", localBin + " is not in current PATH")
+        rep.addRemediation("export PATH=\"$HOME/.local/bin:$PATH\"")
     }
 
-    netRes = env.capture("curl -fsSI --max-time 3 https://github.com")
-    if netRes.exitCode == 0 {
-        rep.add(sec1, "ok", "Network (github.com)", "Reachable (HTTPS 200 OK)")
+    if skipNetwork {
+        rep.add(sec1, "ok", "Network (github.com)", "Skipped (--offline mode)")
     } else {
-        rep.add(sec1, "warn", "Network (github.com)", "Offline or unreachable")
+        netRes = env.captureTimed("curl -fsSI --max-time 3 https://github.com", 4)
+        if netRes.exitCode == 0 {
+            rep.add(sec1, "ok", "Network (github.com)", "Reachable (HTTPS 200 OK)")
+        } else {
+            rep.add(sec1, "warn", "Network (github.com)", "Offline or unreachable")
+        }
     }
 
     # Section 2: Package Managers & Toolchains
@@ -51,13 +74,18 @@ func runDoctorDiagnostics(env: ExecEnv, pkgs: List<Package>) -> DiagnosticReport
             rep.add(sec2, "ok", "Xcode CLI Tools", firstLine(clt.output))
         } else {
             rep.add(sec2, "fail", "Xcode CLI Tools", "Missing (Run xcode-select --install)")
+            rep.addRemediation("xcode-select --install")
         }
         if env.hasBin("brew") {
-            bv = firstLine(env.capture("brew --version").output)
+            bv = findProbedBinVersion(probedVersions, "brew")
+            if bv == "" {
+                bv = firstLine(env.capture("brew --version").output)
+            }
             if bv == "" { bv = "Homebrew" }
             rep.add(sec2, "ok", "Homebrew", bv)
         } else {
             rep.add(sec2, "fail", "Homebrew", "Missing (Install via https://brew.sh)")
+            rep.addRemediation("/bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\"")
         }
     } else if env.plat == "linux" {
         mgr = detectLinuxPkgManager(env)
@@ -76,11 +104,15 @@ func runDoctorDiagnostics(env: ExecEnv, pkgs: List<Package>) -> DiagnosticReport
     }
 
     if env.hasBin("git") {
-        gv = firstLine(env.capture("git --version").output)
+        gv = findProbedBinVersion(probedVersions, "git")
+        if gv == "" {
+            gv = firstLine(env.capture("git --version").output)
+        }
         if gv == "" { gv = "git" }
         rep.add(sec2, "ok", "Git", gv)
     } else {
         rep.add(sec2, "fail", "Git", "Missing (Install via bun install git)")
+        rep.addRemediation("bun install git")
     }
 
     gitName = firstLine(env.capture("git config --global user.name").output)
@@ -89,6 +121,7 @@ func runDoctorDiagnostics(env: ExecEnv, pkgs: List<Package>) -> DiagnosticReport
         rep.add(sec2, "ok", "Git Global Identity", gitName + " <" + gitEmail + ">")
     } else {
         rep.add(sec2, "warn", "Git Global Identity", "Not configured (git config --global user.name/email)")
+        rep.addRemediation("git config --global user.name \"Your Name\" && git config --global user.email \"you@example.com\"")
     }
 
     sshEd = path.join(env.homeDir, ".ssh/id_ed25519")
@@ -149,19 +182,25 @@ func runDoctorDiagnostics(env: ExecEnv, pkgs: List<Package>) -> DiagnosticReport
     }
 
     if env.hasBin("go") {
-        rep.add(sec4, "ok", "Go Compiler", firstLine(env.capture("go version").output))
+        goVer = findProbedBinVersion(probedVersions, "go")
+        if goVer == "" { goVer = firstLine(env.capture("go version").output) }
+        rep.add(sec4, "ok", "Go Compiler", goVer)
     } else {
         rep.add(sec4, "warn", "Go Compiler", "Not installed")
     }
 
     if env.hasBin("python3") {
-        rep.add(sec4, "ok", "Python 3", firstLine(env.capture("python3 --version").output))
+        pyVer = findProbedBinVersion(probedVersions, "python3")
+        if pyVer == "" { pyVer = firstLine(env.capture("python3 --version").output) }
+        rep.add(sec4, "ok", "Python 3", pyVer)
     } else {
         rep.add(sec4, "warn", "Python 3", "Not installed")
     }
 
     if env.hasBin("node") {
-        rep.add(sec4, "ok", "Node.js", firstLine(env.capture("node --version").output))
+        ndVer = findProbedBinVersion(probedVersions, "node")
+        if ndVer == "" { ndVer = firstLine(env.capture("node --version").output) }
+        rep.add(sec4, "ok", "Node.js", ndVer)
     } else {
         rep.add(sec4, "warn", "Node.js", "Not installed")
     }
@@ -169,7 +208,9 @@ func runDoctorDiagnostics(env: ExecEnv, pkgs: List<Package>) -> DiagnosticReport
     if env.hasBin("clang") || env.hasBin("gcc") {
         ccBin = "gcc"
         if env.hasBin("clang") { ccBin = "clang" }
-        rep.add(sec4, "ok", "C/C++ Compiler", firstLine(env.capture(ccBin + " --version").output))
+        ccVer = findProbedBinVersion(probedVersions, ccBin)
+        if ccVer == "" { ccVer = firstLine(env.capture(ccBin + " --version").output) }
+        rep.add(sec4, "ok", "C/C++ Compiler", ccVer)
     } else {
         rep.add(sec4, "warn", "C/C++ Compiler", "Not installed")
     }
@@ -189,20 +230,26 @@ func runDoctorDiagnostics(env: ExecEnv, pkgs: List<Package>) -> DiagnosticReport
 
     # Section 5: Bundle & Update Status
     sec5 = "Bundle & Update Status"
-    sum = checkAllPackages(env, pkgs)
     if sum.missing == 0 {
         rep.add(sec5, "ok", "Bundled Packages", "All " + str(sum.installed) + "/" + str(sum.total) + " supported packages are installed")
     } else {
         rep.add(sec5, "warn", "Bundled Packages", str(sum.installed) + "/" + str(sum.total) + " installed (" + str(sum.missing) + " missing)")
+        rep.addRemediation("bun install --dry-run   # preview missing packages, then run: bun install")
     }
 
     if sum.outdated == 0 {
         rep.add(sec5, "ok", "Package Updates", "All installed packages are at their latest versions (0 outdated)")
     } else {
-        rep.add(sec5, "warn", "Package Updates", str(sum.outdated) + " package(s) outdated (run bun update)")
+        rep.add(sec5, "warn", "Package Updates", str(sum.outdated) + " package(s) outdated (run bun upgrade --outdated)")
+        rep.addRemediation("bun upgrade --outdated")
     }
 
     return rep
+}
+
+## Runs all 5 workstation diagnostic sections and returns a structured DiagnosticReport.
+func runDoctorDiagnostics(env: ExecEnv, pkgs: List<Package>) -> DiagnosticReport {
+    return runDoctorDiagnosticsWithOptions(env, pkgs, false)
 }
 
 func padRightLocal(s: str, width: int) -> str {
@@ -245,5 +292,32 @@ func formatDoctorReport(rep: DiagnosticReport) -> str {
     } else {
         sb.append("  " + term.bold(term.red("[FAIL]")) + " Resolve " + str(rep.failed) + " critical issue(s) above.\n")
     }
+
+    if len(rep.remediations) > 0 {
+        sb.append("\n  " + term.bold(term.cyan("Recommended Next Steps:")) + "\n")
+        for hi in range(len(rep.remediations)) {
+            sb.append("    " + term.dim("$") + " " + rep.remediations[hi] + "\n")
+        }
+    }
+    return sb.str()
+}
+
+## Renders a machine-readable JSON doctor report for `bun doctor --json`.
+func formatDoctorReportJson(rep: DiagnosticReport, plat: str) -> str {
+    healthyStr = "false"
+    if rep.failed == 0 { healthyStr = "true" }
+    sb = StrBuf()
+    sb.append("{\"platform\":\"" + jsonEscape(plat) + "\",\"summary\":{\"passed\":" + str(rep.passed) + ",\"warnings\":" + str(rep.warnings) + ",\"failed\":" + str(rep.failed) + ",\"healthy\":" + healthyStr + "},\"checks\":[")
+    for i in range(len(rep.rows)) {
+        if i > 0 { sb.append(",") }
+        r = rep.rows[i]
+        sb.append("{\"section\":\"" + jsonEscape(r.section) + "\",\"status\":\"" + jsonEscape(r.status) + "\",\"label\":\"" + jsonEscape(r.label) + "\",\"detail\":\"" + jsonEscape(r.detail) + "\"}")
+    }
+    sb.append("],\"remediations\":[")
+    for j in range(len(rep.remediations)) {
+        if j > 0 { sb.append(",") }
+        sb.append("\"" + jsonEscape(rep.remediations[j]) + "\"")
+    }
+    sb.append("]}\n")
     return sb.str()
 }

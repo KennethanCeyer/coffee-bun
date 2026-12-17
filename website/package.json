@@ -6,6 +6,7 @@
   "description": "Official coffee-bun.uplang.dev website for Coffee Bun, built in .upx with React 19, uptrans/upx web bundle, and static SSR/SEO pre-rendering.",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "verify:entities": "node scripts/verify-entities.mjs",
     "dev": "node scripts/build.mjs && node scripts/serve.mjs",
     "preview": "node scripts/serve.mjs"
   },

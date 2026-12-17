@@ -41,10 +41,11 @@ jobs:
           echo "UPTRANS_BIN=$HOME/.local/bin/uptrans" >> "$GITHUB_ENV"
           echo "UPX_BIN=$HOME/.local/bin/uptrans" >> "$GITHUB_ENV"
 
-      - name: Build static site
+      - name: Build static site & verify zero HTML entity leaks
         working-directory: website
         run: |
           npm run build
+          npm run verify:entities
           test -f dist/index.html
 
       - name: Authenticate to Google Cloud

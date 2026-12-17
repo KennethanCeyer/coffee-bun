@@ -1,7 +1,7 @@
 ##! Catalog integrity validation and readable catalog listing for contributors and PR checks.
 
 import term
-import Package, PackageGroup, TYPE_BREW_FORMULA, TYPE_BREW_CASK, TYPE_GIT_REPO, TYPE_FONT, TYPE_ITERM_CONFIG, TYPE_VIM_RUNTIME, TYPE_SCRIPT, TYPE_COMMAND, TYPE_CUSTOM, listContainsStr from model
+import Package, PackageGroup, TYPE_BREW_FORMULA, TYPE_BREW_CASK, TYPE_GIT_REPO, TYPE_FONT, TYPE_ITERM_CONFIG, TYPE_VIM_RUNTIME, TYPE_SCRIPT, TYPE_COMMAND, TYPE_CUSTOM, jsonEscape from model
 
 ## Single validation error or warning found in a package catalog.
 class ValidationIssue {
@@ -111,33 +111,23 @@ func hasInstallStrategy(p: Package) -> bool {
     return isBuiltinSpecialId(p.id)
 }
 
-func findPkgById(pkgs: List<Package>, id: str) -> int {
-    for i in range(len(pkgs)) {
-        if pkgs[i].id == id {
-            return i
-        }
-    }
-    return -1
-}
-
-## Detects whether package `startId` participates in a dependency cycle.
-func hasDependencyCycle(pkgs: List<Package>, startId: str) -> bool {
-    visiting = List<str>()
+## Detects whether package `startId` participates in a dependency cycle using O(1) index lookups.
+func hasDependencyCycle(pkgs: List<Package>, idToIdx: Map<str, int>, startId: str) -> bool {
+    visited = Map<str, bool>()
     stack = List<str>()
     stack.push(startId)
     while len(stack) > 0 {
         cur = stack[len(stack) - 1]
         stack.pop()
-        idx = findPkgById(pkgs, cur)
-        if idx < 0 { continue }
-        p = pkgs[idx]
+        if !idToIdx.has(cur) { continue }
+        p = pkgs[idToIdx[cur]]
         for di in range(len(p.dependencies)) {
             dep = p.dependencies[di]
             if dep == startId {
                 return true
             }
-            if !listContainsStr(visiting, dep) {
-                visiting.push(dep)
+            if !visited.has(dep) {
+                visited[dep] = true
                 stack.push(dep)
             }
         }
@@ -149,7 +139,7 @@ func hasDependencyCycle(pkgs: List<Package>, startId: str) -> bool {
 func validateCatalog(groups: List<PackageGroup>, pkgs: List<Package>) -> ValidationReport {
     rep = ValidationReport(len(pkgs), len(groups))
 
-    seenIds = List<str>()
+    seenMap = Map<str, int>()
     for i in range(len(pkgs)) {
         p = pkgs[i]
         label = p.id
@@ -157,10 +147,10 @@ func validateCatalog(groups: List<PackageGroup>, pkgs: List<Package>) -> Validat
 
         if !isValidPackageId(p.id) {
             rep.add("error", label, "Package id must be non-empty lowercase kebab-case (a-z, 0-9, -, _)")
-        } else if listContainsStr(seenIds, p.id) {
+        } else if seenMap.has(p.id) {
             rep.add("error", p.id, "Duplicate package id")
         } else {
-            seenIds.push(p.id)
+            seenMap[p.id] = i
         }
 
         if p.name.trim() == "" {
@@ -202,17 +192,17 @@ func validateCatalog(groups: List<PackageGroup>, pkgs: List<Package>) -> Validat
             dep = p.dependencies[di]
             if dep == p.id {
                 rep.add("error", p.id, "Package cannot depend on itself")
-            } else if !listContainsStr(seenIds, dep) {
+            } else if !seenMap.has(dep) {
                 rep.add("error", p.id, "Unknown dependency: " + dep)
             }
         }
-        if len(p.dependencies) > 0 && hasDependencyCycle(pkgs, p.id) {
+        if len(p.dependencies) > 0 && hasDependencyCycle(pkgs, seenMap, p.id) {
             rep.add("error", p.id, "Circular dependency detected involving " + p.id)
         }
     }
 
     # Check group membership consistency (both directions)
-    groupedIds = List<str>()
+    groupedMap = Map<str, bool>()
     for gi in range(len(groups)) {
         g = groups[gi]
         if g.category.trim() == "" {
@@ -220,17 +210,17 @@ func validateCatalog(groups: List<PackageGroup>, pkgs: List<Package>) -> Validat
         }
         for pi in range(len(g.packageIds)) {
             pid = g.packageIds[pi]
-            if !listContainsStr(seenIds, pid) {
+            if !seenMap.has(pid) {
                 rep.add("error", pid, "Referenced in group '" + g.category + "' but not defined in packages")
-            } else if !listContainsStr(groupedIds, pid) {
-                groupedIds.push(pid)
+            } else {
+                groupedMap[pid] = true
             }
         }
     }
 
     for i in range(len(pkgs)) {
         p = pkgs[i]
-        if p.id != "" && !listContainsStr(groupedIds, p.id) {
+        if p.id != "" && !groupedMap.has(p.id) {
             rep.add("error", p.id, "Package is not listed in any PackageGroup (will be hidden in Tree TUI)")
         }
     }
@@ -304,6 +294,11 @@ func formatManagersTag(p: Package) -> str {
 
 ## Renders the grouped package catalog table for `bun list`.
 func renderCatalogList(groups: List<PackageGroup>, pkgs: List<Package>, plat: str, configPath: str) -> str {
+    idToIdx = Map<str, int>()
+    for i in range(len(pkgs)) {
+        idToIdx[pkgs[i].id] = i
+    }
+
     sb = StrBuf()
     sb.append("  " + term.bold(term.cyan("Coffee Bun Package Catalog (" + plat + ")")) + "\n")
     if configPath != "" {
@@ -315,14 +310,53 @@ func renderCatalogList(groups: List<PackageGroup>, pkgs: List<Package>, plat: st
         g = groups[gi]
         sb.append("\n  " + term.bold(g.icon + " " + g.title) + " " + term.dim("(" + str(len(g.packageIds)) + ")") + "\n")
         for pi in range(len(g.packageIds)) {
-            idx = findPkgById(pkgs, g.packageIds[pi])
-            if idx < 0 { continue }
-            p = pkgs[idx]
+            pid = g.packageIds[pi]
+            if !idToIdx.has(pid) { continue }
+            p = pkgs[idToIdx[pid]]
             sb.append("    " + term.cyan(padListCol(p.id, 24)) + " " + padListCol(p.name, 26) + " " + term.dim(padListCol(formatOsTag(p), 12)) + " " + term.dim(formatManagersTag(p)) + "\n")
         }
     }
 
     sb.append("\n  " + term.gray(term.hr(74)) + "\n")
     sb.append("  Total: " + str(len(pkgs)) + " package(s) across " + str(len(groups)) + " group(s)\n")
+    return sb.str()
+}
+
+## Renders a machine-readable JSON validation report for `bun validate --json`.
+func formatValidationReportJson(rep: ValidationReport, configPath: str) -> str {
+    sb = StrBuf()
+    validStr = "false"
+    if rep.isValid() { validStr = "true" }
+    sb.append("{\"valid\":" + validStr + ",\"configPath\":\"" + jsonEscape(configPath) + "\",\"packageCount\":" + str(rep.packageCount) + ",\"groupCount\":" + str(rep.groupCount) + ",\"errorCount\":" + str(rep.errorCount) + ",\"warningCount\":" + str(rep.warningCount) + ",\"issues\":[")
+    for i in range(len(rep.issues)) {
+        if i > 0 { sb.append(",") }
+        iss = rep.issues[i]
+        sb.append("{\"severity\":\"" + jsonEscape(iss.severity) + "\",\"packageId\":\"" + jsonEscape(iss.packageId) + "\",\"message\":\"" + jsonEscape(iss.message) + "\"}")
+    }
+    sb.append("]}\n")
+    return sb.str()
+}
+
+## Renders a machine-readable JSON catalog listing for `bun list --json`.
+func renderCatalogListJson(groups: List<PackageGroup>, pkgs: List<Package>, plat: str, configPath: str) -> str {
+    sb = StrBuf()
+    sb.append("{\"platform\":\"" + jsonEscape(plat) + "\",\"configPath\":\"" + jsonEscape(configPath) + "\",\"groups\":[")
+    for gi in range(len(groups)) {
+        if gi > 0 { sb.append(",") }
+        g = groups[gi]
+        sb.append("{\"category\":\"" + jsonEscape(g.category) + "\",\"title\":\"" + jsonEscape(g.title) + "\",\"icon\":\"" + jsonEscape(g.icon) + "\",\"packageIds\":[")
+        for pi in range(len(g.packageIds)) {
+            if pi > 0 { sb.append(",") }
+            sb.append("\"" + jsonEscape(g.packageIds[pi]) + "\"")
+        }
+        sb.append("]}")
+    }
+    sb.append("],\"packages\":[")
+    for i in range(len(pkgs)) {
+        if i > 0 { sb.append(",") }
+        p = pkgs[i]
+        sb.append("{\"id\":\"" + jsonEscape(p.id) + "\",\"name\":\"" + jsonEscape(p.name) + "\",\"category\":\"" + jsonEscape(p.category) + "\",\"type\":\"" + jsonEscape(p.pkgType) + "\",\"os\":\"" + jsonEscape(formatOsTag(p)) + "\",\"managers\":\"" + jsonEscape(formatManagersTag(p)) + "\"}")
+    }
+    sb.append("]}\n")
     return sb.str()
 }

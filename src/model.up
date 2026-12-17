@@ -126,6 +126,29 @@ func listContainsStr(items: List<str>, target: str) -> bool {
     return false
 }
 
+## Escapes a string for safe embedding inside a JSON double-quoted string literal.
+func jsonEscape(s: str) -> str {
+    sb = StrBuf()
+    n = len(s)
+    for i in range(n) {
+        b = s.byteAt(i)
+        if b == 34 {
+            sb.append("\\\"")
+        } else if b == 92 {
+            sb.append("\\\\")
+        } else if b == 10 {
+            sb.append("\\n")
+        } else if b == 13 {
+            sb.append("\\r")
+        } else if b == 9 {
+            sb.append("\\t")
+        } else if b >= 32 {
+            sb.appendByte(byte(b))
+        }
+    }
+    return sb.str()
+}
+
 ## Declarative specification for an installable developer workstation component.
 class Package {
     id: str
@@ -346,12 +369,14 @@ class DiagnosticRow {
 ## Full structured result produced by bun doctor.
 class DiagnosticReport {
     rows: List<DiagnosticRow>
+    remediations: List<str>
     passed: int
     warnings: int
     failed: int
 
     func init() {
         this.rows = List<DiagnosticRow>()
+        this.remediations = List<str>()
         this.passed = 0
         this.warnings = 0
         this.failed = 0
@@ -366,6 +391,13 @@ class DiagnosticReport {
             this.warnings += 1
         } else {
             this.failed += 1
+        }
+    }
+
+    ## Appends a deduplicated actionable remediation command or hint.
+    func addRemediation(hint: str) {
+        if hint != "" && !listContainsStr(this.remediations, hint) {
+            this.remediations.push(hint)
         }
     }
 }

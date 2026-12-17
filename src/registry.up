@@ -260,16 +260,16 @@ class Catalog {
     }
 }
 
-## Filters groups and packages to those supported on `plat`.
+## Filters groups and packages to those supported on `plat` in O(N) time.
 func filterCatalogForOs(groups: List<PackageGroup>, pkgs: List<Package>, plat: str) -> Catalog {
     norm = normalizePlatform(plat)
-    supportedIds = List<str>()
+    supportedSet = Map<str, bool>()
     keptPkgs = List<Package>()
 
     for i in range(len(pkgs)) {
         p = pkgs[i]
         if p.isSupportedOn(norm) {
-            supportedIds.push(p.id)
+            supportedSet[p.id] = true
             keptPkgs.push(p.clone())
         }
     }
@@ -280,7 +280,7 @@ func filterCatalogForOs(groups: List<PackageGroup>, pkgs: List<Package>, plat: s
         validIds = List<str>()
         for pi in range(len(g.packageIds)) {
             pid = g.packageIds[pi]
-            if listContainsStr(supportedIds, pid) {
+            if supportedSet.has(pid) {
                 validIds.push(pid)
             }
         }
@@ -307,18 +307,26 @@ func resolveCategoryAlias(token: str) -> str {
     return ""
 }
 
-func findCatalogPkgIndex(pkgs: List<Package>, id: str) -> int {
+func buildPkgIndexMap(pkgs: List<Package>) -> Map<str, int> {
+    idxMap = Map<str, int>()
     for i in range(len(pkgs)) {
-        if pkgs[i].id == id {
-            return i
-        }
+        idxMap[pkgs[i].id] = i
     }
-    return -1
+    return idxMap
 }
 
 ## Returns any CLI target tokens that match neither `all`/`everything`, a category, nor a package ID/name.
 func findUnknownTargets(pkgs: List<Package>, args: List<str>) -> List<str> {
     unknown = List<str>()
+    idMap = Map<str, bool>()
+    nameMap = Map<str, bool>()
+    catMap = Map<str, bool>()
+    for i in range(len(pkgs)) {
+        p = pkgs[i]
+        idMap[p.id.toLower()] = true
+        nameMap[p.name.toLower()] = true
+        catMap[p.category.toLower()] = true
+    }
     for a in range(len(args)) {
         raw = args[a].trim()
         low = raw.toLower()
@@ -328,35 +336,37 @@ func findUnknownTargets(pkgs: List<Package>, args: List<str>) -> List<str> {
         if resolveCategoryAlias(low) != "" {
             continue
         }
-        matched = false
-        for i in range(len(pkgs)) {
-            p = pkgs[i]
-            if p.id.toLower() == low || p.name.toLower() == low || p.category.toLower() == low {
-                matched = true
-                break
-            }
-        }
-        if !matched {
+        if !idMap.has(low) && !nameMap.has(low) && !catMap.has(low) {
             unknown.push(raw)
         }
     }
     return unknown
 }
 
-func appendWithDependencies(pkgs: List<Package>, target: Package, visiting: List<str>, addedIds: List<str>, out: List<Package>) {
-    if listContainsStr(addedIds, target.id) || listContainsStr(visiting, target.id) {
+func appendWithDependencies(
+    pkgs: List<Package>,
+    idToIdx: Map<str, int>,
+    target: Package,
+    visiting: Map<str, bool>,
+    addedIds: Map<str, bool>,
+    onlyMissing: bool,
+    out: List<Package>
+) {
+    if addedIds.has(target.id) || visiting.has(target.id) {
         return
     }
-    visiting.push(target.id)
+    visiting[target.id] = true
     for di in range(len(target.dependencies)) {
         depId = target.dependencies[di]
-        depIdx = findCatalogPkgIndex(pkgs, depId)
-        if depIdx >= 0 && !pkgs[depIdx].installed {
-            appendWithDependencies(pkgs, pkgs[depIdx], visiting, addedIds, out)
+        if idToIdx.has(depId) {
+            depPkg = pkgs[idToIdx[depId]]
+            if !onlyMissing || !depPkg.installed {
+                appendWithDependencies(pkgs, idToIdx, depPkg, visiting, addedIds, onlyMissing, out)
+            }
         }
     }
-    if !target.installed && !listContainsStr(addedIds, target.id) {
-        addedIds.push(target.id)
+    if (!onlyMissing || !target.installed) && !addedIds.has(target.id) {
+        addedIds[target.id] = true
         out.push(target)
     }
 }
@@ -364,10 +374,49 @@ func appendWithDependencies(pkgs: List<Package>, target: Package, visiting: List
 ## Orders selected packages so any missing dependencies are installed first.
 func resolveInstallDependencies(pkgs: List<Package>, selected: List<Package>) -> List<Package> {
     out = List<Package>()
-    addedIds = List<str>()
+    idToIdx = buildPkgIndexMap(pkgs)
+    addedIds = Map<str, bool>()
     for i in range(len(selected)) {
-        visiting = List<str>()
-        appendWithDependencies(pkgs, selected[i], visiting, addedIds, out)
+        visiting = Map<str, bool>()
+        appendWithDependencies(pkgs, idToIdx, selected[i], visiting, addedIds, true, out)
+    }
+    return out
+}
+
+## Returns the minimal subset of packages (including transitive dependencies) that need probing for targeted CLI commands.
+func selectCandidatePackagesForCheck(pkgs: List<Package>, args: List<str>, includeAll: bool) -> List<Package> {
+    if includeAll || len(args) == 0 {
+        return pkgs
+    }
+    wantedCats = Map<str, bool>()
+    wantedNames = Map<str, bool>()
+    for a in range(len(args)) {
+        low = args[a].toLower().trim()
+        if low == "all" || low == "everything" {
+            return pkgs
+        }
+        cat = resolveCategoryAlias(low)
+        if cat != "" {
+            wantedCats[cat] = true
+        } else if low != "" {
+            wantedNames[low] = true
+        }
+    }
+
+    matched = List<Package>()
+    for i in range(len(pkgs)) {
+        p = pkgs[i]
+        if wantedCats.has(p.category) || wantedNames.has(p.id.toLower()) || wantedNames.has(p.name.toLower()) || wantedNames.has(p.category.toLower()) {
+            matched.push(p)
+        }
+    }
+
+    out = List<Package>()
+    idToIdx = buildPkgIndexMap(pkgs)
+    addedIds = Map<str, bool>()
+    for i in range(len(matched)) {
+        visiting = Map<str, bool>()
+        appendWithDependencies(pkgs, idToIdx, matched[i], visiting, addedIds, false, out)
     }
     return out
 }
@@ -385,8 +434,8 @@ func selectInstallTargets(pkgs: List<Package>, args: List<str>, installAll: bool
     }
 
     hasAll = false
-    wantedCats = List<str>()
-    wantedNames = List<str>()
+    wantedCats = Map<str, bool>()
+    wantedNames = Map<str, bool>()
     for a in range(len(args)) {
         low = args[a].toLower().trim()
         if low == "all" || low == "everything" {
@@ -395,11 +444,9 @@ func selectInstallTargets(pkgs: List<Package>, args: List<str>, installAll: bool
         }
         cat = resolveCategoryAlias(low)
         if cat != "" {
-            if !listContainsStr(wantedCats, cat) {
-                wantedCats.push(cat)
-            }
+            wantedCats[cat] = true
         } else if low != "" {
-            wantedNames.push(low)
+            wantedNames[low] = true
         }
     }
 
@@ -418,7 +465,7 @@ func selectInstallTargets(pkgs: List<Package>, args: List<str>, installAll: bool
         idLow = p.id.toLower()
         nameLow = p.name.toLower()
         catLow = p.category.toLower()
-        if listContainsStr(wantedCats, p.category) || listContainsStr(wantedNames, idLow) || listContainsStr(wantedNames, nameLow) || listContainsStr(wantedNames, catLow) {
+        if wantedCats.has(p.category) || wantedNames.has(idLow) || wantedNames.has(nameLow) || wantedNames.has(catLow) {
             selected.push(p)
         }
     }
@@ -427,19 +474,29 @@ func selectInstallTargets(pkgs: List<Package>, args: List<str>, installAll: bool
 
 ## Selects installed packages matching CLI update arguments (all installed when args are empty or `all`).
 func selectUpdateTargets(pkgs: List<Package>, args: List<str>) -> List<Package> {
+    return selectOutdatedUpdateTargets(pkgs, args, false)
+}
+
+func isAlwaysUpdatableType(p: Package) -> bool {
+    return p.updateCmd != "" || p.pkgType == TYPE_GIT_REPO || p.pkgType == TYPE_VIM_RUNTIME || p.id == "oh-my-zsh"
+}
+
+## Selects installed packages for update, optionally filtering to outdated / Git / custom-update tools only.
+func selectOutdatedUpdateTargets(pkgs: List<Package>, args: List<str>, outdatedOnly: bool) -> List<Package> {
     out = List<Package>()
     if len(args) == 0 {
         for i in range(len(pkgs)) {
-            if pkgs[i].installed {
-                out.push(pkgs[i])
+            p = pkgs[i]
+            if p.installed && (!outdatedOnly || p.outdated || isAlwaysUpdatableType(p)) {
+                out.push(p)
             }
         }
         return out
     }
 
     hasAll = false
-    wantedCats = List<str>()
-    wantedNames = List<str>()
+    wantedCats = Map<str, bool>()
+    wantedNames = Map<str, bool>()
     for a in range(len(args)) {
         low = args[a].toLower().trim()
         if low == "all" || low == "everything" {
@@ -448,18 +505,17 @@ func selectUpdateTargets(pkgs: List<Package>, args: List<str>) -> List<Package> 
         }
         cat = resolveCategoryAlias(low)
         if cat != "" {
-            if !listContainsStr(wantedCats, cat) {
-                wantedCats.push(cat)
-            }
+            wantedCats[cat] = true
         } else if low != "" {
-            wantedNames.push(low)
+            wantedNames[low] = true
         }
     }
 
     if hasAll {
         for i in range(len(pkgs)) {
-            if pkgs[i].installed {
-                out.push(pkgs[i])
+            p = pkgs[i]
+            if p.installed && (!outdatedOnly || p.outdated || isAlwaysUpdatableType(p)) {
+                out.push(p)
             }
         }
         return out
@@ -468,10 +524,11 @@ func selectUpdateTargets(pkgs: List<Package>, args: List<str>) -> List<Package> 
     for i in range(len(pkgs)) {
         p = pkgs[i]
         if !p.installed { continue }
+        if outdatedOnly && !p.outdated && !isAlwaysUpdatableType(p) { continue }
         idLow = p.id.toLower()
         nameLow = p.name.toLower()
         catLow = p.category.toLower()
-        if listContainsStr(wantedCats, p.category) || listContainsStr(wantedNames, idLow) || listContainsStr(wantedNames, nameLow) || listContainsStr(wantedNames, catLow) {
+        if wantedCats.has(p.category) || wantedNames.has(idLow) || wantedNames.has(nameLow) || wantedNames.has(catLow) {
             out.push(p)
         }
     }

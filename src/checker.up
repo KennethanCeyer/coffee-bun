@@ -1,9 +1,13 @@
-##! Cross-platform environment, version, and outdated package checker.
+##! Cross-platform environment, version, and parallel outdated package checker.
 
 import json
 import path
 import Package, CheckSummary, TYPE_BREW_FORMULA, TYPE_BREW_CASK, TYPE_GIT_REPO, TYPE_FONT, TYPE_ITERM_CONFIG, TYPE_VIM_RUNTIME, TYPE_CUSTOM, shellQuote from model
-import ExecEnv from exec_env
+import ExecEnv, CmdResult, runCaptureRawLive, parseCapturedWithMarker from exec_env
+
+const PROBE_BATCH_SIZE = 8
+const PROBE_TIMEOUT_FAST = 2
+const PROBE_TIMEOUT_BREW = 10
 
 ## Version drift record returned by Homebrew outdated checks.
 class OutdatedEntry {
@@ -29,6 +33,36 @@ func firstLine(raw: str) -> str {
         }
     }
     return ""
+}
+
+## Truncates a probed version line to a compact display width.
+func normalizeVersionLine(raw: str) -> str {
+    line = firstLine(raw)
+    if line == "" {
+        return "installed"
+    }
+    if len(line) > 42 {
+        return line.slice(0, 42)
+    }
+    return line
+}
+
+## Returns the CLI version-probing command for a binary on PATH.
+func versionProbeCmd(binName: str) -> str {
+    if binName == "" { return "" }
+    if binName == "go" { return "go version" }
+    if binName == "java" { return "java -version" }
+    return binName + " --version"
+}
+
+## Returns true if at least one package in `pkgs` maps to a Homebrew formula or cask.
+func hasAnyBrewPackage(pkgs: List<Package>) -> bool {
+    for i in range(len(pkgs)) {
+        if pkgs[i].brewName != "" {
+            return true
+        }
+    }
+    return false
 }
 
 ## Parses `brew outdated --json=v2` JSON output into a map keyed by formula/cask name.
@@ -81,7 +115,7 @@ func parseBrewOutdatedJson(raw: str) -> Map<str, OutdatedEntry> {
     return out
 }
 
-## Detects the primary Linux package manager (`brew`, `apt-get`, `dnf`, `apk`, or `""`).
+## Detects the primary Linux package manager (`apt-get`, `dnf`, `apk`, `brew`, or `""`).
 func detectLinuxPkgManager(env: ExecEnv) -> str {
     if env.hasBin("apt-get") { return "apt-get" }
     if env.hasBin("dnf") { return "dnf" }
@@ -100,18 +134,71 @@ func detectWindowsPkgManager(env: ExecEnv) -> str {
 ## Extracts a concise version string from a binary on PATH.
 func probeBinaryVersion(env: ExecEnv, binName: str) -> str {
     if binName == "" { return "" }
-    cmd = binName + " --version"
-    if binName == "go" { cmd = "go version" }
-    else if binName == "java" { cmd = "java -version" }
-    res = env.capture(cmd)
-    line = firstLine(res.output)
-    if line == "" {
-        return "installed"
+    cmd = versionProbeCmd(binName)
+    res = env.captureTimed(cmd, PROBE_TIMEOUT_FAST)
+    return normalizeVersionLine(res.output)
+}
+
+## Applies a completed subprocess probe result onto `pkg` according to `probeKind`.
+func applyCheckProbeResult(pkg: Package, probeKind: str, res: CmdResult) {
+    if probeKind == "check_cmd" {
+        if res.exitCode == 0 {
+            pkg.installed = true
+            v = firstLine(res.output)
+            if v == "" { v = "installed" }
+            pkg.version = v
+        }
+        return
     }
-    if len(line) > 42 {
-        return line.slice(0, 42)
+    if probeKind == "xcode" {
+        if res.exitCode == 0 && res.output != "" {
+            pkg.installed = true
+            pkg.version = firstLine(res.output)
+        }
+        return
     }
-    return line
+    if probeKind == "iterm_font" {
+        if res.exitCode == 0 && res.output.contains("MesloLGS") {
+            pkg.installed = true
+            pkg.version = "MesloLGS 16"
+        }
+        return
+    }
+    if probeKind == "brogrammer" {
+        if res.exitCode == 0 && res.output.contains("Brogrammer") {
+            pkg.installed = true
+            pkg.version = "Preset Ready"
+        }
+        return
+    }
+    if probeKind == "chrome_def" {
+        if res.exitCode == 0 && res.output.contains("com.google.chrome") {
+            pkg.installed = true
+            pkg.version = "Default"
+        }
+        return
+    }
+    if probeKind == "git_rev" {
+        v = firstLine(res.output)
+        if v == "" { v = "installed" }
+        pkg.version = v
+        return
+    }
+    if probeKind == "bin_ver" {
+        pkg.version = normalizeVersionLine(res.output)
+        return
+    }
+}
+
+func correlateBrewOutdated(pkg: Package, brewOutdated: Map<str, OutdatedEntry>) {
+    if pkg.installed && pkg.brewName != "" && brewOutdated.has(pkg.brewName) {
+        entry = brewOutdated[pkg.brewName]
+        pkg.outdated = true
+        pkg.latestVersion = entry.latestVersion
+        if entry.installedVersion != "" {
+            pkg.version = entry.installedVersion
+        }
+    }
 }
 
 ## Checks a single package's installed state, version, and outdated status.
@@ -123,21 +210,9 @@ func checkPackage(env: ExecEnv, pkg: Package, brewOutdated: Map<str, OutdatedEnt
 
     # 1. Explicit custom check_cmd takes priority
     if pkg.checkCmd != "" {
-        res = env.capture(pkg.checkCmd)
-        if res.exitCode == 0 {
-            pkg.installed = true
-            v = firstLine(res.output)
-            if v == "" { v = "installed" }
-            pkg.version = v
-            if pkg.brewName != "" && brewOutdated.has(pkg.brewName) {
-                entry = brewOutdated[pkg.brewName]
-                pkg.outdated = true
-                pkg.latestVersion = entry.latestVersion
-                if entry.installedVersion != "" {
-                    pkg.version = entry.installedVersion
-                }
-            }
-        }
+        res = env.captureTimed(pkg.checkCmd, PROBE_TIMEOUT_FAST)
+        applyCheckProbeResult(pkg, "check_cmd", res)
+        correlateBrewOutdated(pkg, brewOutdated)
         return
     }
 
@@ -152,38 +227,22 @@ func checkPackage(env: ExecEnv, pkg: Package, brewOutdated: Map<str, OutdatedEnt
 
     # 3. Special macOS / cross-platform IDs
     if pkg.id == "xcode-select" {
-        res = env.capture("xcode-select -p")
-        if res.exitCode == 0 && res.output != "" {
-            pkg.installed = true
-            pkg.version = firstLine(res.output)
-        }
+        applyCheckProbeResult(pkg, "xcode", env.captureTimed("xcode-select -p", PROBE_TIMEOUT_FAST))
         return
     }
 
     if pkg.id == "iterm2-font-config" {
-        res = env.capture("defaults read com.googlecode.iterm2 \"New Bookmarks\"")
-        if res.exitCode == 0 && res.output.contains("MesloLGS") {
-            pkg.installed = true
-            pkg.version = "MesloLGS 16"
-        }
+        applyCheckProbeResult(pkg, "iterm_font", env.captureTimed("defaults read com.googlecode.iterm2 \"New Bookmarks\"", PROBE_TIMEOUT_FAST))
         return
     }
 
     if pkg.id == "brogrammer-theme" {
-        res = env.capture("defaults read com.googlecode.iterm2 \"Custom Color Presets\"")
-        if res.exitCode == 0 && res.output.contains("Brogrammer") {
-            pkg.installed = true
-            pkg.version = "Preset Ready"
-        }
+        applyCheckProbeResult(pkg, "brogrammer", env.captureTimed("defaults read com.googlecode.iterm2 \"Custom Color Presets\"", PROBE_TIMEOUT_FAST))
         return
     }
 
     if pkg.id == "chrome-default" {
-        res = env.capture("defaults read com.apple.LaunchServices/com.apple.launchservices.secure LSHandlers")
-        if res.exitCode == 0 && res.output.contains("com.google.chrome") {
-            pkg.installed = true
-            pkg.version = "Default"
-        }
+        applyCheckProbeResult(pkg, "chrome_def", env.captureTimed("defaults read com.apple.LaunchServices/com.apple.launchservices.secure LSHandlers", PROBE_TIMEOUT_FAST))
         return
     }
 
@@ -200,10 +259,8 @@ func checkPackage(env: ExecEnv, pkg: Package, brewOutdated: Map<str, OutdatedEnt
     if pkg.pkgType == TYPE_GIT_REPO || pkg.pkgType == TYPE_VIM_RUNTIME || pkg.id == "oh-my-zsh" {
         if pkg.installPath != "" && env.dirExists(pkg.installPath) {
             pkg.installed = true
-            rev = env.capture("git -C " + shellQuote(pkg.installPath) + " rev-parse --short HEAD")
-            v = firstLine(rev.output)
-            if v == "" { v = "installed" }
-            pkg.version = v
+            rev = env.captureTimed("git -C " + shellQuote(pkg.installPath) + " rev-parse --short HEAD", PROBE_TIMEOUT_FAST)
+            applyCheckProbeResult(pkg, "git_rev", rev)
         }
         return
     }
@@ -221,31 +278,14 @@ func checkPackage(env: ExecEnv, pkg: Package, brewOutdated: Map<str, OutdatedEnt
     }
 
     # 8. Homebrew formula/cask outdated correlation
-    if pkg.installed && pkg.brewName != "" && brewOutdated.has(pkg.brewName) {
-        entry = brewOutdated[pkg.brewName]
-        pkg.outdated = true
-        pkg.latestVersion = entry.latestVersion
-        if entry.installedVersion != "" {
-            pkg.version = entry.installedVersion
-        }
-    }
+    correlateBrewOutdated(pkg, brewOutdated)
 }
 
-## Inspects all packages in `pkgs` and returns aggregate CheckSummary counts.
-func checkAllPackages(env: ExecEnv, pkgs: List<Package>) -> CheckSummary {
-    brewOutdated = Map<str, OutdatedEntry>()
-    if env.hasBin("brew") {
-        outRes = env.capture("brew outdated --json=v2")
-        if outRes.exitCode == 0 && outRes.output != "" {
-            brewOutdated = parseBrewOutdatedJson(outRes.output)
-        }
-    }
-
+func summarizePackages(pkgs: List<Package>) -> CheckSummary {
     summary = CheckSummary()
     summary.total = len(pkgs)
     for i in range(len(pkgs)) {
         p = pkgs[i]
-        checkPackage(env, p, brewOutdated)
         if p.installed {
             summary.installed += 1
             if p.outdated {
@@ -256,4 +296,160 @@ func checkAllPackages(env: ExecEnv, pkgs: List<Package>) -> CheckSummary {
         }
     }
     return summary
+}
+
+## Executes live probe commands concurrently in bounded `UpFlow<str>` waves.
+func runLiveProbesParallel(plat: str, cmds: List<str>, timeouts: List<int>) -> List<CmdResult> {
+    out = List<CmdResult>()
+    total = len(cmds)
+    idx = 0
+    while idx < total {
+        endIdx = idx + PROBE_BATCH_SIZE
+        if endIdx > total { endIdx = total }
+        flows = List<UpFlow<str>>()
+        for j in range(idx, endIdx) {
+            flows.push(up runCaptureRawLive(plat, cmds[j], timeouts[j]))
+        }
+        for k in range(len(flows)) {
+            out.push(parseCapturedWithMarker(down flows[k]))
+        }
+        idx = endIdx
+    }
+    return out
+}
+
+## Inspects all packages in `pkgs` (in parallel on live hosts) and returns aggregate CheckSummary counts.
+func checkAllPackages(env: ExecEnv, pkgs: List<Package>) -> CheckSummary {
+    needBrew = hasAnyBrewPackage(pkgs) && env.hasBin("brew")
+
+    # Deterministic sequential path for mock mode or single-package checks
+    if env.mockMode || len(pkgs) <= 1 {
+        brewOutdated = Map<str, OutdatedEntry>()
+        if needBrew {
+            outRes = env.captureTimed("brew outdated --json=v2", PROBE_TIMEOUT_BREW)
+            if outRes.exitCode == 0 && outRes.output != "" {
+                brewOutdated = parseBrewOutdatedJson(outRes.output)
+            }
+        }
+        for i in range(len(pkgs)) {
+            checkPackage(env, pkgs[i], brewOutdated)
+        }
+        return summarizePackages(pkgs)
+    }
+
+    # Live parallel path: resolve fast local checks first and batch all subprocess probes
+    taskPkgIdx = List<int>()
+    taskKinds = List<str>()
+    taskCmds = List<str>()
+    taskTimeouts = List<int>()
+
+    if needBrew {
+        taskPkgIdx.push(-1)
+        taskKinds.push("brew_outdated")
+        taskCmds.push("brew outdated --json=v2")
+        taskTimeouts.push(PROBE_TIMEOUT_BREW)
+    }
+
+    for i in range(len(pkgs)) {
+        pkg = pkgs[i]
+        pkg.installed = false
+        pkg.version = ""
+        pkg.outdated = false
+        pkg.latestVersion = ""
+
+        if pkg.checkCmd != "" {
+            taskPkgIdx.push(i)
+            taskKinds.push("check_cmd")
+            taskCmds.push(pkg.checkCmd)
+            taskTimeouts.push(PROBE_TIMEOUT_FAST)
+            continue
+        }
+        if pkg.checkFile != "" {
+            if env.pathExists(pkg.checkFile) {
+                pkg.installed = true
+                pkg.version = "installed"
+            }
+            continue
+        }
+        if pkg.id == "xcode-select" {
+            taskPkgIdx.push(i)
+            taskKinds.push("xcode")
+            taskCmds.push("xcode-select -p")
+            taskTimeouts.push(PROBE_TIMEOUT_FAST)
+            continue
+        }
+        if pkg.id == "iterm2-font-config" {
+            taskPkgIdx.push(i)
+            taskKinds.push("iterm_font")
+            taskCmds.push("defaults read com.googlecode.iterm2 \"New Bookmarks\"")
+            taskTimeouts.push(PROBE_TIMEOUT_FAST)
+            continue
+        }
+        if pkg.id == "brogrammer-theme" {
+            taskPkgIdx.push(i)
+            taskKinds.push("brogrammer")
+            taskCmds.push("defaults read com.googlecode.iterm2 \"Custom Color Presets\"")
+            taskTimeouts.push(PROBE_TIMEOUT_FAST)
+            continue
+        }
+        if pkg.id == "chrome-default" {
+            taskPkgIdx.push(i)
+            taskKinds.push("chrome_def")
+            taskCmds.push("defaults read com.apple.LaunchServices/com.apple.launchservices.secure LSHandlers")
+            taskTimeouts.push(PROBE_TIMEOUT_FAST)
+            continue
+        }
+        if pkg.pkgType == TYPE_FONT {
+            if pkg.installPath != "" && env.pathExists(pkg.installPath) {
+                pkg.installed = true
+                pkg.version = "Installed"
+            }
+            continue
+        }
+        if pkg.pkgType == TYPE_GIT_REPO || pkg.pkgType == TYPE_VIM_RUNTIME || pkg.id == "oh-my-zsh" {
+            if pkg.installPath != "" && env.dirExists(pkg.installPath) {
+                pkg.installed = true
+                taskPkgIdx.push(i)
+                taskKinds.push("git_rev")
+                taskCmds.push("git -C " + shellQuote(pkg.installPath) + " rev-parse --short HEAD")
+                taskTimeouts.push(PROBE_TIMEOUT_FAST)
+            }
+            continue
+        }
+        if env.plat == "darwin" && pkg.appPath != "" && env.pathExists(pkg.appPath) {
+            pkg.installed = true
+            pkg.version = "Installed"
+        }
+        if !pkg.installed && pkg.binaryName != "" && env.hasBin(pkg.binaryName) {
+            pkg.installed = true
+            taskPkgIdx.push(i)
+            taskKinds.push("bin_ver")
+            taskCmds.push(versionProbeCmd(pkg.binaryName))
+            taskTimeouts.push(PROBE_TIMEOUT_FAST)
+        }
+    }
+
+    results = runLiveProbesParallel(env.plat, taskCmds, taskTimeouts)
+    brewOutdated = Map<str, OutdatedEntry>()
+
+    for ti in range(len(results)) {
+        kind = taskKinds[ti]
+        res = results[ti]
+        if kind == "brew_outdated" {
+            if res.exitCode == 0 && res.output != "" {
+                brewOutdated = parseBrewOutdatedJson(res.output)
+            }
+        } else {
+            pIdx = taskPkgIdx[ti]
+            if pIdx >= 0 && pIdx < len(pkgs) {
+                applyCheckProbeResult(pkgs[pIdx], kind, res)
+            }
+        }
+    }
+
+    for i in range(len(pkgs)) {
+        correlateBrewOutdated(pkgs[i], brewOutdated)
+    }
+
+    return summarizePackages(pkgs)
 }

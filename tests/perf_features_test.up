@@ -1,0 +1,390 @@
+##! Tests for parallel live checking, PATH caching, JSON outputs, bun init, dry-run dep annotations, and doctor --strict/--offline.
+
+import os
+import file
+import path
+import process
+import json
+import term
+import CAT_SYSTEM, CAT_TERMINAL, CAT_CLI_TOOLS, TYPE_BREW_FORMULA, TYPE_GIT_REPO, TYPE_FONT, TYPE_SCRIPT, TYPE_CUSTOM, Package, PackageGroup, CheckSummary, Hooks, jsonEscape, shellQuote from model
+import allDefaultGroups, allDefaultPackages, selectCandidatePackagesForCheck, selectOutdatedUpdateTargets from registry
+import generateStarterBunYaml from yaml_config
+import ExecEnv, CmdResult, splitPathDirs, parseCapturedWithMarker, runCaptureOnceLive from exec_env
+import checkAllPackages, runLiveProbesParallel, applyCheckProbeResult, hasAnyBrewPackage, versionProbeCmd from checker
+import planDryRunInstallAnnotated, planDryRunUpdate from installer
+import runDoctorDiagnosticsWithOptions, formatDoctorReport, formatDoctorReportJson from doctor
+import validateCatalog, formatValidationReportJson, renderCatalogListJson from catalog_validator
+import filterCheckPackages, renderCheckJson from ui
+import parseCliArgs, cmdDispatchWithEnv from commands
+
+func makePerfSandbox(tag: str) -> str {
+    root = path.join(file.tempDir(), "cb_pf_" + tag + "_" + str(os.pid()))
+    process.exec("rm -rf " + shellQuote(root))
+    file.mkdirAll(root)
+    return root
+}
+
+test "ExecEnv PATH splitting, marker parsing, caching, and parallel UpFlow live probing" {
+    root = makePerfSandbox("parallel")
+
+    # splitPathDirs for POSIX & Windows
+    pDirs = splitPathDirs("/usr/local/bin::/usr/bin:/bin", "linux")
+    assertEq(len(pDirs), 3)
+    assertEq(pDirs[0], "/usr/local/bin")
+    wDirs = splitPathDirs("C:\\Windows\\System32;;C:\\Tools", "windows")
+    assertEq(len(wDirs), 2)
+    assertEq(wDirs[1], "C:\\Tools")
+    assertEq(len(splitPathDirs("", "linux")), 0)
+
+    # parseCapturedWithMarker edge cases
+    rOk = parseCapturedWithMarker("hello world\n__BUN_RC__:0")
+    assertEq(rOk.exitCode, 0)
+    assertEq(rOk.output, "hello world")
+
+    rFail = parseCapturedWithMarker("err msg\n__BUN_RC__:42")
+    assertEq(rFail.exitCode, 42)
+    assertEq(rFail.output, "err msg")
+
+    rNoMark = parseCapturedWithMarker("plain output")
+    assertEq(rNoMark.exitCode, 0)
+    assertEq(rNoMark.output, "plain output")
+
+    rBadCode = parseCapturedWithMarker("out\n__BUN_RC__:abc")
+    assertEq(rBadCode.exitCode, 1)
+
+    rEmptyCode = parseCapturedWithMarker("out\n__BUN_RC__:")
+    assertEq(rEmptyCode.exitCode, 1)
+
+    # Live ExecEnv PATH lookup caching + invalidation + absolute path
+    live = ExecEnv("linux", root, root)
+    assertTrue(live.hasBin("sh"))
+    assertTrue(live.hasBin("sh"))
+    assertTrue(live.hasBin("/bin/sh"))
+    assertFalse(live.hasBin("definitely-nonexistent-binary-99999"))
+    live.invalidateCache()
+    assertTrue(live.hasBin("sh"))
+    tRes = live.captureTimed("echo timed-ok", 2)
+    assertEq(tRes.exitCode, 0)
+    assertEq(tRes.output, "timed-ok")
+
+    # Pure parallel probe helper
+    pCmds = List<str>()
+    pCmds.push("echo p1")
+    pCmds.push("echo p2")
+    pCmds.push("false")
+    pTouts = List<int>()
+    pTouts.push(2)
+    pTouts.push(2)
+    pTouts.push(2)
+    pResults = runLiveProbesParallel("linux", pCmds, pTouts)
+    assertEq(len(pResults), 3)
+    assertEq(pResults[0].exitCode, 0)
+    assertEq(pResults[0].output, "p1")
+    assertEq(pResults[1].output, "p2")
+    assertGt(pResults[2].exitCode, 0)
+
+    # Live parallel checkAllPackages covering checkCmd, checkFile, TYPE_FONT, TYPE_GIT_REPO, binaryName
+    markerFile = path.join(root, "present.marker")
+    file.writeAll(markerFile, "ok\n")
+    fontFile = path.join(root, "Meslo.ttf")
+    file.writeAll(fontFile, "ttf")
+    gitDir = path.join(root, "fake-repo")
+    file.mkdirAll(gitDir)
+
+    livePkgs = List<Package>()
+
+    pkCmd = Package("p-cmd", "Cmd Tool", "d", CAT_CLI_TOOLS, TYPE_SCRIPT)
+    pkCmd.checkCmd = "echo 1.2.3"
+    livePkgs.push(pkCmd)
+
+    pkFile = Package("p-file", "File Tool", "d", CAT_CLI_TOOLS, TYPE_SCRIPT)
+    pkFile.checkFile = markerFile
+    livePkgs.push(pkFile)
+
+    pkFont = Package("p-font", "Font Tool", "d", CAT_TERMINAL, TYPE_FONT)
+    pkFont.installPath = fontFile
+    livePkgs.push(pkFont)
+
+    pkGit = Package("p-git", "Git Tool", "d", CAT_TERMINAL, TYPE_GIT_REPO)
+    pkGit.installPath = gitDir
+    pkGit.gitUrl = "https://example.com/repo.git"
+    livePkgs.push(pkGit)
+
+    pkBin = Package("p-bin", "Sh Tool", "d", CAT_SYSTEM, TYPE_CUSTOM)
+    pkBin.binaryName = "sh"
+    livePkgs.push(pkBin)
+
+    pkMiss = Package("p-miss", "Missing Tool", "d", CAT_CLI_TOOLS, TYPE_CUSTOM)
+    pkMiss.binaryName = "definitely-nonexistent-binary-99999"
+    livePkgs.push(pkMiss)
+
+    assertFalse(hasAnyBrewPackage(livePkgs))
+    assertEq(versionProbeCmd("go"), "go version")
+    assertEq(versionProbeCmd("java"), "java -version")
+    assertEq(versionProbeCmd("git"), "git --version")
+    assertEq(versionProbeCmd(""), "")
+
+    sum = checkAllPackages(live, livePkgs)
+    assertEq(sum.total, 6)
+    assertEq(sum.installed, 5)
+    assertEq(sum.missing, 1)
+    assertTrue(pkCmd.installed)
+    assertEq(pkCmd.version, "1.2.3")
+    assertTrue(pkFile.installed)
+    assertTrue(pkFont.installed)
+    assertTrue(pkGit.installed)
+    assertTrue(pkBin.installed)
+    assertFalse(pkMiss.installed)
+
+    # Also cover applyCheckProbeResult fallback branches cleanly
+    pDummy = Package("x", "X", "d", CAT_SYSTEM, TYPE_CUSTOM)
+    applyCheckProbeResult(pDummy, "check_cmd", CmdResult(0, ""))
+    assertEq(pDummy.version, "installed")
+    applyCheckProbeResult(pDummy, "git_rev", CmdResult(0, ""))
+    assertEq(pDummy.version, "installed")
+    applyCheckProbeResult(pDummy, "bin_ver", CmdResult(0, "v1.0.0"))
+    assertEq(pDummy.version, "v1.0.0")
+
+    process.exec("rm -rf " + shellQuote(root))
+}
+
+test "targeted candidate selection, outdated-only upgrades, and auto-dep dry-run annotations" {
+    term.setColor(false)
+    root = makePerfSandbox("targets")
+    pkgs = allDefaultPackages(root, "darwin")
+
+    # Requesting powerlevel10k alone selects only oh-my-zsh + powerlevel10k for probing (2 instead of 35!)
+    p10kArgs = List<str>()
+    p10kArgs.push("powerlevel10k")
+    cands = selectCandidatePackagesForCheck(pkgs, p10kArgs, false)
+    assertEq(len(cands), 2)
+    assertEq(cands[0].id, "oh-my-zsh")
+    assertEq(cands[1].id, "powerlevel10k")
+
+    # Category alias + all
+    cliArgs = List<str>()
+    cliArgs.push("cli")
+    cliCands = selectCandidatePackagesForCheck(pkgs, cliArgs, false)
+    assertEq(len(cliCands), 8)
+
+    allArgs = List<str>()
+    allArgs.push("all")
+    assertEq(len(selectCandidatePackagesForCheck(pkgs, allArgs, false)), len(pkgs))
+    assertEq(len(selectCandidatePackagesForCheck(pkgs, List<str>(), false)), len(pkgs))
+
+    # Dry-run auto-dep annotation marks oh-my-zsh as (auto-dep) when user requested powerlevel10k
+    mac = ExecEnv("darwin", root, root)
+    mac.setMockBin("brew", true)
+    dryEvs = planDryRunInstallAnnotated(mac, cands, p10kArgs, Hooks())
+    assertEq(len(dryEvs), 2)
+    assertTrue(dryEvs[0].message.contains("(auto-dep)"))
+    assertFalse(dryEvs[1].message.contains("(auto-dep)"))
+
+    # Non-brew update dry-run skips unnecessary `brew update`
+    pGitOnly = Package("p10k", "P10k", "d", CAT_TERMINAL, TYPE_GIT_REPO)
+    pGitOnly.installed = true
+    pGitOnly.gitUrl = "https://github.com/romkatv/powerlevel10k.git"
+    pGitOnly.installPath = path.join(root, "p10k")
+    gitList = List<Package>()
+    gitList.push(pGitOnly)
+    gitDry = planDryRunUpdate(mac, gitList)
+    assertEq(len(gitDry), 1)
+    assertFalse(gitDry[0].message.contains("brew update"))
+
+    # selectOutdatedUpdateTargets filters out up-to-date formulae while keeping outdated & git/custom tools
+    pUpToDate = Package("git", "Git", "d", CAT_SYSTEM, TYPE_BREW_FORMULA)
+    pUpToDate.installed = true
+    pUpToDate.outdated = false
+    pUpToDate.brewName = "git"
+
+    pOutdated = Package("zoxide", "Zoxide", "d", CAT_CLI_TOOLS, TYPE_BREW_FORMULA)
+    pOutdated.installed = true
+    pOutdated.outdated = true
+    pOutdated.brewName = "zoxide"
+
+    mix = List<Package>()
+    mix.push(pUpToDate)
+    mix.push(pOutdated)
+    mix.push(pGitOnly)
+
+    outdAll = selectOutdatedUpdateTargets(mix, List<str>(), true)
+    assertEq(len(outdAll), 2)
+    assertEq(outdAll[0].id, "zoxide")
+    assertEq(outdAll[1].id, "p10k")
+
+    outdExplicitAll = selectOutdatedUpdateTargets(mix, allArgs, true)
+    assertEq(len(outdExplicitAll), 2)
+
+    zoxArgs = List<str>()
+    zoxArgs.push("zoxide")
+    zoxOutd = selectOutdatedUpdateTargets(mix, zoxArgs, true)
+    assertEq(len(zoxOutd), 1)
+
+    gitArgs = List<str>()
+    gitArgs.push("git")
+    assertEq(len(selectOutdatedUpdateTargets(mix, gitArgs, true)), 0)
+
+    process.exec("rm -rf " + shellQuote(root))
+}
+
+test "JSON serializers, check filters, doctor --strict/--offline/remediations, and bun init" {
+    term.setColor(false)
+    root = makePerfSandbox("json_init")
+
+    # jsonEscape covers quotes, backslashes, newlines, tabs, CR
+    esc = jsonEscape("a\"b\\c\nd\re\tf")
+    assertEq(esc, "a\\\"b\\\\c\\nd\\re\\tf")
+
+    # filterCheckPackages (--missing / --outdated)
+    p1 = Package("git", "Git", "d", CAT_SYSTEM, TYPE_BREW_FORMULA)
+    p1.installed = true
+    p1.version = "2.48"
+    p2 = Package("zoxide", "Zoxide", "d", CAT_CLI_TOOLS, TYPE_BREW_FORMULA)
+    p2.installed = true
+    p2.outdated = true
+    p2.version = "0.9.5"
+    p2.latestVersion = "0.9.6"
+    p3 = Package("ripgrep", "Ripgrep", "d", CAT_CLI_TOOLS, TYPE_BREW_FORMULA)
+
+    pkgs = List<Package>()
+    pkgs.push(p1)
+    pkgs.push(p2)
+    pkgs.push(p3)
+
+    assertEq(len(filterCheckPackages(pkgs, false, false)), 3)
+    assertEq(len(filterCheckPackages(pkgs, true, false)), 1)
+    assertEq(len(filterCheckPackages(pkgs, false, true)), 1)
+    assertEq(len(filterCheckPackages(pkgs, true, true)), 2)
+
+    sum = CheckSummary()
+    sum.total = 3
+    sum.installed = 2
+    sum.outdated = 1
+    sum.missing = 1
+    chkJson = renderCheckJson(pkgs, sum, "linux", "")
+    parsedChk = json.parse(chkJson)
+    assertTrue(parsedChk.isValid())
+    assertEq(parsedChk.get("platform").asStr(), "linux")
+    assertEq(parsedChk.get("summary").get("outdated").asInt(), 1)
+    assertEq(parsedChk.get("packages").len(), 3)
+
+    # Catalog list & validation JSON parse cleanly
+    groups = allDefaultGroups()
+    defPkgs = allDefaultPackages(root, "darwin")
+    vRep = validateCatalog(groups, defPkgs)
+    valJson = formatValidationReportJson(vRep, "")
+    parsedVal = json.parse(valJson)
+    assertTrue(parsedVal.isValid())
+    assertTrue(parsedVal.get("valid").asBool())
+
+    listJson = renderCatalogListJson(groups, defPkgs, "darwin", "")
+    parsedList = json.parse(listJson)
+    assertTrue(parsedList.isValid())
+    assertEq(parsedList.get("platform").asStr(), "darwin")
+    assertGt(parsedList.get("packages").len(), 20)
+
+    # Doctor --offline + remediations + JSON
+    env = ExecEnv("linux", root, root)
+    env.setMockEnv("LANG", "C")
+    env.setMockEnv("PATH", "/usr/bin")
+    env.setMockBin("apt-get", true)
+    env.setMockBin("git", false)
+    repOff = runDoctorDiagnosticsWithOptions(env, pkgs, true)
+    assertGt(repOff.failed, 0)
+    assertGt(len(repOff.remediations), 0)
+    repTxt = formatDoctorReport(repOff)
+    assertTrue(repTxt.contains("Skipped (--offline mode)"))
+    assertTrue(repTxt.contains("Recommended Next Steps:"))
+
+    docJson = formatDoctorReportJson(repOff, "linux")
+    parsedDoc = json.parse(docJson)
+    assertTrue(parsedDoc.isValid())
+    assertFalse(parsedDoc.get("summary").get("healthy").asBool())
+    assertGt(parsedDoc.get("remediations").len(), 0)
+
+    # CLI flags parsing for all new flags
+    fArgs = List<str>()
+    fArgs.push("--json")
+    fArgs.push("--missing")
+    fArgs.push("--outdated")
+    fArgs.push("--strict")
+    fArgs.push("--offline")
+    fArgs.push("--force")
+    fArgs.push("doctor")
+    parsedCli = parseCliArgs(fArgs)
+    assertTrue(parsedCli.jsonFlag)
+    assertTrue(parsedCli.missingOnlyFlag)
+    assertTrue(parsedCli.outdatedOnlyFlag)
+    assertTrue(parsedCli.strictFlag)
+    assertTrue(parsedCli.offlineFlag)
+    assertTrue(parsedCli.forceFlag)
+    assertEq(parsedCli.subcmd, "doctor")
+
+    # bun init --dry-run, bun init <path>, overwrite protection, --force, and bun validate on generated file!
+    initPath = path.join(root, "sub/bun.yaml")
+    aInitDry = List<str>()
+    aInitDry.push("init")
+    aInitDry.push("--dry-run")
+    assertEq(cmdDispatchWithEnv(aInitDry, env, false), 0)
+
+    aInit = List<str>()
+    aInit.push("init")
+    aInit.push(initPath)
+    assertEq(cmdDispatchWithEnv(aInit, env, false), 0)
+    assertTrue(file.exists(initPath))
+    assertTrue(generateStarterBunYaml().contains("lazygit"))
+
+    # Second init without --force returns exit 1
+    assertEq(cmdDispatchWithEnv(aInit, env, false), 1)
+
+    # Init with --force succeeds
+    aInitForce = List<str>()
+    aInitForce.push("init")
+    aInitForce.push(initPath)
+    aInitForce.push("--force")
+    assertEq(cmdDispatchWithEnv(aInitForce, env, false), 0)
+
+    # Generated starter bun.yaml passes `bun -C <initPath> validate --json`!
+    aValJson = List<str>()
+    aValJson.push("-C")
+    aValJson.push(initPath)
+    aValJson.push("validate")
+    aValJson.push("--json")
+    assertEq(cmdDispatchWithEnv(aValJson, env, false), 0)
+
+    # CLI dispatch with --json / --missing / --outdated / --strict / --offline
+    aListJson = List<str>()
+    aListJson.push("list")
+    aListJson.push("--json")
+    assertEq(cmdDispatchWithEnv(aListJson, env, false), 0)
+
+    aChkJson = List<str>()
+    aChkJson.push("check")
+    aChkJson.push("--missing")
+    aChkJson.push("--json")
+    assertEq(cmdDispatchWithEnv(aChkJson, env, false), 0)
+
+    # doctor --strict fails when git is missing (failed > 0)
+    aDocStrictFail = List<str>()
+    aDocStrictFail.push("doctor")
+    aDocStrictFail.push("--offline")
+    aDocStrictFail.push("--strict")
+    aDocStrictFail.push("--json")
+    assertEq(cmdDispatchWithEnv(aDocStrictFail, env, false), 1)
+
+    # doctor --strict succeeds when git is present on Linux (failed == 0)
+    envOk = ExecEnv("linux", root, root)
+    envOk.setMockBin("apt-get", true)
+    envOk.setMockBin("git", true)
+    envOk.setMockCmd("git --version", 0, "git version 2.48.0")
+    assertEq(cmdDispatchWithEnv(aDocStrictFail, envOk, false), 0)
+
+    # upgrade --outdated when nothing is outdated exits 0 cleanly
+    aUpdOutd = List<str>()
+    aUpdOutd.push("upgrade")
+    aUpdOutd.push("--outdated")
+    aUpdOutd.push("git")
+    assertEq(cmdDispatchWithEnv(aUpdOutd, envOk, false), 0)
+
+    process.exec("rm -rf " + shellQuote(root))
+}

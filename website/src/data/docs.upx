@@ -159,15 +159,22 @@ bun install powerlevel10k zoxide ripgrep`
                 body: "bun upgrade (alias for bun update) upgrades Homebrew formulae and casks, Linux packages (apt-get, dnf, apk, Linuxbrew), and Windows packages (winget, Chocolatey) while pulling the latest commits for Git-managed frameworks including Oh My Zsh, Powerlevel10k, and Ultimate Vim Runtime.",
                 codeTitle: "shell",
                 codeLang: "bash",
-                code: `# Preview every upgrade command first
+                code: `# Preview every upgrade command first (auto-deps annotated)
 bun --dry-run upgrade
+
+# Upgrade only outdated packages, Git plugins, and custom update_cmd tools
+bun upgrade --outdated
 
 # Upgrade all managed packages, casks, and Git-cloned frameworks
 bun upgrade
 
-# Upgrade only specific tools or a category
+# Upgrade only specific tools or a category (fast targeted probe)
 bun upgrade zoxide ripgrep
-bun update cli`
+bun update cli
+
+# Filter check output or emit machine-readable JSON for CI/scripts
+bun check --missing
+bun check --outdated --json`
             }
         ]
     },
@@ -199,8 +206,14 @@ bun update cli`
                 castKey: "doctor",
                 codeTitle: "shell",
                 codeLang: "bash",
-                code: `# Run full 22-point workstation diagnostics
-bun doctor`
+                code: `# Run full 22-point workstation diagnostics with actionable fix hints
+bun doctor
+
+# CI/MDM health gate (exits non-zero on critical issues, skips network probe)
+bun doctor --strict --offline --json
+
+# Scaffold a starter bun.yaml manifest in one command
+bun init`
             }
         ]
     },

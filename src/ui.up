@@ -2,7 +2,7 @@
 
 import io
 import term
-import BUN_VERSION, Package, PackageGroup, CheckSummary, InstallEvent, STATUS_SUCCESS, STATUS_FAILED, STATUS_WAITING_ACTION, subStr from model
+import BUN_VERSION, Package, PackageGroup, CheckSummary, InstallEvent, STATUS_SUCCESS, STATUS_FAILED, STATUS_WAITING_ACTION, subStr, jsonEscape from model
 
 ## Returns the unstyled 6-line Coffee Bun half-block ASCII banner.
 func asciiHeaderRaw() -> str {
@@ -96,6 +96,41 @@ func renderCheckTable(pkgs: List<Package>, sum: CheckSummary, configPath: str) -
     return sb.str()
 }
 
+## Filters checked packages for `bun check --missing` or `bun check --outdated`.
+func filterCheckPackages(pkgs: List<Package>, onlyMissing: bool, onlyOutdated: bool) -> List<Package> {
+    if !onlyMissing && !onlyOutdated {
+        return pkgs
+    }
+    out = List<Package>()
+    for i in range(len(pkgs)) {
+        p = pkgs[i]
+        keep = false
+        if onlyMissing && !p.installed { keep = true }
+        if onlyOutdated && p.installed && p.outdated { keep = true }
+        if keep {
+            out.push(p)
+        }
+    }
+    return out
+}
+
+## Renders a machine-readable JSON status report for `bun check --json`.
+func renderCheckJson(pkgs: List<Package>, sum: CheckSummary, plat: str, configPath: str) -> str {
+    sb = StrBuf()
+    sb.append("{\"platform\":\"" + jsonEscape(plat) + "\",\"configPath\":\"" + jsonEscape(configPath) + "\",\"summary\":{\"total\":" + str(sum.total) + ",\"installed\":" + str(sum.installed) + ",\"outdated\":" + str(sum.outdated) + ",\"missing\":" + str(sum.missing) + "},\"packages\":[")
+    for i in range(len(pkgs)) {
+        if i > 0 { sb.append(",") }
+        p = pkgs[i]
+        instStr = "false"
+        if p.installed { instStr = "true" }
+        outdStr = "false"
+        if p.outdated { outdStr = "true" }
+        sb.append("{\"id\":\"" + jsonEscape(p.id) + "\",\"name\":\"" + jsonEscape(p.name) + "\",\"category\":\"" + jsonEscape(p.category) + "\",\"installed\":" + instStr + ",\"outdated\":" + outdStr + ",\"version\":\"" + jsonEscape(p.version) + "\",\"latestVersion\":\"" + jsonEscape(p.latestVersion) + "\"}")
+    }
+    sb.append("]}\n")
+    return sb.str()
+}
+
 ## Formats a list of InstallEvent records into clean CLI lines.
 func formatInstallEvents(events: List<InstallEvent>) -> str {
     sb = StrBuf()
@@ -135,6 +170,7 @@ class TreeRow {
 class TreeTuiModel {
     groups: List<PackageGroup>
     packages: List<Package>
+    pkgIdxMap: Map<str, int>
     folded: List<bool>
     selected: List<bool>
     cursor: int
@@ -150,6 +186,7 @@ class TreeTuiModel {
     func init(groups: List<PackageGroup>, pkgs: List<Package>) {
         this.groups = groups
         this.packages = pkgs
+        this.pkgIdxMap = Map<str, int>()
         this.folded = List<bool>()
         for gi in range(len(groups)) {
             this.folded.push(false)
@@ -157,6 +194,7 @@ class TreeTuiModel {
         this.selected = List<bool>()
         for pi in range(len(pkgs)) {
             p = pkgs[pi]
+            this.pkgIdxMap[p.id] = pi
             this.selected.push(!p.installed || p.outdated)
         }
         this.cursor = 0
@@ -171,10 +209,8 @@ class TreeTuiModel {
     }
 
     func findPkgIdx(pid: str) -> int {
-        for i in range(len(this.packages)) {
-            if this.packages[i].id == pid {
-                return i
-            }
+        if this.pkgIdxMap.has(pid) {
+            return this.pkgIdxMap[pid]
         }
         return -1
     }

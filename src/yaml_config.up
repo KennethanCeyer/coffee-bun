@@ -437,33 +437,25 @@ func overridePackage(base: Package, ov: Package) -> Package {
     return out
 }
 
-func findPkgIndex(pkgs: List<Package>, id: str) -> int {
-    for i in range(len(pkgs)) {
-        if pkgs[i].id == id {
-            return i
-        }
-    }
-    return -1
-}
-
-func findGroupIndex(groups: List<PackageGroup>, cat: str) -> int {
-    for i in range(len(groups)) {
-        if groups[i].category == cat {
-            return i
-        }
-    }
-    return -1
-}
-
-## Merges custom bun.yaml groups and packages onto the default catalog.
+## Merges custom bun.yaml groups and packages onto the default catalog in O(N) time.
 func mergeWithDefaults(defaultGroups: List<PackageGroup>, defaultPkgs: List<Package>, cfg: BunConfig) -> Catalog {
     mergedPkgs = List<Package>()
+    pkgIdxMap = Map<str, int>()
     for i in range(len(defaultPkgs)) {
-        mergedPkgs.push(defaultPkgs[i].clone())
+        cp = defaultPkgs[i].clone()
+        pkgIdxMap[cp.id] = len(mergedPkgs)
+        mergedPkgs.push(cp)
     }
     mergedGroups = List<PackageGroup>()
+    groupIdxMap = Map<str, int>()
+    groupedPkgMap = Map<str, bool>()
     for gi in range(len(defaultGroups)) {
-        mergedGroups.push(defaultGroups[gi].clone())
+        cg = defaultGroups[gi].clone()
+        groupIdxMap[cg.category] = len(mergedGroups)
+        for pi in range(len(cg.packageIds)) {
+            groupedPkgMap[cg.packageIds[pi]] = true
+        }
+        mergedGroups.push(cg)
     }
 
     if len(cfg.packages) == 0 && len(cfg.groups) == 0 {
@@ -474,8 +466,8 @@ func mergeWithDefaults(defaultGroups: List<PackageGroup>, defaultPkgs: List<Pack
     for ci in range(len(cfg.packages)) {
         cp = cfg.packages[ci]
         if cp.id == "" { continue }
-        idx = findPkgIndex(mergedPkgs, cp.id)
-        if idx >= 0 {
+        if pkgIdxMap.has(cp.id) {
+            idx = pkgIdxMap[cp.id]
             mergedPkgs[idx] = overridePackage(mergedPkgs[idx], cp)
         } else {
             added = cp.clone()
@@ -485,6 +477,7 @@ func mergeWithDefaults(defaultGroups: List<PackageGroup>, defaultPkgs: List<Pack
             if added.name == "" {
                 added.name = added.id
             }
+            pkgIdxMap[added.id] = len(mergedPkgs)
             mergedPkgs.push(added)
         }
         customOrder.push(cp.id)
@@ -493,13 +486,14 @@ func mergeWithDefaults(defaultGroups: List<PackageGroup>, defaultPkgs: List<Pack
     for cgi in range(len(cfg.groups)) {
         cg = cfg.groups[cgi]
         if cg.category == "" { continue }
-        gIdx = findGroupIndex(mergedGroups, cg.category)
-        if gIdx >= 0 {
+        if groupIdxMap.has(cg.category) {
+            gIdx = groupIdxMap[cg.category]
             for pidIdx in range(len(cg.packageIds)) {
                 pid = cg.packageIds[pidIdx]
                 if !listContainsStr(mergedGroups[gIdx].packageIds, pid) {
                     mergedGroups[gIdx].packageIds.push(pid)
                 }
+                groupedPkgMap[pid] = true
             }
             if cg.title != "" { mergedGroups[gIdx].title = cg.title }
             if cg.description != "" { mergedGroups[gIdx].description = cg.description }
@@ -507,40 +501,65 @@ func mergeWithDefaults(defaultGroups: List<PackageGroup>, defaultPkgs: List<Pack
             ng = cg.clone()
             if ng.icon == "" { ng.icon = "[custom]" }
             if ng.title == "" { ng.title = ng.category }
+            groupIdxMap[ng.category] = len(mergedGroups)
+            for pidIdx in range(len(ng.packageIds)) {
+                groupedPkgMap[ng.packageIds[pidIdx]] = true
+            }
             mergedGroups.push(ng)
         }
     }
 
     for oi in range(len(customOrder)) {
         cid = customOrder[oi]
-        inGroup = false
-        for gi in range(len(mergedGroups)) {
-            if listContainsStr(mergedGroups[gi].packageIds, cid) {
-                inGroup = true
-                break
+        if !groupedPkgMap.has(cid) && pkgIdxMap.has(cid) {
+            pIdx = pkgIdxMap[cid]
+            tCat = mergedPkgs[pIdx].category
+            if tCat == "" {
+                tCat = "Company & Custom Tools"
+                mergedPkgs[pIdx].category = tCat
             }
-        }
-        if !inGroup {
-            pIdx = findPkgIndex(mergedPkgs, cid)
-            if pIdx >= 0 {
-                tCat = mergedPkgs[pIdx].category
-                if tCat == "" {
-                    tCat = "Company & Custom Tools"
-                    mergedPkgs[pIdx].category = tCat
-                }
-                gIdx = findGroupIndex(mergedGroups, tCat)
-                if gIdx >= 0 {
-                    mergedGroups[gIdx].packageIds.push(cid)
-                } else {
-                    ng = PackageGroup(tCat, tCat, "Organization-specific or project-defined developer tools", "[custom]")
-                    ng.packageIds.push(cid)
-                    mergedGroups.push(ng)
-                }
+            if groupIdxMap.has(tCat) {
+                gIdx = groupIdxMap[tCat]
+                mergedGroups[gIdx].packageIds.push(cid)
+            } else {
+                ng = PackageGroup(tCat, tCat, "Organization-specific or project-defined developer tools", "[custom]")
+                ng.packageIds.push(cid)
+                groupIdxMap[tCat] = len(mergedGroups)
+                mergedGroups.push(ng)
             }
+            groupedPkgMap[cid] = true
         }
     }
 
     return Catalog(mergedGroups, mergedPkgs, "", cfg)
+}
+
+## Generates a clean, ready-to-customize starter bun.yaml manifest for `bun init`.
+func generateStarterBunYaml() -> str {
+    return "# Coffee Bun declarative workstation manifest (bun.yaml)\n" +
+        "# Validate with: bun -C ./bun.yaml validate\n" +
+        "# Preview install: bun -C ./bun.yaml --dry-run install\n\n" +
+        "version: \"1.0\"\n\n" +
+        "hooks:\n" +
+        "  pre_install: \"echo '[bun] preparing workstation...'\"\n" +
+        "  post_install: \"echo '[bun] workstation setup complete!'\"\n\n" +
+        "groups:\n" +
+        "  - category: \"Team Custom Tools\"\n" +
+        "    title: \"Team Custom Tools\"\n" +
+        "    description: \"Project-specific CLI tools and dotfiles managed via bun.yaml\"\n" +
+        "    icon: \"[team]\"\n" +
+        "    packages: [lazygit]\n\n" +
+        "packages:\n" +
+        "  - id: lazygit\n" +
+        "    name: \"Lazygit\"\n" +
+        "    description: \"Simple terminal UI for git commands\"\n" +
+        "    category: \"Team Custom Tools\"\n" +
+        "    type: \"brew_formula\"\n" +
+        "    brew_name: \"lazygit\"\n" +
+        "    apt_name: \"lazygit\"\n" +
+        "    winget_id: \"JesseDuffield.lazygit\"\n" +
+        "    choco_name: \"lazygit\"\n" +
+        "    binary_name: \"lazygit\"\n"
 }
 
 ## Loads the unfiltered catalog merged with any discovered bun.yaml file (used by `bun validate`).

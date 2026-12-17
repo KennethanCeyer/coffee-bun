@@ -157,7 +157,7 @@ assert_contains() {
     fi
 }
 
-echo "=== [1/4] Baseline validation & catalog listing ==="
+echo "=== [1/5] Baseline validation & catalog listing ==="
 VAL_OUT="$(run_bun validate)"
 assert_contains "$VAL_OUT" "Catalog is valid" "built-in catalog validation"
 
@@ -166,7 +166,7 @@ assert_contains "$LIST_OUT" "Coffee Bun Package Catalog (darwin)" "catalog list 
 assert_contains "$LIST_OUT" "zoxide" "catalog list includes zoxide"
 echo "  PASS: built-in catalog valid and listed"
 
-echo "=== [2/4] Real Install Flow (dry-run, hooks, dependencies, brew shim, git clone, shell config) ==="
+echo "=== [2/5] Real Install Flow (dry-run, hooks, dependencies, brew shim, git clone, shell config) ==="
 TEAM_YAML="$SANDBOX/team-bun.yaml"
 cat <<EOF > "$TEAM_YAML"
 version: "1.0"
@@ -194,6 +194,7 @@ EOF
 # Confirm dry-run previews without touching filesystem
 DRY_OUT="$(run_bun -C "$TEAM_YAML" --dry-run install zoxide sample-plugin)"
 assert_contains "$DRY_OUT" "[dry-run] brew install zoxide" "dry-run zoxide command"
+assert_contains "$DRY_OUT" "(auto-dep)" "dry-run auto-dep annotation for sample-base"
 assert_contains "$DRY_OUT" "[dry-run] git clone --depth 1" "dry-run git clone command"
 [ ! -f "$FAKE_HOME/pre-hook.marker" ] || { echo "[FAIL] dry-run executed pre_install hook"; exit 1; }
 [ ! -f "$FAKE_BIN/zoxide" ] || { echo "[FAIL] dry-run installed zoxide"; exit 1; }
@@ -246,7 +247,7 @@ if run_bun -C "$FAIL_YAML" install broken-tool >/dev/null 2>&1; then
 fi
 echo "  PASS: install, dry-run, hooks, dependency ordering, shell config, idempotency & error codes"
 
-echo "=== [3/4] Real Upgrade Flow (outdated detection, targeted upgrade, git pull, check) ==="
+echo "=== [3/5] Real Upgrade Flow (outdated detection, targeted upgrade, git pull, check) ==="
 # Bump upstream zoxide version AND push a new commit to upstream git plugin repo
 echo "0.9.6" > "$BREW_STATE/avail-zoxide"
 (
@@ -286,7 +287,7 @@ assert_contains "$CHK_CLEAN" "zoxide 0.9.6" "upgraded zoxide version reflected"
 assert_contains "$CHK_CLEAN" "$REV_V2" "upgraded git commit SHA reflected"
 echo "  PASS: outdated detection, dry-run upgrade, targeted upgrade, git pull upgrade"
 
-echo "=== [4/4] Contributor PR Tool-Addition Flow (valid PR + broken PR rejection) ==="
+echo "=== [4/5] Contributor PR Tool-Addition Flow (valid PR + broken PR rejection) ==="
 PR_GOOD_YAML="$SANDBOX/pr-add-lazygit.yaml"
 cat <<'EOF' > "$PR_GOOD_YAML"
 version: "1.0"
@@ -349,5 +350,50 @@ assert_contains "$PR_VAL_BAD" "not defined in packages" "broken PR dangling grou
 assert_contains "$PR_VAL_BAD" "Unknown dependency" "broken PR unknown dependency detected"
 echo "  PASS: contributor PR tool addition & broken PR guardrail verified"
 
+echo "=== [5/5] Developer UX: bun init, JSON outputs, --missing/--outdated filters, doctor --offline/--strict ==="
+INIT_YAML="$SANDBOX/starter/bun.yaml"
+INIT_DRY="$(run_bun init --dry-run)"
+assert_contains "$INIT_DRY" "id: lazygit" "bun init --dry-run previews starter YAML"
+[ ! -f "$INIT_YAML" ] || { echo "[FAIL] bun init --dry-run created file"; exit 1; }
+
+INIT_OUT="$(run_bun init "$INIT_YAML")"
+assert_contains "$INIT_OUT" "Created starter manifest" "bun init creates manifest"
+[ -f "$INIT_YAML" ] || { echo "[FAIL] bun init did not write file"; exit 1; }
+
+# Overwrite protection without --force
+if run_bun init "$INIT_YAML" >/dev/null 2>&1; then
+    echo "[FAIL] expected bun init without --force to fail on existing file"
+    exit 1
+fi
+run_bun init "$INIT_YAML" --force >/dev/null
+
+# Validate JSON output on generated manifest
+VAL_JSON="$(run_bun -C "$INIT_YAML" validate --json)"
+assert_contains "$VAL_JSON" '"valid":true' "validate --json reports valid:true"
+
+# Check JSON + list JSON + doctor --offline --json
+CHK_JSON="$(run_bun -C "$TEAM_YAML" check --json)"
+assert_contains "$CHK_JSON" '"summary":' "check --json includes summary"
+assert_contains "$CHK_JSON" '"id":"zoxide"' "check --json includes zoxide"
+
+LIST_JSON="$(run_bun list --json)"
+assert_contains "$LIST_JSON" '"platform":"darwin"' "list --json includes platform"
+
+DOC_JSON="$(run_bun doctor --offline --json)"
+assert_contains "$DOC_JSON" '"remediations":' "doctor --offline --json includes remediations"
+assert_contains "$DOC_JSON" 'Skipped (--offline mode)' "doctor --offline skips network"
+
+# Check --missing filter excludes already-installed zoxide
+CHK_MISS="$(run_bun -C "$TEAM_YAML" check --missing)"
+if printf '%s\n' "$CHK_MISS" | grep -Fq "zoxide 0.9.6"; then
+    echo "[FAIL] check --missing should not list installed zoxide"
+    exit 1
+fi
+
+# Upgrade --outdated skips already up-to-date zoxide cleanly
+UPD_OUTD_NOOP="$(run_bun -C "$TEAM_YAML" upgrade --outdated zoxide)"
+assert_contains "$UPD_OUTD_NOOP" "already up to date" "upgrade --outdated no-op when up to date"
+echo "  PASS: bun init, JSON outputs, filters, doctor --offline, and upgrade --outdated verified"
+
 echo ""
-echo "[OK] All 4 Coffee Bun real-binary E2E functional test suites passed!"
+echo "[OK] All 5 Coffee Bun real-binary E2E functional test suites passed!"

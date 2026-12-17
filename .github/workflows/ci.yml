@@ -26,18 +26,13 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/zig" version
 
-      - name: Install up compiler
+      - name: Install up v0.3.0 compiler
         run: |
-          curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/up/main/install.sh | sh
+          curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/up/v0.3.0/install.sh | UP_VERSION=0.3.0 sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           export PATH="$HOME/.local/bin:$PATH"
-          git clone --depth 1 https://github.com/KennethanCeyer/up.git /tmp/up-main
-          rm -rf "$HOME/.local/share/up/runtime"
-          cp -R /tmp/up-main/runtime "$HOME/.local/share/up/runtime"
-          up build -O0 --no-cache -o /tmp/up-new /tmp/up-main/src/main.up
-          mv -f /tmp/up-new "$HOME/.local/bin/up"
-          rm -rf /tmp/up-main
-          up version
+          up version --verbose
+          up pin
 
       - name: Lint source and tests
         run: up lint src/ tests/
@@ -79,6 +74,41 @@ jobs:
           up build -O2 --target aarch64-macos -o dist-ci/bun-darwin-arm64 src/main.up
           up build -O2 --target x86_64-windows-gnu -o dist-ci/bun-windows-x86_64.exe src/main.up
           ls -lh dist-ci/
+
+  verify-website:
+    name: Website Build, SSR & HTML Entity Audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: "website/package-lock.json"
+
+      - name: Install website dependencies
+        working-directory: website
+        run: npm ci
+
+      - name: Install uptrans v0.2.0 compiler
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL "https://github.com/KennethanCeyer/uptrans/releases/download/v0.2.0/uptrans-linux-x86_64" \
+            -o "$HOME/.local/bin/uptrans"
+          chmod +x "$HOME/.local/bin/uptrans"
+          echo "UPTRANS_BIN=$HOME/.local/bin/uptrans" >> "$GITHUB_ENV"
+          echo "UPX_BIN=$HOME/.local/bin/uptrans" >> "$GITHUB_ENV"
+
+      - name: Build website & verify zero HTML entity leaks
+        working-directory: website
+        run: |
+          npm run build
+          npm run verify:entities
+          test -f dist/index.html
+          test -f dist/sitemap.xml
 
   verify-install-linux:
     name: Verify Install Guide (Clean Linux, No Compiler)
