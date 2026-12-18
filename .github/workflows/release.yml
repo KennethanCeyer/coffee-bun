@@ -45,7 +45,7 @@ jobs:
 
       - name: Install up compiler
         run: |
-          curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/up/main/install.sh | sh
+          curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/up/v0.4.1/install.sh | UP_VERSION=v0.4.1 sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           export PATH="$HOME/.local/bin:$PATH"
           git clone --depth 1 https://github.com/KennethanCeyer/up.git /tmp/up-main
