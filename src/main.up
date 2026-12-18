@@ -3,24 +3,28 @@
 import os
 import term
 import liveExecEnv from exec_env
+import resolveColorPreference, isInteractiveTerminal from ui
 import cmdDispatchWithEnv from commands
 
 func main() {
     rawArgs = os.args()
+    noColorEnv = os.env("NO_COLOR")
+    termEnv = os.env("TERM")
+    stdoutIsTty = term.isTty()
+
+    term.setColor(resolveColorPreference(rawArgs, noColorEnv, termEnv, stdoutIsTty))
+
     filtered = List<str>()
     for i in range(1, len(rawArgs)) {
         a = rawArgs[i]
-        if a == "--no-color" {
-            term.setColor(false)
-        } else if a == "--color" {
-            term.setColor(true)
-        } else {
+        if a != "--no-color" && a != "--color" {
             filtered.push(a)
         }
     }
 
     env = liveExecEnv()
-    rc = cmdDispatchWithEnv(filtered, env, true)
+    allowTui = isInteractiveTerminal(stdoutIsTty, termEnv)
+    rc = cmdDispatchWithEnv(filtered, env, allowTui)
     if rc != 0 {
         os.exit(rc)
     }

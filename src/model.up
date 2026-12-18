@@ -304,18 +304,44 @@ class Hooks {
     }
 }
 
-## Declarative bun.yaml configuration overlay.
+## Structured syntax or schema diagnostic emitted while parsing bun.yaml / bun.toml.
+class ConfigDiagnostic {
+    line: int
+    severity: str
+    field: str
+    message: str
+    hint: str
+
+    func init(line: int, severity: str, field: str, message: str, hint: str) {
+        this.line = line
+        this.severity = severity
+        this.field = field
+        this.message = message
+        this.hint = hint
+    }
+}
+
+## Declarative bun.yaml / bun.toml configuration overlay.
 class BunConfig {
     version: str
     groups: List<PackageGroup>
     packages: List<Package>
+    pkgLineNumbers: List<int>
     hooks: Hooks
+    diagnostics: List<ConfigDiagnostic>
 
     func init() {
         this.version = "1.0"
         this.groups = List<PackageGroup>()
         this.packages = List<Package>()
+        this.pkgLineNumbers = List<int>()
         this.hooks = Hooks()
+        this.diagnostics = List<ConfigDiagnostic>()
+    }
+
+    ## Records a line-numbered configuration diagnostic with an actionable fix example.
+    func addDiagnostic(line: int, severity: str, field: str, message: str, hint: str) {
+        this.diagnostics.push(ConfigDiagnostic(line, severity, field, message, hint))
     }
 }
 

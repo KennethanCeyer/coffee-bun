@@ -4,6 +4,7 @@ import {
     PACKAGE_GROUPS,
     CONFIG_PRESETS,
     isGroupSupportedOnOs,
+    generateOneLineInstallCmd,
     generateInstallCli,
     generateBunYaml,
     generateDoctorReport
@@ -24,6 +25,8 @@ export func PlaygroundPage({ navigate }) {
     const [customType, setCustomType] = useState("brew_formula")
     const [outTab, setOutTab] = useState("cli")
     const [copied, setCopied] = useState(false)
+    const [copiedCmd, setCopiedCmd] = useState(false)
+    const [liveAnnouncement, setLiveAnnouncement] = useState("")
 
     const isSelected = (id) => {
         for (let i = 0; i < selectedIds.length; i = i + 1) {
@@ -42,8 +45,10 @@ export func PlaygroundPage({ navigate }) {
 
     const applyPreset = (preset) => {
         setSelectedIds([...preset.groups])
+        setLiveAnnouncement("Applied " + preset.label + " preset")
     }
 
+    const oneLineCmd = generateOneLineInstallCmd(osId, selectedIds, customPkg)
     const cliOutput = generateInstallCli(osId, selectedIds, customPkg)
     const yamlOutput = generateBunYaml(osId, selectedIds, customPkg, customType)
     const doctorOutput = generateDoctorReport(osId, selectedIds, customPkg)
@@ -56,12 +61,24 @@ export func PlaygroundPage({ navigate }) {
 
     const activeCount = PACKAGE_GROUPS.filter((g) => isSelected(g.id) && isGroupSupportedOnOs(g, osId)).length
 
-    const handleCopy = () => {
+    const copyText = (text) => {
         if typeof navigator !== "undefined" && navigator.clipboard {
-            navigator.clipboard.writeText(activeOutput).catch(() => {})
+            navigator.clipboard.writeText(text).catch(() => {})
         }
+    }
+
+    const handleCopy = () => {
+        copyText(activeOutput)
         setCopied(true)
-        setTimeout(() => setCopied(false), 1600)
+        setLiveAnnouncement("Copied " + (outTab === "yaml" ? "bun.yaml manifest" : outTab === "doctor" ? "bun doctor report" : "full install script") + " to clipboard")
+        setTimeout(() => setCopied(false), 1800)
+    }
+
+    const handleCopyQuickCmd = () => {
+        copyText(oneLineCmd)
+        setCopiedCmd(true)
+        setLiveAnnouncement("Copied install command: " + oneLineCmd)
+        setTimeout(() => setCopiedCmd(false), 1800)
     }
 
     const go = (e, path) => {
@@ -168,10 +185,25 @@ export func PlaygroundPage({ navigate }) {
                 </div>
 
                 <div className="pg-pane">
+                    <div className="cfg-quick-bar" aria-label="One-click install command for selected packages">
+                        <code className="cfg-quick-cmd">{oneLineCmd}</code>
+                        <button
+                            type="button"
+                            className={copiedCmd ? "code-action-btn is-copied" : "code-action-btn"}
+                            onClick={handleCopyQuickCmd}
+                            aria-label={copiedCmd ? "Copied install command" : "Copy one-click install command"}
+                        >
+                            <i className={copiedCmd ? "ri-check-line" : "ri-file-copy-line"} aria-hidden="true" />
+                            <span>{copiedCmd ? "Copied!" : "Copy Cmd"}</span>
+                        </button>
+                    </div>
+
                     <div className="pg-bar">
-                        <div className="tab-strip" style={{ padding: "2px" }}>
+                        <div className="tab-strip" role="tablist" aria-label="Generated output format" style={{ padding: "2px" }}>
                             <button
                                 type="button"
+                                role="tab"
+                                aria-selected={outTab === "cli"}
                                 className={outTab === "cli" ? "tab-btn is-active" : "tab-btn"}
                                 style={{ minHeight: "30px", padding: "4px 10px", fontSize: "12px" }}
                                 onClick={() => setOutTab("cli")}
@@ -180,6 +212,8 @@ export func PlaygroundPage({ navigate }) {
                             </button>
                             <button
                                 type="button"
+                                role="tab"
+                                aria-selected={outTab === "yaml"}
                                 className={outTab === "yaml" ? "tab-btn is-active" : "tab-btn"}
                                 style={{ minHeight: "30px", padding: "4px 10px", fontSize: "12px" }}
                                 onClick={() => setOutTab("yaml")}
@@ -188,6 +222,8 @@ export func PlaygroundPage({ navigate }) {
                             </button>
                             <button
                                 type="button"
+                                role="tab"
+                                aria-selected={outTab === "doctor"}
                                 className={outTab === "doctor" ? "tab-btn is-active" : "tab-btn"}
                                 style={{ minHeight: "30px", padding: "4px 10px", fontSize: "12px" }}
                                 onClick={() => setOutTab("doctor")}
@@ -197,15 +233,21 @@ export func PlaygroundPage({ navigate }) {
                         </div>
 
                         <div className="code-actions">
-                            <span className="pg-status tnum">{activeCount} group(s)</span>
-                            <button type="button" className="code-action-btn" onClick={handleCopy} aria-label="Copy generated output">
+                            <span className="pg-status tnum" aria-live="polite">{activeCount} group(s)</span>
+                            <button
+                                type="button"
+                                className={copied ? "code-action-btn is-copied" : "code-action-btn"}
+                                onClick={handleCopy}
+                                aria-label={copied ? "Copied generated output" : "Copy generated output"}
+                            >
                                 <i className={copied ? "ri-check-line" : "ri-file-copy-line"} aria-hidden="true" />
                                 <span>{copied ? "Copied" : "Copy"}</span>
                             </button>
                         </div>
                     </div>
 
-                    <pre className="pg-output">{activeOutput}</pre>
+                    <pre className="pg-output" role="tabpanel" tabIndex={0} aria-label="Generated configuration output">{activeOutput}</pre>
+                    <span className="sr-only" role="status" aria-live="polite">{liveAnnouncement}</span>
                 </div>
             </div>
 

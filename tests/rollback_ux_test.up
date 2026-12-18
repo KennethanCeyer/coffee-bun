@@ -1,0 +1,433 @@
+##! Tests for atomic swap, automatic rollback on install/upgrade failure, YAML/TOML line diagnostics, NO_COLOR/non-TTY, JSON outputs, typo suggestions, and shell completions.
+
+import os
+import file
+import path
+import process
+import json
+import term
+import CAT_SYSTEM, CAT_CLI_TOOLS, TYPE_BREW_FORMULA, TYPE_SCRIPT, TYPE_GIT_REPO, STATUS_SUCCESS, STATUS_FAILED, Package, Hooks, CheckSummary, shellQuote from model
+import allDefaultGroups, allDefaultPackages from registry
+import parseBunYaml, parseBunToml, loadConfigFile, findConfigFile from yaml_config
+import validateCatalog, validateBunConfigOverlay, formatValidationReport, formatValidationReportJson from catalog_validator
+import ExecEnv from exec_env
+import atomicCopyFile, atomicSwapBinary, SnapshotTransaction, installPackage, installPackages, updatePackages from installer
+import atomicWriteText from shell_cfg
+import resolveColorPreference, isInteractiveTerminal, renderStatusJson, renderOutdatedJson from ui
+import editDistance, suggestCommand, suggestBrewAction, suggestPackageTarget, generateCompletionScript, cmdDispatchWithEnv from commands
+
+func makeUxSandbox(tag: str) -> str {
+    root = path.join(file.tempDir(), "cb_ux_" + tag + "_" + str(os.pid()))
+    process.exec("rm -rf " + shellQuote(root))
+    file.mkdirAll(root)
+    return root
+}
+
+test "atomic swap and automatic rollback restore binaries, configs, and directories on failure" {
+    term.setColor(false)
+    root = makeUxSandbox("rollback")
+
+    # 1. atomicWriteText & atomicCopyFile & atomicSwapBinary
+    cfgFile = path.join(root, "sub/atomic.txt")
+    assertTrue(atomicWriteText(cfgFile, "version-1"))
+    assertEq(file.readAll(cfgFile), "version-1")
+    assertFalse(atomicCopyFile(path.join(root, "does-not-exist"), cfgFile))
+
+    binDir = path.join(root, ".local/bin")
+    file.mkdirAll(binDir)
+    targetBin = path.join(binDir, "mytool")
+    newBin = path.join(root, "mytool-v2")
+    file.writeAll(targetBin, "#!/bin/sh\necho v1\n")
+    file.writeAll(newBin, "#!/bin/sh\necho v2\n")
+    backupDir = path.join(root, "swap-bak")
+
+    assertTrue(atomicSwapBinary(newBin, targetBin, backupDir, "linux"))
+    assertEq(file.readAll(targetBin), "#!/bin/sh\necho v2\n")
+    assertFalse(atomicSwapBinary(path.join(root, "missing-bin"), targetBin, backupDir, "linux"))
+
+    # 2. Failure simulation: live installPackage corrupts existing binary, ~/.zshrc, and installPath dir, then exits 1 -> automatic rollback restores all 3!
+    zshrc = path.join(root, ".zshrc")
+    file.writeAll(zshrc, "# original zshrc\nexport FOO=1\n")
+
+    instDir = path.join(root, "plugin-dir")
+    file.mkdirAll(instDir)
+    file.writeAll(path.join(instDir, "state.txt"), "clean-v1")
+
+    liveEnv = ExecEnv("linux", root, root)
+    pFail = Package("mytool", "My Tool", "d", CAT_CLI_TOOLS, TYPE_SCRIPT)
+    pFail.binaryName = "mytool"
+    pFail.installPath = instDir
+    pFail.installCmd = "echo CORRUPT > " + shellQuote(targetBin) + " && echo BROKEN > " + shellQuote(zshrc) + " && echo DIRTY > " + shellQuote(path.join(instDir, "state.txt")) + " && exit 2"
+
+    evFail = installPackage(liveEnv, pFail)
+    assertEq(evFail.status, STATUS_FAILED)
+    assertTrue(evFail.message.contains("rolled back"))
+    assertFalse(pFail.installed)
+    assertEq(file.readAll(targetBin), "#!/bin/sh\necho v2\n")
+    assertEq(file.readAll(zshrc), "# original zshrc\nexport FOO=1\n")
+    assertEq(file.readAll(path.join(instDir, "state.txt")), "clean-v1")
+
+    # 3. Failure simulation: fresh install creates partial file & dir then fails -> rollback deletes partial artifacts!
+    partialFile = path.join(root, "partial.marker")
+    partialDir = path.join(root, "partial-dir")
+    pPartial = Package("part-tool", "Partial Tool", "d", CAT_CLI_TOOLS, TYPE_SCRIPT)
+    pPartial.checkFile = partialFile
+    pPartial.installPath = partialDir
+    pPartial.installCmd = "echo half > " + shellQuote(partialFile) + " && mkdir -p " + shellQuote(partialDir) + " && echo x > " + shellQuote(path.join(partialDir, "a")) + " && exit 1"
+
+    evPart = installPackage(liveEnv, pPartial)
+    assertEq(evPart.status, STATUS_FAILED)
+    assertTrue(evPart.message.contains("rolled back"))
+    assertFalse(file.exists(partialFile))
+    assertFalse(file.exists(partialDir))
+
+    # 4. Failure simulation: post_install hook corrupts ~/.zshrc and fails -> rollback restores ~/.zshrc
+    pOk = Package("ok-tool", "OK Tool", "d", CAT_CLI_TOOLS, TYPE_SCRIPT)
+    pOk.checkFile = path.join(root, "ok.marker")
+    pOk.installCmd = "echo ok > " + shellQuote(pOk.checkFile)
+    tList = List<Package>()
+    tList.push(pOk)
+    hooks = Hooks()
+    hooks.postInstall = "echo BROKEN_POST > " + shellQuote(zshrc) + " && exit 3"
+    evsPost = installPackages(liveEnv, tList, hooks)
+    assertEq(len(evsPost), 2)
+    assertEq(evsPost[0].status, STATUS_SUCCESS)
+    assertEq(evsPost[1].status, STATUS_FAILED)
+    assertTrue(evsPost[1].message.contains("rolled back"))
+    assertEq(file.readAll(zshrc), "# original zshrc\nexport FOO=1\n")
+
+    # 5. Failure simulation: live updatePackages fails mid-upgrade -> restores previous binary and installPath
+    pUpd = Package("mytool", "My Tool", "d", CAT_CLI_TOOLS, TYPE_SCRIPT)
+    pUpd.installed = true
+    pUpd.outdated = true
+    pUpd.binaryName = "mytool"
+    pUpd.installPath = instDir
+    pUpd.updateCmd = "echo CORRUPT_UPD > " + shellQuote(targetBin) + " && rm -rf " + shellQuote(instDir) + " && exit 4"
+    uList = List<Package>()
+    uList.push(pUpd)
+    uEvs = updatePackages(liveEnv, uList)
+    assertEq(len(uEvs), 1)
+    assertEq(uEvs[0].status, STATUS_FAILED)
+    assertTrue(uEvs[0].message.contains("rolled back"))
+    assertTrue(pUpd.outdated)
+    assertEq(file.readAll(targetBin), "#!/bin/sh\necho v2\n")
+    assertEq(file.readAll(path.join(instDir, "state.txt")), "clean-v1")
+
+    # SnapshotTransaction duplicate tracking & commit cleanup
+    tx = SnapshotTransaction(root, "linux")
+    tx.snapshotPath(targetBin, "b")
+    tx.snapshotPath(targetBin, "b")
+    tx.snapshotPath("", "empty")
+    assertEq(len(tx.records), 1)
+    tx.commit()
+    assertEq(len(tx.records), 0)
+
+    process.exec("rm -rf " + shellQuote(root))
+}
+
+test "YAML and TOML config parser produces exact line numbers, fix examples, and handles boundary inputs" {
+    term.setColor(false)
+    root = makeUxSandbox("cfg_diag")
+
+    # Boundary: empty and comment-only YAML & TOML
+    emptyYaml = parseBunYaml("\n# only comments\r\n", root)
+    assertEq(len(emptyYaml.diagnostics), 0)
+    assertEq(len(emptyYaml.packages), 0)
+
+    emptyToml = parseBunToml("\n# only comments\r\n", root)
+    assertEq(len(emptyToml.diagnostics), 0)
+    assertEq(len(emptyToml.packages), 0)
+
+    # Malformed YAML covering tabs, TOML syntax in YAML, bad top-level, bad hooks, bad groups, bad packages, unclosed quotes/lists, bad bool
+    badYaml = "version: \"1.0\n" +
+        "bad_top = 123\n" +
+        "not_a_mapping\n" +
+        "unknown_root: foo\n" +
+        "hooks:\n" +
+        "  bad_hook_line\n" +
+        "  weird_hook: \"echo x\"\n" +
+        "  pre_install: \"unclosed\n" +
+        "groups:\n" +
+        "  - invalid_group_entry\n" +
+        "  - category: \"Team\n" +
+        "    bad_gfield: 1\n" +
+        "    missing_colon_group\n" +
+        "    packages: [lazygit, zoxide\n" +
+        "    title: \"Unclosed\n" +
+        "packages:\n" +
+        "\t- id: tab-indented\n" +
+        "  - bad_pkg_header\n" +
+        "  - id: lazygit\n" +
+        "    name: \"Lazygit\n" +
+        "    bad_pfield: 123\n" +
+        "    missing_colon_pkg\n" +
+        "    is_cask: maybe\n" +
+        "    supported_os: [darwin, linux\n" +
+        "  - id: lazygit\n" +
+        "    name: \"Dup Lazygit\"\n" +
+        "    type: \"brew_formula\"\n" +
+        "    brew_name: \"lazygit\"\n" +
+        "    binary_name: \"lazygit\"\n" +
+        "  - name: \"Missing ID\"\n"
+
+    cfgBad = parseBunYaml(badYaml, root)
+    assertGt(len(cfgBad.diagnostics), 10)
+    # Line 1: unclosed quote in version
+    assertEq(cfgBad.diagnostics[0].line, 1)
+    assertTrue(cfgBad.diagnostics[0].hint.contains("Example:"))
+    # Line 2: TOML-style '=' inside YAML
+    assertEq(cfgBad.diagnostics[1].line, 2)
+    assertTrue(cfgBad.diagnostics[1].message.contains("TOML"))
+    # Check tab indentation reported at line 17
+    foundTab = false
+    for di in range(len(cfgBad.diagnostics)) {
+        if cfgBad.diagnostics[di].field == "indent" {
+            assertEq(cfgBad.diagnostics[di].line, 17)
+            assertTrue(cfgBad.diagnostics[di].hint.contains("spaces"))
+            foundTab = true
+        }
+    }
+    assertTrue(foundTab)
+
+    # Validate overlay report renders exact line numbers + Fix hints in both text and JSON
+    vRep = validateCatalog(allDefaultGroups(), allDefaultPackages(root, "darwin"))
+    validateBunConfigOverlay(cfgBad, vRep)
+    assertFalse(vRep.isValid())
+    repTxt = formatValidationReport(vRep, "bad.yaml")
+    assertTrue(repTxt.contains("(line 17)"))
+    assertTrue(repTxt.contains("Fix:"))
+    assertTrue(repTxt.contains("Duplicate package id in bun.yaml"))
+    assertTrue(repTxt.contains("First defined on line 19"))
+
+    repJson = formatValidationReportJson(vRep, "bad.yaml")
+    parsedRep = json.parse(repJson)
+    assertTrue(parsedRep.isValid())
+    assertFalse(parsedRep.get("valid").asBool())
+    assertGt(parsedRep.get("issues").len(), 10)
+
+    # Valid bun.toml round-trip + discovery + validation
+    goodToml = "version = \"1.0\"\n\n" +
+        "[hooks]\n" +
+        "pre_install = \"echo pre\"\n" +
+        "post_install = \"echo post\"\n\n" +
+        "[[groups]]\n" +
+        "category = \"Toml Tools\"\n" +
+        "title = \"Toml Tools\"\n" +
+        "description = \"Loaded from bun.toml\"\n" +
+        "icon = \"[toml]\"\n" +
+        "packages = [\"lazygit\"]\n\n" +
+        "[[packages]]\n" +
+        "id = \"lazygit\"\n" +
+        "name = \"Lazygit\"\n" +
+        "description = \"Terminal UI for git\"\n" +
+        "category = \"Toml Tools\"\n" +
+        "type = \"brew_formula\"\n" +
+        "brew_name = \"lazygit\"\n" +
+        "binary_name = \"lazygit\"\n" +
+        "install_path = \"~/.config/lazygit\"\n" +
+        "supported_os = [\"darwin\", \"linux\"]\n"
+
+    tomlPath = path.join(root, "bun.toml")
+    file.writeAll(tomlPath, goodToml)
+    assertEq(findConfigFile("", root, root), tomlPath)
+
+    loadedToml = loadConfigFile(tomlPath, root)
+    assertEq(len(loadedToml.diagnostics), 0)
+    assertEq(loadedToml.version, "1.0")
+    assertEq(loadedToml.hooks.preInstall, "echo pre")
+    assertEq(loadedToml.hooks.postInstall, "echo post")
+    assertEq(len(loadedToml.groups), 1)
+    assertEq(loadedToml.groups[0].packageIds[0], "lazygit")
+    assertEq(len(loadedToml.packages), 1)
+    assertEq(loadedToml.packages[0].id, "lazygit")
+    assertTrue(loadedToml.packages[0].installPath.contains(root))
+
+    # Malformed TOML diagnostics with exact line numbers & fix hints
+    badToml = "version = \"1.0\n" +
+        "bad_top = 1\n" +
+        "no_equals_here\n" +
+        "[unclosed_table\n" +
+        "[[unclosed_arr]\n" +
+        "[[unknown_arr]]\n" +
+        "[unknown_sec]\n" +
+        "[hooks]\n" +
+        "bad_hook = \"x\"\n" +
+        "pre_install = \"unclosed\n" +
+        "[[groups]]\n" +
+        "bad_gf = \"x\"\n" +
+        "title = \"unclosed\n" +
+        "packages = [\"a\", \"b\"\n" +
+        "[[packages]]\n" +
+        "id = \"t1\"\n" +
+        "unknown_f = \"x\"\n" +
+        "is_cask = nope\n" +
+        "supported_os = [\"darwin\"\n"
+
+    cfgBadToml = parseBunToml(badToml, root)
+    assertGt(len(cfgBadToml.diagnostics), 10)
+    assertEq(cfgBadToml.diagnostics[0].line, 1)
+    assertTrue(cfgBadToml.diagnostics[0].hint.contains("version = \"1.0\""))
+
+    process.exec("rm -rf " + shellQuote(root))
+}
+
+test "CLI UX: NO_COLOR/non-TTY, typo suggestions, completions, and status/outdated/version/brew JSON" {
+    term.setColor(false)
+    root = makeUxSandbox("cli_ux")
+
+    # 1. NO_COLOR / --no-color / --color / TERM=dumb / non-TTY
+    emptyArgs = List<str>()
+    assertTrue(resolveColorPreference(emptyArgs, "", "xterm-256color", true))
+    assertFalse(resolveColorPreference(emptyArgs, "1", "xterm-256color", true))
+    assertFalse(resolveColorPreference(emptyArgs, "", "dumb", true))
+    assertFalse(resolveColorPreference(emptyArgs, "", "xterm-256color", false))
+
+    forceColor = List<str>()
+    forceColor.push("--color")
+    assertTrue(resolveColorPreference(forceColor, "1", "dumb", false))
+
+    forceNoColor = List<str>()
+    forceNoColor.push("--color")
+    forceNoColor.push("--no-color")
+    assertFalse(resolveColorPreference(forceNoColor, "", "xterm-256color", true))
+
+    assertTrue(isInteractiveTerminal(true, "xterm-256color"))
+    assertFalse(isInteractiveTerminal(false, "xterm-256color"))
+    assertFalse(isInteractiveTerminal(true, "dumb"))
+
+    # 2. Levenshtein edit distance & "Did you mean?" suggestions
+    assertEq(editDistance("", "abc"), 3)
+    assertEq(editDistance("abc", ""), 3)
+    assertEq(editDistance("doctor", "doctro"), 2)
+    assertEq(suggestCommand("doctro"), "doctor")
+    assertEq(suggestCommand("instal"), "install")
+    assertEq(suggestCommand("outdatd"), "outdated")
+    assertEq(suggestCommand("statsu"), "status")
+    assertEq(suggestCommand("completin"), "completion")
+    assertEq(suggestCommand("zzzzzzzzzz"), "")
+    assertEq(suggestBrewAction("statu"), "status")
+    assertEq(suggestBrewAction("zzzzz"), "")
+
+    defPkgs = allDefaultPackages(root, "darwin")
+    assertEq(suggestPackageTarget("zoxid", defPkgs), "zoxide")
+    assertEq(suggestPackageTarget("zzzzzzzzzz", defPkgs), "")
+
+    # 3. Shell completion scripts (bash, zsh, fish, pwsh, powershell)
+    assertTrue(generateCompletionScript("bash").contains("_coffee_bun_completions"))
+    assertTrue(generateCompletionScript("zsh").contains("#compdef bun coffee-bun"))
+    assertTrue(generateCompletionScript("fish").contains("__fish_use_subcommand"))
+    assertTrue(generateCompletionScript("pwsh").contains("Register-ArgumentCompleter"))
+    assertTrue(generateCompletionScript("powershell").contains("Register-ArgumentCompleter"))
+    assertEq(generateCompletionScript("tcsh"), "")
+
+    # 4. JSON serializers for status and outdated
+    p1 = Package("zoxide", "Zoxide", "d", CAT_CLI_TOOLS, TYPE_BREW_FORMULA)
+    p1.installed = true
+    p1.outdated = true
+    p1.version = "0.9.5"
+    p1.latestVersion = "0.9.6"
+    pList = List<Package>()
+    pList.push(p1)
+    sum = CheckSummary()
+    sum.total = 1
+    sum.installed = 1
+    sum.outdated = 1
+
+    stJson = renderStatusJson(pList, sum, "darwin", "", true, "Homebrew 4.4.0", "/opt/homebrew")
+    parsedSt = json.parse(stJson)
+    assertTrue(parsedSt.isValid())
+    assertTrue(parsedSt.get("brew").get("installed").asBool())
+    assertEq(parsedSt.get("summary").get("outdated").asInt(), 1)
+
+    outJson = renderOutdatedJson(pList, "darwin", "")
+    parsedOut = json.parse(outJson)
+    assertTrue(parsedOut.isValid())
+    assertEq(parsedOut.get("outdatedCount").asInt(), 1)
+
+    # 5. CLI subcommand dispatch for status, outdated, version --json, brew status --json, completion, and typo commands
+    mac = ExecEnv("darwin", root, root)
+    mac.setMockBin("brew", true)
+    mac.setMockBin("zoxide", true)
+    mac.setMockCmd("brew --version", 0, "Homebrew 4.4.0")
+    mac.setMockCmd("brew --prefix", 0, "/opt/homebrew")
+    mac.setMockCmd("brew list --formula", 0, "zoxide\n")
+    mac.setMockCmd("brew list --cask", 0, "")
+    mac.setMockCmd("brew outdated --json=v2", 0, "{\"formulae\":[{\"name\":\"zoxide\",\"installed_versions\":[\"0.9.5\"],\"current_version\":\"0.9.6\"}],\"casks\":[]}")
+    mac.setMockCmd("zoxide --version", 0, "zoxide 0.9.5")
+
+    aStatus = List<str>()
+    aStatus.push("status")
+    assertEq(cmdDispatchWithEnv(aStatus, mac, false), 0)
+
+    aStatusJson = List<str>()
+    aStatusJson.push("status")
+    aStatusJson.push("--json")
+    assertEq(cmdDispatchWithEnv(aStatusJson, mac, false), 0)
+
+    aOutd = List<str>()
+    aOutd.push("outdated")
+    assertEq(cmdDispatchWithEnv(aOutd, mac, false), 0)
+
+    aOutdJson = List<str>()
+    aOutdJson.push("outdated")
+    aOutdJson.push("--json")
+    assertEq(cmdDispatchWithEnv(aOutdJson, mac, false), 0)
+
+    # Zero outdated branch
+    macClean = ExecEnv("linux", root, root)
+    macClean.setMockBin("apt-get", true)
+    assertEq(cmdDispatchWithEnv(aOutd, macClean, false), 0)
+
+    aVerJson = List<str>()
+    aVerJson.push("version")
+    aVerJson.push("--json")
+    assertEq(cmdDispatchWithEnv(aVerJson, mac, false), 0)
+
+    aBrewJson = List<str>()
+    aBrewJson.push("brew")
+    aBrewJson.push("status")
+    aBrewJson.push("--json")
+    assertEq(cmdDispatchWithEnv(aBrewJson, mac, false), 0)
+
+    # completion dispatch
+    aCompBash = List<str>()
+    aCompBash.push("completion")
+    aCompBash.push("bash")
+    assertEq(cmdDispatchWithEnv(aCompBash, mac, false), 0)
+
+    aCompEmpty = List<str>()
+    aCompEmpty.push("completion")
+    assertEq(cmdDispatchWithEnv(aCompEmpty, mac, false), 1)
+
+    aCompTypo = List<str>()
+    aCompTypo.push("completion")
+    aCompTypo.push("zshh")
+    assertEq(cmdDispatchWithEnv(aCompTypo, mac, false), 1)
+
+    aCompBad = List<str>()
+    aCompBad.push("completion")
+    aCompBad.push("unknownshell")
+    assertEq(cmdDispatchWithEnv(aCompBad, mac, false), 1)
+
+    # Typo commands return exit 1 cleanly
+    aTypoCmd = List<str>()
+    aTypoCmd.push("doctro")
+    assertEq(cmdDispatchWithEnv(aTypoCmd, mac, false), 1)
+
+    aTypoBrew = List<str>()
+    aTypoBrew.push("brew")
+    aTypoBrew.push("statu")
+    assertEq(cmdDispatchWithEnv(aTypoBrew, mac, false), 1)
+
+    aTypoInst = List<str>()
+    aTypoInst.push("install")
+    aTypoInst.push("zoxid")
+    assertEq(cmdDispatchWithEnv(aTypoInst, mac, false), 1)
+
+    aTypoUpd = List<str>()
+    aTypoUpd.push("upgrade")
+    aTypoUpd.push("zoxid")
+    assertEq(cmdDispatchWithEnv(aTypoUpd, mac, false), 1)
+
+    process.exec("rm -rf " + shellQuote(root))
+}

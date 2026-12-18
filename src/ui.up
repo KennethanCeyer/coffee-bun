@@ -4,6 +4,31 @@ import io
 import term
 import BUN_VERSION, Package, PackageGroup, CheckSummary, InstallEvent, STATUS_SUCCESS, STATUS_FAILED, STATUS_WAITING_ACTION, subStr, jsonEscape from model
 
+## Resolves whether ANSI colors should be enabled respecting --no-color, --color, NO_COLOR, TERM=dumb, and TTY status.
+func resolveColorPreference(rawArgs: List<str>, noColorEnv: str, termEnv: str, stdoutIsTty: bool) -> bool {
+    explicit = 0
+    for i in range(len(rawArgs)) {
+        a = rawArgs[i]
+        if a == "--no-color" {
+            explicit = -1
+        } else if a == "--color" {
+            explicit = 1
+        }
+    }
+    if explicit == -1 { return false }
+    if explicit == 1 { return true }
+    if noColorEnv != "" { return false }
+    if termEnv.toLower().trim() == "dumb" { return false }
+    return stdoutIsTty
+}
+
+## Returns true only when stdout is an interactive terminal (not piped/dumb) so spinners and ANSI cursor codes stay safe.
+func isInteractiveTerminal(stdoutIsTty: bool, termEnv: str) -> bool {
+    if !stdoutIsTty { return false }
+    if termEnv.toLower().trim() == "dumb" { return false }
+    return true
+}
+
 ## Returns the unstyled 6-line Coffee Bun half-block ASCII banner.
 func asciiHeaderRaw() -> str {
     return "        ▄▄██████▄▄         ▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀\n" +
@@ -134,6 +159,38 @@ func renderCheckJson(pkgs: List<Package>, sum: CheckSummary, plat: str, configPa
         outdStr = "false"
         if p.outdated { outdStr = "true" }
         sb.append("{\"id\":\"" + jsonEscape(p.id) + "\",\"name\":\"" + jsonEscape(p.name) + "\",\"category\":\"" + jsonEscape(p.category) + "\",\"installed\":" + instStr + ",\"outdated\":" + outdStr + ",\"version\":\"" + jsonEscape(p.version) + "\",\"latestVersion\":\"" + jsonEscape(p.latestVersion) + "\"}")
+    }
+    sb.append("]}\n")
+    return sb.str()
+}
+
+## Renders a machine-readable JSON outdated packages report for `bun outdated --json`.
+func renderOutdatedJson(outdatedPkgs: List<Package>, plat: str, configPath: str) -> str {
+    sb = StrBuf()
+    sb.append("{\"platform\":\"" + jsonEscape(plat) + "\",\"configPath\":\"" + jsonEscape(configPath) + "\",\"outdatedCount\":" + str(len(outdatedPkgs)) + ",\"packages\":[")
+    for i in range(len(outdatedPkgs)) {
+        if i > 0 { sb.append(",") }
+        p = outdatedPkgs[i]
+        sb.append("{\"id\":\"" + jsonEscape(p.id) + "\",\"name\":\"" + jsonEscape(p.name) + "\",\"category\":\"" + jsonEscape(p.category) + "\",\"currentVersion\":\"" + jsonEscape(p.version) + "\",\"latestVersion\":\"" + jsonEscape(p.latestVersion) + "\"}")
+    }
+    sb.append("]}\n")
+    return sb.str()
+}
+
+## Renders a machine-readable JSON status overview for `bun status --json`.
+func renderStatusJson(pkgs: List<Package>, sum: CheckSummary, plat: str, configPath: str, brewInstalled: bool, brewVersion: str, brewPrefix: str) -> str {
+    sb = StrBuf()
+    brewInstStr = "false"
+    if brewInstalled { brewInstStr = "true" }
+    sb.append("{\"version\":\"" + jsonEscape(BUN_VERSION) + "\",\"platform\":\"" + jsonEscape(plat) + "\",\"configPath\":\"" + jsonEscape(configPath) + "\",\"summary\":{\"total\":" + str(sum.total) + ",\"installed\":" + str(sum.installed) + ",\"outdated\":" + str(sum.outdated) + ",\"missing\":" + str(sum.missing) + "},\"brew\":{\"installed\":" + brewInstStr + ",\"version\":\"" + jsonEscape(brewVersion) + "\",\"prefix\":\"" + jsonEscape(brewPrefix) + "\"},\"packages\":[")
+    for i in range(len(pkgs)) {
+        if i > 0 { sb.append(",") }
+        p = pkgs[i]
+        instStr = "false"
+        if p.installed { instStr = "true" }
+        outdStr = "false"
+        if p.outdated { outdStr = "true" }
+        sb.append("{\"id\":\"" + jsonEscape(p.id) + "\",\"name\":\"" + jsonEscape(p.name) + "\",\"installed\":" + instStr + ",\"outdated\":" + outdStr + ",\"version\":\"" + jsonEscape(p.version) + "\",\"latestVersion\":\"" + jsonEscape(p.latestVersion) + "\"}")
     }
     sb.append("]}\n")
     return sb.str()

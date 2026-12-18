@@ -1,12 +1,222 @@
-##! Cross-platform installation, update, hook execution, and Sudo Watcher engine.
+##! Cross-platform installation, update, atomic swap, automatic rollback, hook execution, and Sudo Watcher engine.
 
+import os
 import file
 import path
+import process
+import time
 import Package, Hooks, InstallEvent, TYPE_BREW_FORMULA, TYPE_BREW_CASK, TYPE_GIT_REPO, TYPE_FONT, TYPE_ITERM_CONFIG, TYPE_VIM_RUNTIME, TYPE_SCRIPT, TYPE_COMMAND, TYPE_CUSTOM, STATUS_INSTALLING, STATUS_WAITING_ACTION, STATUS_SUCCESS, STATUS_FAILED, STATUS_SKIPPED, shellQuote from model
 import ExecEnv from exec_env
 import detectLinuxPkgManager, detectWindowsPkgManager, hasAnyBrewPackage from checker
 import resolveCategoryAlias from registry
 import ShellConfigurator from shell_cfg
+
+## Tracks a single file, binary, or directory snapshot for automatic rollback.
+class BackupRecord {
+    targetPath: str
+    backupPath: str
+    existedBefore: bool
+    isDir: bool
+
+    func init(targetPath: str, backupPath: str, existedBefore: bool, isDir: bool) {
+        this.targetPath = targetPath
+        this.backupPath = backupPath
+        this.existedBefore = existedBefore
+        this.isDir = isDir
+    }
+}
+
+## Atomically copies a file (preserving binary bytes) via sibling temp file and rename swap.
+func atomicCopyFile(srcPath: str, dstPath: str) -> bool {
+    if !file.exists(srcPath) || file.isDir(srcPath) {
+        return false
+    }
+    parent = path.dir(dstPath)
+    if parent != "" && parent != "." && !file.isDir(parent) {
+        file.mkdirAll(parent)
+    }
+    data = file.readBytes(srcPath)
+    tmpPath = dstPath + ".bun." + str(os.pid()) + ".tmp"
+    wrote = file.writeBytes(tmpPath, data)
+    if wrote < 0 {
+        if file.exists(tmpPath) { file.remove(tmpPath) }
+        return false
+    }
+    if file.rename(tmpPath, dstPath) {
+        return true
+    }
+    if file.exists(tmpPath) { file.remove(tmpPath) }
+    return false
+}
+
+func removeDirRecursive(dirPath: str, plat: str) {
+    if dirPath == "" || !file.exists(dirPath) {
+        return
+    }
+    if plat == "windows" {
+        process.exec("rmdir /s /q \"" + dirPath + "\" >NUL 2>&1")
+    } else {
+        process.exec("rm -rf " + shellQuote(dirPath))
+    }
+}
+
+func copyDirRecursive(srcDir: str, dstDir: str, plat: str) -> bool {
+    parent = path.dir(dstDir)
+    if parent != "" && parent != "." && !file.isDir(parent) {
+        file.mkdirAll(parent)
+    }
+    if plat == "windows" {
+        return process.exec("xcopy /E /I /Y /Q \"" + srcDir + "\" \"" + dstDir + "\" >NUL 2>&1") == 0
+    }
+    return process.exec("cp -R " + shellQuote(srcDir) + " " + shellQuote(dstDir)) == 0
+}
+
+## Atomically replaces `targetPath` with `newBinaryPath`, backing up the prior file and rolling back on failure.
+func atomicSwapBinary(newBinaryPath: str, targetPath: str, backupDir: str, plat: str) -> bool {
+    if !file.exists(newBinaryPath) || file.isDir(newBinaryPath) {
+        return false
+    }
+    parent = path.dir(targetPath)
+    if parent != "" && parent != "." && !file.isDir(parent) {
+        file.mkdirAll(parent)
+    }
+    hadPrior = file.exists(targetPath) && !file.isDir(targetPath)
+    backupPath = ""
+    if hadPrior {
+        file.mkdirAll(backupDir)
+        backupPath = path.join(backupDir, "swap_" + str(os.pid()) + "_" + str(time.nowMs()) + ".bak")
+        if !atomicCopyFile(targetPath, backupPath) {
+            return false
+        }
+    }
+    stagePath = targetPath + ".bun.swap." + str(os.pid())
+    if !atomicCopyFile(newBinaryPath, stagePath) {
+        if backupPath != "" && file.exists(backupPath) { file.remove(backupPath) }
+        return false
+    }
+    if plat != "windows" {
+        process.exec("chmod +x " + shellQuote(stagePath))
+    }
+    if file.rename(stagePath, targetPath) {
+        if backupPath != "" && file.exists(backupPath) { file.remove(backupPath) }
+        return true
+    }
+    if file.exists(stagePath) { file.remove(stagePath) }
+    if hadPrior && backupPath != "" && file.exists(backupPath) {
+        atomicCopyFile(backupPath, targetPath)
+        file.remove(backupPath)
+    }
+    return false
+}
+
+## Transactional backup and automatic rollback manager for install and upgrade operations.
+class SnapshotTransaction {
+    backupRoot: str
+    plat: str
+    records: List<BackupRecord>
+    tracked: Map<str, bool>
+
+    func init(homeDir: str, plat: str) {
+        base = file.tempDir()
+        if homeDir != "" {
+            base = path.join(homeDir, ".cache/coffee-bun")
+        }
+        this.backupRoot = path.join(base, "rollback-" + str(os.pid()) + "-" + str(time.nowMs()))
+        this.plat = plat
+        this.records = List<BackupRecord>()
+        this.tracked = Map<str, bool>()
+    }
+
+    ## Captures a pre-mutation backup of `targetPath` (or registers a non-existent path for partial cleanup).
+    func snapshotPath(targetPath: str, tag: str) {
+        if targetPath == "" || this.tracked.has(targetPath) {
+            return
+        }
+        this.tracked[targetPath] = true
+        if !file.exists(targetPath) {
+            this.records.push(BackupRecord(targetPath, "", false, false))
+            return
+        }
+        file.mkdirAll(this.backupRoot)
+        bakName = tag + "_" + str(len(this.records))
+        if file.isDir(targetPath) {
+            bakPath = path.join(this.backupRoot, bakName + ".dir.bak")
+            if copyDirRecursive(targetPath, bakPath, this.plat) {
+                this.records.push(BackupRecord(targetPath, bakPath, true, true))
+            }
+        } else {
+            bakPath = path.join(this.backupRoot, bakName + ".bak")
+            if atomicCopyFile(targetPath, bakPath) {
+                this.records.push(BackupRecord(targetPath, bakPath, true, false))
+            }
+        }
+    }
+
+    ## Restores all snapshotted files/directories atomically and removes any partial failed artifacts.
+    func rollbackAll() -> int {
+        restored = 0
+        idx = len(this.records) - 1
+        while idx >= 0 {
+            rec = this.records[idx]
+            if rec.existedBefore {
+                if rec.isDir {
+                    removeDirRecursive(rec.targetPath, this.plat)
+                    parent = path.dir(rec.targetPath)
+                    if parent != "" && parent != "." && !file.isDir(parent) {
+                        file.mkdirAll(parent)
+                    }
+                    if file.rename(rec.backupPath, rec.targetPath) {
+                        restored += 1
+                    } else if copyDirRecursive(rec.backupPath, rec.targetPath, this.plat) {
+                        restored += 1
+                    }
+                } else if file.exists(rec.backupPath) {
+                    if atomicCopyFile(rec.backupPath, rec.targetPath) {
+                        restored += 1
+                    }
+                }
+            } else if file.exists(rec.targetPath) {
+                if file.isDir(rec.targetPath) {
+                    removeDirRecursive(rec.targetPath, this.plat)
+                } else {
+                    file.remove(rec.targetPath)
+                }
+                restored += 1
+            }
+            idx -= 1
+        }
+        removeDirRecursive(this.backupRoot, this.plat)
+        this.records = List<BackupRecord>()
+        return restored
+    }
+
+    ## Discards temporary backup snapshots once an operation succeeds.
+    func commit() {
+        removeDirRecursive(this.backupRoot, this.plat)
+        this.records = List<BackupRecord>()
+    }
+}
+
+func snapshotPackageTargets(tx: SnapshotTransaction, env: ExecEnv, pkg: Package, includeMissing: bool) {
+    if pkg.installPath != "" && (includeMissing || file.exists(pkg.installPath)) {
+        tx.snapshotPath(pkg.installPath, "inst")
+    }
+    if pkg.checkFile != "" && (includeMissing || file.exists(pkg.checkFile)) {
+        tx.snapshotPath(pkg.checkFile, "chk")
+    }
+    if pkg.binaryName != "" && env.homeDir != "" {
+        localBin = path.join(env.homeDir, ".local/bin/" + pkg.binaryName)
+        if file.exists(localBin) {
+            tx.snapshotPath(localBin, "bin")
+        }
+    }
+    if env.plat != "windows" && env.homeDir != "" {
+        zshrc = path.join(env.homeDir, ".zshrc")
+        if file.exists(zshrc) {
+            tx.snapshotPath(zshrc, "zshrc")
+        }
+    }
+}
 
 ## Builds the OS-appropriate install command for a package specification.
 func planInstallCommand(env: ExecEnv, pkg: Package) -> str {
@@ -246,7 +456,7 @@ func applyPostPackageShellConfig(env: ExecEnv, pkg: Package) {
     }
 }
 
-## Installs a single package and returns the resulting InstallEvent.
+## Installs a single package with pre-mutation snapshot backup and automatic rollback on failure.
 func installPackage(env: ExecEnv, pkg: Package) -> InstallEvent {
     if pkg.requiresSudo && pkg.sudoSnippet != "" && pkg.installCmd == "" && pkg.pkgType == TYPE_CUSTOM {
         return InstallEvent(
@@ -272,13 +482,22 @@ func installPackage(env: ExecEnv, pkg: Package) -> InstallEvent {
         return InstallEvent(pkg.id, pkg.name, STATUS_SKIPPED, "No install command for " + env.plat, "")
     }
 
+    tx = SnapshotTransaction(env.homeDir, env.plat)
+    snapshotPackageTargets(tx, env, pkg, true)
+
     rc = env.run(cmd)
     if rc != 0 {
-        return InstallEvent(pkg.id, pkg.name, STATUS_FAILED, "Install command exited with code " + str(rc), pkg.sudoSnippet)
+        rolled = tx.rollbackAll()
+        msg = "Install command exited with code " + str(rc)
+        if rolled > 0 {
+            msg = msg + " (rolled back " + str(rolled) + " snapshot(s))"
+        }
+        return InstallEvent(pkg.id, pkg.name, STATUS_FAILED, msg, pkg.sudoSnippet)
     }
 
     pkg.installed = true
     applyPostPackageShellConfig(env, pkg)
+    tx.commit()
 
     if pkg.requiresSudo && pkg.sudoSnippet != "" && env.plat == "darwin" {
         return InstallEvent(pkg.id, pkg.name, STATUS_SUCCESS, "Installed (optional post-step available)", pkg.sudoSnippet)
@@ -286,7 +505,7 @@ func installPackage(env: ExecEnv, pkg: Package) -> InstallEvent {
     return InstallEvent(pkg.id, pkg.name, STATUS_SUCCESS, "Installed successfully", "")
 }
 
-## Runs pre_install hook, installs all target packages, and runs post_install hook.
+## Runs pre_install hook, installs all target packages with rollback protection, and runs post_install hook.
 func installPackages(env: ExecEnv, targets: List<Package>, hooks: Hooks) -> List<InstallEvent> {
     events = List<InstallEvent>()
     if hooks.preInstall != "" {
@@ -305,18 +524,31 @@ func installPackages(env: ExecEnv, targets: List<Package>, hooks: Hooks) -> List
     }
 
     if hooks.postInstall != "" {
+        postTx = SnapshotTransaction(env.homeDir, env.plat)
+        if env.plat != "windows" && env.homeDir != "" {
+            zshrc = path.join(env.homeDir, ".zshrc")
+            if file.exists(zshrc) {
+                postTx.snapshotPath(zshrc, "post_zshrc")
+            }
+        }
         rcPost = env.run(hooks.postInstall)
         if rcPost == 0 {
+            postTx.commit()
             events.push(InstallEvent("hook-post", "Post-Install Hook", STATUS_SUCCESS, "Completed", ""))
         } else {
-            events.push(InstallEvent("hook-post", "Post-Install Hook", STATUS_FAILED, "Failed with code " + str(rcPost), ""))
+            rolled = postTx.rollbackAll()
+            pMsg = "Failed with code " + str(rcPost)
+            if rolled > 0 {
+                pMsg = pMsg + " (rolled back " + str(rolled) + " snapshot(s))"
+            }
+            events.push(InstallEvent("hook-post", "Post-Install Hook", STATUS_FAILED, pMsg, ""))
         }
     }
 
     return events
 }
 
-## Updates Homebrew index (when Homebrew targets exist) and upgrades installed packages.
+## Updates Homebrew index (when Homebrew targets exist) and upgrades installed packages with rollback protection.
 func updatePackages(env: ExecEnv, pkgs: List<Package>) -> List<InstallEvent> {
     events = List<InstallEvent>()
     if hasAnyBrewPackage(pkgs) && env.hasBin("brew") {
@@ -333,12 +565,20 @@ func updatePackages(env: ExecEnv, pkgs: List<Package>) -> List<InstallEvent> {
         if !p.installed { continue }
         cmd = planUpdateCommand(env, p)
         if cmd == "" { continue }
+        tx = SnapshotTransaction(env.homeDir, env.plat)
+        snapshotPackageTargets(tx, env, p, false)
         rc = env.run(cmd)
         if rc == 0 {
             p.outdated = false
+            tx.commit()
             events.push(InstallEvent(p.id, p.name, STATUS_SUCCESS, "Up to date", ""))
         } else {
-            events.push(InstallEvent(p.id, p.name, STATUS_FAILED, "Update exited with code " + str(rc), ""))
+            rolled = tx.rollbackAll()
+            uMsg = "Update exited with code " + str(rc)
+            if rolled > 0 {
+                uMsg = uMsg + " (rolled back " + str(rolled) + " snapshot(s))"
+            }
+            events.push(InstallEvent(p.id, p.name, STATUS_FAILED, uMsg, ""))
         }
     }
 

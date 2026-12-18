@@ -3,16 +3,20 @@
 import term
 import Package, PackageGroup, BunConfig, TYPE_BREW_FORMULA, TYPE_BREW_CASK, TYPE_GIT_REPO, TYPE_FONT, TYPE_ITERM_CONFIG, TYPE_VIM_RUNTIME, TYPE_SCRIPT, TYPE_COMMAND, TYPE_CUSTOM, jsonEscape from model
 
-## Single validation error or warning found in a package catalog.
+## Single validation error or warning found in a package catalog or config overlay.
 class ValidationIssue {
     severity: str
     packageId: str
     message: str
+    line: int
+    hint: str
 
-    func init(severity: str, packageId: str, message: str) {
+    func init(severity: str, packageId: str, message: str, line: int, hint: str) {
         this.severity = severity
         this.packageId = packageId
         this.message = message
+        this.line = line
+        this.hint = hint
     }
 }
 
@@ -34,7 +38,12 @@ class ValidationReport {
 
     ## Records an error or warning issue and increments its counter.
     func add(severity: str, packageId: str, message: str) {
-        this.issues.push(ValidationIssue(severity, packageId, message))
+        this.addDetailed(severity, packageId, message, 0, "")
+    }
+
+    ## Records a detailed validation issue with an optional 1-based line number and fix example.
+    func addDetailed(severity: str, packageId: str, message: str, line: int, hint: str) {
+        this.issues.push(ValidationIssue(severity, packageId, message, line, hint))
         if severity == "error" {
             this.errorCount += 1
         } else {
@@ -228,17 +237,31 @@ func validateCatalog(groups: List<PackageGroup>, pkgs: List<Package>) -> Validat
     return rep
 }
 
-## Checks raw bun.yaml overlay entries for duplicate or empty package IDs prior to merging.
+## Checks raw bun.yaml / bun.toml overlay entries for syntax diagnostics and duplicate/empty package IDs.
 func validateBunConfigOverlay(cfg: BunConfig, rep: ValidationReport) {
-    seenOverlay = Map<str, bool>()
+    for di in range(len(cfg.diagnostics)) {
+        d = cfg.diagnostics[di]
+        rep.addDetailed(d.severity, d.field, d.message, d.line, d.hint)
+    }
+
+    seenOverlay = Map<str, int>()
     for i in range(len(cfg.packages)) {
         pid = cfg.packages[i].id
+        lineNum = 0
+        if i < len(cfg.pkgLineNumbers) {
+            lineNum = cfg.pkgLineNumbers[i]
+        }
         if pid == "" {
-            rep.add("error", "<empty-id>", "Package entry in bun.yaml is missing an id")
+            rep.addDetailed("error", "<empty-id>", "Package entry in config is missing an id", lineNum, "Example: - id: lazygit")
         } else if seenOverlay.has(pid) {
-            rep.add("error", pid, "Duplicate package id in bun.yaml")
+            firstLine = seenOverlay[pid]
+            hint = "Remove or rename the duplicate package id '" + pid + "'"
+            if firstLine > 0 {
+                hint = "First defined on line " + str(firstLine) + "; use a unique kebab-case id (e.g. '" + pid + "-custom')"
+            }
+            rep.addDetailed("error", pid, "Duplicate package id in bun.yaml", lineNum, hint)
         } else {
-            seenOverlay[pid] = true
+            seenOverlay[pid] = lineNum
         }
     }
 }
@@ -259,7 +282,14 @@ func formatValidationReport(rep: ValidationReport, configPath: str) -> str {
         if iss.severity == "error" {
             badge = term.bold(term.red("[FAIL]"))
         }
-        sb.append("  " + badge + " " + term.bold(iss.packageId) + ": " + iss.message + "\n")
+        loc = ""
+        if iss.line > 0 {
+            loc = " (line " + str(iss.line) + ")"
+        }
+        sb.append("  " + badge + " " + term.bold(iss.packageId) + loc + ": " + iss.message + "\n")
+        if iss.hint != "" {
+            sb.append("         " + term.dim("Fix: " + iss.hint) + "\n")
+        }
     }
 
     sb.append("  " + term.gray(term.hr(68)) + "\n")
@@ -346,7 +376,7 @@ func formatValidationReportJson(rep: ValidationReport, configPath: str) -> str {
     for i in range(len(rep.issues)) {
         if i > 0 { sb.append(",") }
         iss = rep.issues[i]
-        sb.append("{\"severity\":\"" + jsonEscape(iss.severity) + "\",\"packageId\":\"" + jsonEscape(iss.packageId) + "\",\"message\":\"" + jsonEscape(iss.message) + "\"}")
+        sb.append("{\"severity\":\"" + jsonEscape(iss.severity) + "\",\"packageId\":\"" + jsonEscape(iss.packageId) + "\",\"line\":" + str(iss.line) + ",\"message\":\"" + jsonEscape(iss.message) + "\",\"hint\":\"" + jsonEscape(iss.hint) + "\"}")
     }
     sb.append("]}\n")
     return sb.str()

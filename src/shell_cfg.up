@@ -1,9 +1,29 @@
-##! Safe, non-destructive shell RC file management (~/.zshrc, ~/.bashrc, PATH hooks).
+##! Safe, non-destructive shell RC file management (~/.zshrc, ~/.bashrc, PATH hooks) with atomic writes.
 
+import os
 import file
 import path
 import time
 import listContainsStr, subStr from model
+
+## Writes text content atomically via a same-directory temporary file and rename swap.
+func atomicWriteText(targetPath: str, content: str) -> bool {
+    parent = path.dir(targetPath)
+    if parent != "" && parent != "." && !file.isDir(parent) {
+        file.mkdirAll(parent)
+    }
+    tmpPath = targetPath + ".bun." + str(os.pid()) + ".tmp"
+    wrote = file.writeAll(tmpPath, content)
+    if wrote < 0 {
+        if file.exists(tmpPath) { file.remove(tmpPath) }
+        return false
+    }
+    if file.rename(tmpPath, targetPath) {
+        return true
+    }
+    if file.exists(tmpPath) { file.remove(tmpPath) }
+    return file.writeAll(targetPath, content) >= 0
+}
 
 ## Manages shell configuration files rooted at a given home directory.
 class ShellConfigurator {
@@ -65,7 +85,7 @@ class ShellConfigurator {
         if !updated.contains("export LANG=") {
             updated = updated + "\n# Added by Coffee Bun: English UTF-8 locale\nexport LANG=\"en_US.UTF-8\"\nexport LC_ALL=\"en_US.UTF-8\"\n"
         }
-        return file.writeAll(this.zshrcPath, updated) >= 0
+        return atomicWriteText(this.zshrcPath, updated)
     }
 
     ## Appends a non-destructive zoxide shell init block into ~/.zshrc if missing.
@@ -75,7 +95,7 @@ class ShellConfigurator {
             return true
         }
         block = "\n# Added by Coffee Bun: zoxide integration\nif command -v zoxide >/dev/null 2>&1; then\n  eval \"$(zoxide init zsh)\"\nfi\n"
-        return file.writeAll(this.zshrcPath, content + block) >= 0
+        return atomicWriteText(this.zshrcPath, content + block)
     }
 
     ## Ensures every plugin in `needed` appears inside `plugins=(...)` in ~/.zshrc.
@@ -117,7 +137,7 @@ class ShellConfigurator {
         if !found {
             updated = updated + "\nplugins=(" + needed.join(" ") + ")\n"
         }
-        return file.writeAll(this.zshrcPath, updated) >= 0
+        return atomicWriteText(this.zshrcPath, updated)
     }
 
     ## Ensures ~/.local/bin is exported on PATH in ~/.zshrc.
@@ -127,7 +147,7 @@ class ShellConfigurator {
             return true
         }
         block = "\n# Added by Coffee Bun\nexport PATH=\"$HOME/.local/bin:$PATH\"\n"
-        return file.writeAll(this.zshrcPath, content + block) >= 0
+        return atomicWriteText(this.zshrcPath, content + block)
     }
 
     ## Returns true when ~/.zshrc contains `needle`.

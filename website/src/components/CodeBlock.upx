@@ -22,19 +22,29 @@ export func CodeBlock({ code, title, lang }) {
             ? "ri-terminal-box-line"
             : "ri-terminal-line"
 
+    const label = title || effectiveLang
+
     return <div className="code-block">
         <div className="code-header">
             <span className="code-title">
                 <i className={iconClass} aria-hidden="true" />
-                <span>{title || effectiveLang}</span>
+                <span>{label}</span>
             </span>
             <div className="code-actions">
-                <button type="button" className="code-action-btn" onClick={handleCopy} aria-label="Copy snippet">
+                <button
+                    type="button"
+                    className={copied ? "code-action-btn is-copied" : "code-action-btn"}
+                    onClick={handleCopy}
+                    aria-label={copied ? "Copied " + label + " snippet" : "Copy " + label + " snippet"}
+                >
                     <i className={copied ? "ri-check-line" : "ri-file-copy-line"} aria-hidden="true" />
                     <span>{copied ? "Copied" : "Copy"}</span>
                 </button>
+                <span className="sr-only" role="status" aria-live="polite">
+                    {copied ? "Copied " + label + " snippet to clipboard" : ""}
+                </span>
             </div>
         </div>
-        <pre className="code-pre"><code>{lines.map((ln, idx) => <span key={idx}>{highlightLine(ln, effectiveLang, idx)}{idx < lines.length - 1 ? "\n" : ""}</span>)}</code></pre>
+        <pre className="code-pre" tabIndex={0} aria-label={label + " code block"}><code>{lines.map((ln, idx) => <span key={idx}>{highlightLine(ln, effectiveLang, idx)}{idx < lines.length - 1 ? "\n" : ""}</span>)}</code></pre>
     </div>
 }

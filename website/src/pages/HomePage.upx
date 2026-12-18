@@ -318,11 +318,20 @@ export func HomePage({ navigate, theme }) {
                                     <span>Windows PowerShell</span>
                                 </button>
                             </div>
-                            <div className="install-bar">
-                                <code className="install-cmd">{activeCmd}</code>
-                                <button type="button" className="code-action-btn" onClick={copyInstall} aria-label="Copy bootstrap command">
+                            <div className="install-bar" role="tabpanel" aria-label="Bootstrap command">
+                                <code className="install-cmd" tabIndex={0}>{activeCmd}</code>
+                                <button
+                                    type="button"
+                                    className={copiedInstall ? "code-action-btn is-copied" : "code-action-btn"}
+                                    onClick={copyInstall}
+                                    aria-label={copiedInstall ? "Copied bootstrap command" : "Copy bootstrap command"}
+                                >
                                     <i className={copiedInstall ? "ri-check-line" : "ri-file-copy-line"} aria-hidden="true" />
+                                    <span>{copiedInstall ? "Copied" : "Copy"}</span>
                                 </button>
+                                <span className="sr-only" role="status" aria-live="polite">
+                                    {copiedInstall ? "Copied bootstrap command to clipboard" : ""}
+                                </span>
                             </div>
                         </div>
                     </div>
@@ -396,7 +405,7 @@ export func HomePage({ navigate, theme }) {
                     </button>)}
                 </div>
 
-                <div className="preview-panel">
+                <div className="preview-panel" role="tabpanel" aria-label={currentTab.label + " workflow preview"}>
                     <div className="preview-summary">
                         <p className="section-eyebrow" style={{ marginBottom: 0 }}>{currentTab.eyebrow}</p>
                         <h3 className="preview-heading">{currentTab.heading}</h3>

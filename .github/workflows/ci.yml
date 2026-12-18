@@ -26,9 +26,9 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/zig" version
 
-      - name: Install up v0.4.1 compiler
+      - name: Install up v0.4.2 compiler
         run: |
-          curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/up/v0.4.1/install.sh | UP_VERSION=0.4.1 sh
+          curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/up/v0.4.2/install.sh | UP_VERSION=0.4.2 sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           export PATH="$HOME/.local/bin:$PATH"
           up version --verbose
@@ -37,10 +37,10 @@ jobs:
       - name: Lint source and tests
         run: up lint src/ tests/
 
-      - name: Run test suite with >= 90% coverage gate
+      - name: Run test suite with >= 95% coverage gate
         run: |
           set -euo pipefail
-          up test --coverage --min-coverage 90 --no-color --no-cache tests/
+          up test --coverage --min-coverage 95 --no-color --no-cache tests/
 
       - name: Verify source-build fallback & Formula sync
         run: |
@@ -93,10 +93,10 @@ jobs:
         working-directory: website
         run: npm ci
 
-      - name: Install uptrans v0.2.0 compiler
+      - name: Install uptrans v0.2.2 compiler
         run: |
           mkdir -p "$HOME/.local/bin"
-          curl -fsSL "https://github.com/KennethanCeyer/uptrans/releases/download/v0.2.0/uptrans-linux-x86_64" \
+          curl -fsSL "https://github.com/KennethanCeyer/uptrans/releases/download/v0.2.2/uptrans-linux-x86_64" \
             -o "$HOME/.local/bin/uptrans"
           chmod +x "$HOME/.local/bin/uptrans"
           echo "UPTRANS_BIN=$HOME/.local/bin/uptrans" >> "$GITHUB_ENV"

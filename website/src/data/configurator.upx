@@ -138,6 +138,29 @@ export func isGroupSupportedOnOs(group, osId) {
     return hasId(group.platforms, osId)
 }
 
+export func generateOneLineInstallCmd(osId, selectedIds, customName) {
+    const customId = sanitizePkgId(customName || "")
+    const activeGroups = PACKAGE_GROUPS.filter((g) => hasId(selectedIds, g.id) && isGroupSupportedOnOs(g, osId))
+    if activeGroups.length === 0 && customId === "" {
+        return "bun check"
+    }
+    const totalSupported = PACKAGE_GROUPS.filter((g) => isGroupSupportedOnOs(g, osId)).length
+    const allSelected = activeGroups.length === totalSupported
+    const tokens = []
+    if allSelected {
+        tokens.push("all")
+    } else {
+        for (let i = 0; i < activeGroups.length; i = i + 1) {
+            tokens.push(activeGroups[i].cliTarget)
+        }
+    }
+    if customId !== "" {
+        tokens.push(customId)
+    }
+    const configFlag = customId !== "" ? " --config ./bun.yaml" : ""
+    return "bun install " + tokens.join(" ") + configFlag
+}
+
 export func generateInstallCli(osId, selectedIds, customName) {
     const target = getOsTarget(osId)
     const customId = sanitizePkgId(customName || "")
@@ -154,24 +177,10 @@ export func generateInstallCli(osId, selectedIds, customName) {
         return lines.join("\n")
     }
 
-    const totalSupported = PACKAGE_GROUPS.filter((g) => isGroupSupportedOnOs(g, osId)).length
-    const allSelected = activeGroups.length === totalSupported
-
-    const tokens = []
-    if allSelected {
-        tokens.push("all")
-    } else {
-        for (let i = 0; i < activeGroups.length; i = i + 1) {
-            tokens.push(activeGroups[i].cliTarget)
-        }
-    }
-    if customId !== "" {
-        tokens.push(customId)
-    }
-
+    const installCmd = generateOneLineInstallCmd(osId, selectedIds, customName)
     const configFlag = customId !== "" ? " --config ./bun.yaml" : ""
     lines.push("# 2. Provision selected workstation bundle")
-    lines.push("bun install " + tokens.join(" ") + configFlag)
+    lines.push(installCmd)
     lines.push("")
     lines.push("# 3. Verify workstation health and PATH hooks")
     lines.push("bun doctor" + configFlag)
