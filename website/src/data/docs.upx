@@ -66,7 +66,6 @@ coffee-bun --config ./team-bun.yaml`
                 id: "platform-matrix",
                 heading: "Supported Platforms & Managers",
                 body: "Each bundled package declares platform-aware identifiers such as brew_name, apt_name, winget_id, and choco_name. Coffee Bun inspects the active OS and available package manager automatically so the same catalog works cleanly across workstations.",
-                diagramKey: "os-routing",
                 table: {
                     headers: ["Platform", "Native Managers", "Fonts Directory", "Platform Scope"],
                     rows: [
@@ -123,7 +122,7 @@ bun install languages cli vim`
                 id: "bun-check",
                 heading: "Inspecting Status with bun check & bun list",
                 body: "Use bun check for a fast, non-interactive audit of installed binaries, versions, missing components, and pending package manager upgrades, or bun list to browse all tool IDs grouped by category.",
-                diagramKey: "lifecycle",
+                castKey: "hero",
                 codeTitle: "shell",
                 codeLang: "bash",
                 code: `# Inspect all bundled packages and any active bun.yaml overlay
@@ -227,7 +226,7 @@ bun init`
                 id: "config-precedence",
                 heading: "Configuration Resolution Precedence",
                 body: "Coffee Bun automatically discovers and merges declarative configuration files from highest to lowest priority so teams can layer repository settings on top of IT-provisioned defaults.",
-                diagramKey: "config-layers",
+                castKey: "pr",
                 table: {
                     headers: ["Priority", "Location / Flag", "Typical Use Case"],
                     rows: [
@@ -373,9 +372,9 @@ bun doctor`
         sections: [
             {
                 id: "pr-workflow",
-                heading: "4-Step Tool Contribution Workflow",
+                heading: "4 Step Tool Contribution Workflow",
                 body: "Every tool in Coffee Bun lives in a single declarative module (src/registry.up). Adding one package specification and one group ID automatically integrates your tool into the Tree TUI, bun check, bun install, bun upgrade, bun list, and Brewfile export.",
-                diagramKey: "pr-flow",
+                castKey: "pr",
                 codeTitle: "prototype with bun.yaml",
                 codeLang: "bash",
                 code: `# Prototype and validate a new tool locally before opening a PR

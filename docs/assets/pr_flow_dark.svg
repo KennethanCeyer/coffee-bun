@@ -1,0 +1,761 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 769 488" width="769" height="488" role="img" aria-label="coffee-bun">
+<style>
+text { font-family: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; white-space: pre; }
+.b { font-weight: 600; } .d { opacity: 0.58; } .i { font-style: italic; } .u { text-decoration: underline; }
+.fr { opacity: 0; }
+@keyframes k0 { 0%, 1.649% { opacity: 1; } 1.650%, 100% { opacity: 0; } }
+#f0 { animation: k0 10.908s linear infinite; }
+@keyframes k1 { 0%, 1.649% { opacity: 0; } 1.650%, 2.557% { opacity: 1; } 2.558%, 100% { opacity: 0; } }
+#f1 { animation: k1 10.908s linear infinite; }
+@keyframes k2 { 0%, 2.557% { opacity: 0; } 2.558%, 3.464% { opacity: 1; } 3.465%, 100% { opacity: 0; } }
+#f2 { animation: k2 10.908s linear infinite; }
+@keyframes k3 { 0%, 3.464% { opacity: 0; } 3.465%, 4.372% { opacity: 1; } 4.373%, 100% { opacity: 0; } }
+#f3 { animation: k3 10.908s linear infinite; }
+@keyframes k4 { 0%, 4.372% { opacity: 0; } 4.373%, 5.280% { opacity: 1; } 5.281%, 100% { opacity: 0; } }
+#f4 { animation: k4 10.908s linear infinite; }
+@keyframes k5 { 0%, 5.280% { opacity: 0; } 5.281%, 6.187% { opacity: 1; } 6.188%, 100% { opacity: 0; } }
+#f5 { animation: k5 10.908s linear infinite; }
+@keyframes k6 { 0%, 6.187% { opacity: 0; } 6.188%, 7.095% { opacity: 1; } 7.096%, 100% { opacity: 0; } }
+#f6 { animation: k6 10.908s linear infinite; }
+@keyframes k7 { 0%, 7.095% { opacity: 0; } 7.096%, 8.002% { opacity: 1; } 8.003%, 100% { opacity: 0; } }
+#f7 { animation: k7 10.908s linear infinite; }
+@keyframes k8 { 0%, 8.002% { opacity: 0; } 8.003%, 8.910% { opacity: 1; } 8.911%, 100% { opacity: 0; } }
+#f8 { animation: k8 10.908s linear infinite; }
+@keyframes k9 { 0%, 8.910% { opacity: 0; } 8.911%, 9.817% { opacity: 1; } 9.818%, 100% { opacity: 0; } }
+#f9 { animation: k9 10.908s linear infinite; }
+@keyframes k10 { 0%, 9.817% { opacity: 0; } 9.818%, 10.725% { opacity: 1; } 10.726%, 100% { opacity: 0; } }
+#f10 { animation: k10 10.908s linear infinite; }
+@keyframes k11 { 0%, 10.725% { opacity: 0; } 10.726%, 12.009% { opacity: 1; } 12.010%, 100% { opacity: 0; } }
+#f11 { animation: k11 10.908s linear infinite; }
+@keyframes k12 { 0%, 12.009% { opacity: 0; } 12.010%, 12.779% { opacity: 1; } 12.780%, 100% { opacity: 0; } }
+#f12 { animation: k12 10.908s linear infinite; }
+@keyframes k13 { 0%, 12.779% { opacity: 0; } 12.780%, 13.549% { opacity: 1; } 13.550%, 100% { opacity: 0; } }
+#f13 { animation: k13 10.908s linear infinite; }
+@keyframes k14 { 0%, 13.549% { opacity: 0; } 13.550%, 24.146% { opacity: 1; } 24.147%, 100% { opacity: 0; } }
+#f14 { animation: k14 10.908s linear infinite; }
+@keyframes k15 { 0%, 24.146% { opacity: 0; } 24.147%, 25.797% { opacity: 1; } 25.798%, 100% { opacity: 0; } }
+#f15 { animation: k15 10.908s linear infinite; }
+@keyframes k16 { 0%, 25.797% { opacity: 0; } 25.798%, 26.704% { opacity: 1; } 26.705%, 100% { opacity: 0; } }
+#f16 { animation: k16 10.908s linear infinite; }
+@keyframes k17 { 0%, 26.704% { opacity: 0; } 26.705%, 27.612% { opacity: 1; } 27.613%, 100% { opacity: 0; } }
+#f17 { animation: k17 10.908s linear infinite; }
+@keyframes k18 { 0%, 27.612% { opacity: 0; } 27.613%, 28.519% { opacity: 1; } 28.520%, 100% { opacity: 0; } }
+#f18 { animation: k18 10.908s linear infinite; }
+@keyframes k19 { 0%, 28.519% { opacity: 0; } 28.520%, 29.427% { opacity: 1; } 29.428%, 100% { opacity: 0; } }
+#f19 { animation: k19 10.908s linear infinite; }
+@keyframes k20 { 0%, 29.427% { opacity: 0; } 29.428%, 30.335% { opacity: 1; } 30.336%, 100% { opacity: 0; } }
+#f20 { animation: k20 10.908s linear infinite; }
+@keyframes k21 { 0%, 30.335% { opacity: 0; } 30.336%, 31.242% { opacity: 1; } 31.243%, 100% { opacity: 0; } }
+#f21 { animation: k21 10.908s linear infinite; }
+@keyframes k22 { 0%, 31.242% { opacity: 0; } 31.243%, 32.150% { opacity: 1; } 32.151%, 100% { opacity: 0; } }
+#f22 { animation: k22 10.908s linear infinite; }
+@keyframes k23 { 0%, 32.150% { opacity: 0; } 32.151%, 33.057% { opacity: 1; } 33.058%, 100% { opacity: 0; } }
+#f23 { animation: k23 10.908s linear infinite; }
+@keyframes k24 { 0%, 33.057% { opacity: 0; } 33.058%, 33.965% { opacity: 1; } 33.966%, 100% { opacity: 0; } }
+#f24 { animation: k24 10.908s linear infinite; }
+@keyframes k25 { 0%, 33.965% { opacity: 0; } 33.966%, 34.872% { opacity: 1; } 34.873%, 100% { opacity: 0; } }
+#f25 { animation: k25 10.908s linear infinite; }
+@keyframes k26 { 0%, 34.872% { opacity: 0; } 34.873%, 35.780% { opacity: 1; } 35.781%, 100% { opacity: 0; } }
+#f26 { animation: k26 10.908s linear infinite; }
+@keyframes k27 { 0%, 35.780% { opacity: 0; } 35.781%, 36.688% { opacity: 1; } 36.689%, 100% { opacity: 0; } }
+#f27 { animation: k27 10.908s linear infinite; }
+@keyframes k28 { 0%, 36.688% { opacity: 0; } 36.689%, 37.595% { opacity: 1; } 37.596%, 100% { opacity: 0; } }
+#f28 { animation: k28 10.908s linear infinite; }
+@keyframes k29 { 0%, 37.595% { opacity: 0; } 37.596%, 38.503% { opacity: 1; } 38.504%, 100% { opacity: 0; } }
+#f29 { animation: k29 10.908s linear infinite; }
+@keyframes k30 { 0%, 38.503% { opacity: 0; } 38.504%, 39.410% { opacity: 1; } 39.411%, 100% { opacity: 0; } }
+#f30 { animation: k30 10.908s linear infinite; }
+@keyframes k31 { 0%, 39.410% { opacity: 0; } 39.411%, 41.299% { opacity: 1; } 41.300%, 100% { opacity: 0; } }
+#f31 { animation: k31 10.908s linear infinite; }
+@keyframes k32 { 0%, 41.299% { opacity: 0; } 41.300%, 42.069% { opacity: 1; } 42.070%, 100% { opacity: 0; } }
+#f32 { animation: k32 10.908s linear infinite; }
+@keyframes k33 { 0%, 42.069% { opacity: 0; } 42.070%, 42.839% { opacity: 1; } 42.840%, 100% { opacity: 0; } }
+#f33 { animation: k33 10.908s linear infinite; }
+@keyframes k34 { 0%, 42.839% { opacity: 0; } 42.840%, 53.180% { opacity: 1; } 53.181%, 100% { opacity: 0; } }
+#f34 { animation: k34 10.908s linear infinite; }
+@keyframes k35 { 0%, 53.180% { opacity: 0; } 53.181%, 54.830% { opacity: 1; } 54.831%, 100% { opacity: 0; } }
+#f35 { animation: k35 10.908s linear infinite; }
+@keyframes k36 { 0%, 54.830% { opacity: 0; } 54.831%, 55.738% { opacity: 1; } 55.739%, 100% { opacity: 0; } }
+#f36 { animation: k36 10.908s linear infinite; }
+@keyframes k37 { 0%, 55.738% { opacity: 0; } 55.739%, 56.645% { opacity: 1; } 56.646%, 100% { opacity: 0; } }
+#f37 { animation: k37 10.908s linear infinite; }
+@keyframes k38 { 0%, 56.645% { opacity: 0; } 56.646%, 57.553% { opacity: 1; } 57.554%, 100% { opacity: 0; } }
+#f38 { animation: k38 10.908s linear infinite; }
+@keyframes k39 { 0%, 57.553% { opacity: 0; } 57.554%, 58.461% { opacity: 1; } 58.462%, 100% { opacity: 0; } }
+#f39 { animation: k39 10.908s linear infinite; }
+@keyframes k40 { 0%, 58.461% { opacity: 0; } 58.462%, 59.368% { opacity: 1; } 59.369%, 100% { opacity: 0; } }
+#f40 { animation: k40 10.908s linear infinite; }
+@keyframes k41 { 0%, 59.368% { opacity: 0; } 59.369%, 60.276% { opacity: 1; } 60.277%, 100% { opacity: 0; } }
+#f41 { animation: k41 10.908s linear infinite; }
+@keyframes k42 { 0%, 60.276% { opacity: 0; } 60.277%, 61.183% { opacity: 1; } 61.184%, 100% { opacity: 0; } }
+#f42 { animation: k42 10.908s linear infinite; }
+@keyframes k43 { 0%, 61.183% { opacity: 0; } 61.184%, 62.091% { opacity: 1; } 62.092%, 100% { opacity: 0; } }
+#f43 { animation: k43 10.908s linear infinite; }
+@keyframes k44 { 0%, 62.091% { opacity: 0; } 62.092%, 62.999% { opacity: 1; } 63.000%, 100% { opacity: 0; } }
+#f44 { animation: k44 10.908s linear infinite; }
+@keyframes k45 { 0%, 62.999% { opacity: 0; } 63.000%, 63.906% { opacity: 1; } 63.907%, 100% { opacity: 0; } }
+#f45 { animation: k45 10.908s linear infinite; }
+@keyframes k46 { 0%, 63.906% { opacity: 0; } 63.907%, 64.814% { opacity: 1; } 64.815%, 100% { opacity: 0; } }
+#f46 { animation: k46 10.908s linear infinite; }
+@keyframes k47 { 0%, 64.814% { opacity: 0; } 64.815%, 65.721% { opacity: 1; } 65.722%, 100% { opacity: 0; } }
+#f47 { animation: k47 10.908s linear infinite; }
+@keyframes k48 { 0%, 65.721% { opacity: 0; } 65.722%, 66.629% { opacity: 1; } 66.630%, 100% { opacity: 0; } }
+#f48 { animation: k48 10.908s linear infinite; }
+@keyframes k49 { 0%, 66.629% { opacity: 0; } 66.630%, 67.537% { opacity: 1; } 67.538%, 100% { opacity: 0; } }
+#f49 { animation: k49 10.908s linear infinite; }
+@keyframes k50 { 0%, 67.537% { opacity: 0; } 67.538%, 68.444% { opacity: 1; } 68.445%, 100% { opacity: 0; } }
+#f50 { animation: k50 10.908s linear infinite; }
+@keyframes k51 { 0%, 68.444% { opacity: 0; } 68.445%, 70.333% { opacity: 1; } 70.334%, 100% { opacity: 0; } }
+#f51 { animation: k51 10.908s linear infinite; }
+@keyframes k52 { 0%, 70.333% { opacity: 0; } 70.334%, 71.103% { opacity: 1; } 71.104%, 100% { opacity: 0; } }
+#f52 { animation: k52 10.908s linear infinite; }
+@keyframes k53 { 0%, 71.103% { opacity: 0; } 71.104%, 71.873% { opacity: 1; } 71.874%, 100% { opacity: 0; } }
+#f53 { animation: k53 10.908s linear infinite; }
+@keyframes k54 { 0%, 71.873% { opacity: 0; } 71.874%, 72.643% { opacity: 1; } 72.644%, 100% { opacity: 0; } }
+#f54 { animation: k54 10.908s linear infinite; }
+@keyframes k55 { 0%, 72.643% { opacity: 0; } 72.644%, 83.497% { opacity: 1; } 83.498%, 100% { opacity: 0; } }
+#f55 { animation: k55 10.908s linear infinite; }
+@keyframes k56 { 0%, 83.497% { opacity: 0; } 83.498%, 100% { opacity: 1; } }
+#f56 { animation: k56 10.908s linear infinite; }
+</style>
+<rect x="0.5" y="0.5" width="768" height="487" rx="10" fill="#000000" stroke="#262626" stroke-width="1"/>
+<path d="M 1 10.5 Q 1 1 10.5 1 L 758 1 Q 768 1 768 10.5 L 768 38 L 1 38 Z" fill="#111111"/>
+<line x1="1" y1="38" x2="768" y2="38" stroke="#262626" stroke-width="1"/>
+<circle cx="20" cy="19" r="4.5" fill="#ffffff" opacity="0.22"/>
+<circle cx="35" cy="19" r="4.5" fill="#ffffff" opacity="0.22"/>
+<circle cx="50" cy="19" r="4.5" fill="#ffffff" opacity="0.22"/>
+<text x="384" y="23" text-anchor="middle" fill="#ffffff" opacity="0.62" font-size="12">coffee-bun</text>
+<g id="f0" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$</text>
+<rect x="38.9" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f1" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text>
+<rect x="64.1" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f2" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text>
+<rect x="89.4" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f3" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./</text>
+<rect x="114.7" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f4" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./laz</text>
+<rect x="140.0" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f5" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygi</text>
+<rect x="165.3" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f6" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.y</text>
+<rect x="190.6" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f7" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml</text>
+<rect x="215.8" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f8" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml va</text>
+<rect x="241.1" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f9" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml valid</text>
+<rect x="266.4" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f10" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<rect x="291.7" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f11" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<rect x="22.0" y="78.7" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f12" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<rect x="22.0" y="140.9" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f13" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<rect x="22.0" y="203.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f14" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<rect x="22.0" y="244.5" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f15" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$</text>
+<rect x="38.9" y="244.5" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f16" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text>
+<rect x="64.1" y="244.5" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f17" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text>
+<rect x="89.4" y="244.5" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f18" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./</text>
+<rect x="114.7" y="244.5" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f19" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./laz</text>
+<rect x="140.0" y="244.5" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f20" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygi</text>
+<rect x="165.3" y="244.5" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f21" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.y</text>
+<rect x="190.6" y="244.5" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f22" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml</text>
+<rect x="215.8" y="244.5" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f23" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--</text>
+<rect x="241.1" y="244.5" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f24" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry</text>
+<rect x="266.4" y="244.5" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f25" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-ru</text>
+<rect x="291.7" y="244.5" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f26" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> i</text>
+<rect x="317.0" y="244.5" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f27" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> inst</text>
+<rect x="342.3" y="244.5" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f28" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> install</text>
+<rect x="367.5" y="244.5" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f29" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> install la</text>
+<rect x="392.8" y="244.5" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f30" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> install lazyg</text>
+<rect x="418.1" y="244.5" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f31" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> install lazygit</text>
+<rect x="22.0" y="265.2" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f32" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> install lazygit</text>
+<text x="22.0" y="297.9" fill="#ffffff">  [dry-run] Planned install for 1 package(s) on linux:</text>
+<rect x="22.0" y="327.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f33" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> install lazygit</text>
+<text x="22.0" y="297.9" fill="#ffffff">  [dry-run] Planned install for 1 package(s) on linux:</text>
+<text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#7FE5F2" class="b">[..]</text><text x="72.6" y="339.4" fill="#ffffff"> </text><text x="81.0" y="339.4" fill="#ffffff" class="b">Lazygit</text><text x="140.0" y="339.4" fill="#ffffff">: [dry-run] sudo apt-get install -y lazygit</text>
+<text x="22.0" y="380.8" fill="#ffffff">  </text><text x="38.9" y="380.8" fill="#7FE5F2">[INFO]</text><text x="89.4" y="380.8" fill="#ffffff"> Dry run complete — 1 planned step(s), no changes were made.</text>
+<rect x="22.0" y="389.5" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f34" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> install lazygit</text>
+<text x="22.0" y="297.9" fill="#ffffff">  [dry-run] Planned install for 1 package(s) on linux:</text>
+<text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#7FE5F2" class="b">[..]</text><text x="72.6" y="339.4" fill="#ffffff"> </text><text x="81.0" y="339.4" fill="#ffffff" class="b">Lazygit</text><text x="140.0" y="339.4" fill="#ffffff">: [dry-run] sudo apt-get install -y lazygit</text>
+<text x="22.0" y="380.8" fill="#ffffff">  </text><text x="38.9" y="380.8" fill="#7FE5F2">[INFO]</text><text x="89.4" y="380.8" fill="#ffffff"> Dry run complete — 1 planned step(s), no changes were made.</text>
+<rect x="22.0" y="410.2" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f35" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> install lazygit</text>
+<text x="22.0" y="297.9" fill="#ffffff">  [dry-run] Planned install for 1 package(s) on linux:</text>
+<text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#7FE5F2" class="b">[..]</text><text x="72.6" y="339.4" fill="#ffffff"> </text><text x="81.0" y="339.4" fill="#ffffff" class="b">Lazygit</text><text x="140.0" y="339.4" fill="#ffffff">: [dry-run] sudo apt-get install -y lazygit</text>
+<text x="22.0" y="380.8" fill="#ffffff">  </text><text x="38.9" y="380.8" fill="#7FE5F2">[INFO]</text><text x="89.4" y="380.8" fill="#ffffff"> Dry run complete — 1 planned step(s), no changes were made.</text>
+<text x="22.0" y="422.2" fill="#ffffff">$</text>
+<rect x="38.9" y="410.2" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f36" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> install lazygit</text>
+<text x="22.0" y="297.9" fill="#ffffff">  [dry-run] Planned install for 1 package(s) on linux:</text>
+<text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#7FE5F2" class="b">[..]</text><text x="72.6" y="339.4" fill="#ffffff"> </text><text x="81.0" y="339.4" fill="#ffffff" class="b">Lazygit</text><text x="140.0" y="339.4" fill="#ffffff">: [dry-run] sudo apt-get install -y lazygit</text>
+<text x="22.0" y="380.8" fill="#ffffff">  </text><text x="38.9" y="380.8" fill="#7FE5F2">[INFO]</text><text x="89.4" y="380.8" fill="#ffffff"> Dry run complete — 1 planned step(s), no changes were made.</text>
+<text x="22.0" y="422.2" fill="#ffffff">$ </text><text x="38.9" y="422.2" fill="#ffffff" class="b">bun</text>
+<rect x="64.1" y="410.2" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f37" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> install lazygit</text>
+<text x="22.0" y="297.9" fill="#ffffff">  [dry-run] Planned install for 1 package(s) on linux:</text>
+<text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#7FE5F2" class="b">[..]</text><text x="72.6" y="339.4" fill="#ffffff"> </text><text x="81.0" y="339.4" fill="#ffffff" class="b">Lazygit</text><text x="140.0" y="339.4" fill="#ffffff">: [dry-run] sudo apt-get install -y lazygit</text>
+<text x="22.0" y="380.8" fill="#ffffff">  </text><text x="38.9" y="380.8" fill="#7FE5F2">[INFO]</text><text x="89.4" y="380.8" fill="#ffffff"> Dry run complete — 1 planned step(s), no changes were made.</text>
+<text x="22.0" y="422.2" fill="#ffffff">$ </text><text x="38.9" y="422.2" fill="#ffffff" class="b">bun</text><text x="64.1" y="422.2" fill="#ffffff"> </text><text x="72.6" y="422.2" fill="#F7DA8C">-C</text>
+<rect x="89.4" y="410.2" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f38" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> install lazygit</text>
+<text x="22.0" y="297.9" fill="#ffffff">  [dry-run] Planned install for 1 package(s) on linux:</text>
+<text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#7FE5F2" class="b">[..]</text><text x="72.6" y="339.4" fill="#ffffff"> </text><text x="81.0" y="339.4" fill="#ffffff" class="b">Lazygit</text><text x="140.0" y="339.4" fill="#ffffff">: [dry-run] sudo apt-get install -y lazygit</text>
+<text x="22.0" y="380.8" fill="#ffffff">  </text><text x="38.9" y="380.8" fill="#7FE5F2">[INFO]</text><text x="89.4" y="380.8" fill="#ffffff"> Dry run complete — 1 planned step(s), no changes were made.</text>
+<text x="22.0" y="422.2" fill="#ffffff">$ </text><text x="38.9" y="422.2" fill="#ffffff" class="b">bun</text><text x="64.1" y="422.2" fill="#ffffff"> </text><text x="72.6" y="422.2" fill="#F7DA8C">-C</text><text x="89.4" y="422.2" fill="#ffffff"> ./</text>
+<rect x="114.7" y="410.2" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f39" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> install lazygit</text>
+<text x="22.0" y="297.9" fill="#ffffff">  [dry-run] Planned install for 1 package(s) on linux:</text>
+<text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#7FE5F2" class="b">[..]</text><text x="72.6" y="339.4" fill="#ffffff"> </text><text x="81.0" y="339.4" fill="#ffffff" class="b">Lazygit</text><text x="140.0" y="339.4" fill="#ffffff">: [dry-run] sudo apt-get install -y lazygit</text>
+<text x="22.0" y="380.8" fill="#ffffff">  </text><text x="38.9" y="380.8" fill="#7FE5F2">[INFO]</text><text x="89.4" y="380.8" fill="#ffffff"> Dry run complete — 1 planned step(s), no changes were made.</text>
+<text x="22.0" y="422.2" fill="#ffffff">$ </text><text x="38.9" y="422.2" fill="#ffffff" class="b">bun</text><text x="64.1" y="422.2" fill="#ffffff"> </text><text x="72.6" y="422.2" fill="#F7DA8C">-C</text><text x="89.4" y="422.2" fill="#ffffff"> ./laz</text>
+<rect x="140.0" y="410.2" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f40" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> install lazygit</text>
+<text x="22.0" y="297.9" fill="#ffffff">  [dry-run] Planned install for 1 package(s) on linux:</text>
+<text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#7FE5F2" class="b">[..]</text><text x="72.6" y="339.4" fill="#ffffff"> </text><text x="81.0" y="339.4" fill="#ffffff" class="b">Lazygit</text><text x="140.0" y="339.4" fill="#ffffff">: [dry-run] sudo apt-get install -y lazygit</text>
+<text x="22.0" y="380.8" fill="#ffffff">  </text><text x="38.9" y="380.8" fill="#7FE5F2">[INFO]</text><text x="89.4" y="380.8" fill="#ffffff"> Dry run complete — 1 planned step(s), no changes were made.</text>
+<text x="22.0" y="422.2" fill="#ffffff">$ </text><text x="38.9" y="422.2" fill="#ffffff" class="b">bun</text><text x="64.1" y="422.2" fill="#ffffff"> </text><text x="72.6" y="422.2" fill="#F7DA8C">-C</text><text x="89.4" y="422.2" fill="#ffffff"> ./lazygi</text>
+<rect x="165.3" y="410.2" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f41" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> install lazygit</text>
+<text x="22.0" y="297.9" fill="#ffffff">  [dry-run] Planned install for 1 package(s) on linux:</text>
+<text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#7FE5F2" class="b">[..]</text><text x="72.6" y="339.4" fill="#ffffff"> </text><text x="81.0" y="339.4" fill="#ffffff" class="b">Lazygit</text><text x="140.0" y="339.4" fill="#ffffff">: [dry-run] sudo apt-get install -y lazygit</text>
+<text x="22.0" y="380.8" fill="#ffffff">  </text><text x="38.9" y="380.8" fill="#7FE5F2">[INFO]</text><text x="89.4" y="380.8" fill="#ffffff"> Dry run complete — 1 planned step(s), no changes were made.</text>
+<text x="22.0" y="422.2" fill="#ffffff">$ </text><text x="38.9" y="422.2" fill="#ffffff" class="b">bun</text><text x="64.1" y="422.2" fill="#ffffff"> </text><text x="72.6" y="422.2" fill="#F7DA8C">-C</text><text x="89.4" y="422.2" fill="#ffffff"> ./lazygit.y</text>
+<rect x="190.6" y="410.2" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f42" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> install lazygit</text>
+<text x="22.0" y="297.9" fill="#ffffff">  [dry-run] Planned install for 1 package(s) on linux:</text>
+<text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#7FE5F2" class="b">[..]</text><text x="72.6" y="339.4" fill="#ffffff"> </text><text x="81.0" y="339.4" fill="#ffffff" class="b">Lazygit</text><text x="140.0" y="339.4" fill="#ffffff">: [dry-run] sudo apt-get install -y lazygit</text>
+<text x="22.0" y="380.8" fill="#ffffff">  </text><text x="38.9" y="380.8" fill="#7FE5F2">[INFO]</text><text x="89.4" y="380.8" fill="#ffffff"> Dry run complete — 1 planned step(s), no changes were made.</text>
+<text x="22.0" y="422.2" fill="#ffffff">$ </text><text x="38.9" y="422.2" fill="#ffffff" class="b">bun</text><text x="64.1" y="422.2" fill="#ffffff"> </text><text x="72.6" y="422.2" fill="#F7DA8C">-C</text><text x="89.4" y="422.2" fill="#ffffff"> ./lazygit.yaml</text>
+<rect x="215.8" y="410.2" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f43" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> install lazygit</text>
+<text x="22.0" y="297.9" fill="#ffffff">  [dry-run] Planned install for 1 package(s) on linux:</text>
+<text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#7FE5F2" class="b">[..]</text><text x="72.6" y="339.4" fill="#ffffff"> </text><text x="81.0" y="339.4" fill="#ffffff" class="b">Lazygit</text><text x="140.0" y="339.4" fill="#ffffff">: [dry-run] sudo apt-get install -y lazygit</text>
+<text x="22.0" y="380.8" fill="#ffffff">  </text><text x="38.9" y="380.8" fill="#7FE5F2">[INFO]</text><text x="89.4" y="380.8" fill="#ffffff"> Dry run complete — 1 planned step(s), no changes were made.</text>
+<text x="22.0" y="422.2" fill="#ffffff">$ </text><text x="38.9" y="422.2" fill="#ffffff" class="b">bun</text><text x="64.1" y="422.2" fill="#ffffff"> </text><text x="72.6" y="422.2" fill="#F7DA8C">-C</text><text x="89.4" y="422.2" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="422.2" fill="#F7DA8C">--</text>
+<rect x="241.1" y="410.2" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f44" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> install lazygit</text>
+<text x="22.0" y="297.9" fill="#ffffff">  [dry-run] Planned install for 1 package(s) on linux:</text>
+<text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#7FE5F2" class="b">[..]</text><text x="72.6" y="339.4" fill="#ffffff"> </text><text x="81.0" y="339.4" fill="#ffffff" class="b">Lazygit</text><text x="140.0" y="339.4" fill="#ffffff">: [dry-run] sudo apt-get install -y lazygit</text>
+<text x="22.0" y="380.8" fill="#ffffff">  </text><text x="38.9" y="380.8" fill="#7FE5F2">[INFO]</text><text x="89.4" y="380.8" fill="#ffffff"> Dry run complete — 1 planned step(s), no changes were made.</text>
+<text x="22.0" y="422.2" fill="#ffffff">$ </text><text x="38.9" y="422.2" fill="#ffffff" class="b">bun</text><text x="64.1" y="422.2" fill="#ffffff"> </text><text x="72.6" y="422.2" fill="#F7DA8C">-C</text><text x="89.4" y="422.2" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="422.2" fill="#F7DA8C">--dry</text>
+<rect x="266.4" y="410.2" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f45" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> install lazygit</text>
+<text x="22.0" y="297.9" fill="#ffffff">  [dry-run] Planned install for 1 package(s) on linux:</text>
+<text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#7FE5F2" class="b">[..]</text><text x="72.6" y="339.4" fill="#ffffff"> </text><text x="81.0" y="339.4" fill="#ffffff" class="b">Lazygit</text><text x="140.0" y="339.4" fill="#ffffff">: [dry-run] sudo apt-get install -y lazygit</text>
+<text x="22.0" y="380.8" fill="#ffffff">  </text><text x="38.9" y="380.8" fill="#7FE5F2">[INFO]</text><text x="89.4" y="380.8" fill="#ffffff"> Dry run complete — 1 planned step(s), no changes were made.</text>
+<text x="22.0" y="422.2" fill="#ffffff">$ </text><text x="38.9" y="422.2" fill="#ffffff" class="b">bun</text><text x="64.1" y="422.2" fill="#ffffff"> </text><text x="72.6" y="422.2" fill="#F7DA8C">-C</text><text x="89.4" y="422.2" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="422.2" fill="#F7DA8C">--dry-ru</text>
+<rect x="291.7" y="410.2" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f46" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> install lazygit</text>
+<text x="22.0" y="297.9" fill="#ffffff">  [dry-run] Planned install for 1 package(s) on linux:</text>
+<text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#7FE5F2" class="b">[..]</text><text x="72.6" y="339.4" fill="#ffffff"> </text><text x="81.0" y="339.4" fill="#ffffff" class="b">Lazygit</text><text x="140.0" y="339.4" fill="#ffffff">: [dry-run] sudo apt-get install -y lazygit</text>
+<text x="22.0" y="380.8" fill="#ffffff">  </text><text x="38.9" y="380.8" fill="#7FE5F2">[INFO]</text><text x="89.4" y="380.8" fill="#ffffff"> Dry run complete — 1 planned step(s), no changes were made.</text>
+<text x="22.0" y="422.2" fill="#ffffff">$ </text><text x="38.9" y="422.2" fill="#ffffff" class="b">bun</text><text x="64.1" y="422.2" fill="#ffffff"> </text><text x="72.6" y="422.2" fill="#F7DA8C">-C</text><text x="89.4" y="422.2" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="422.2" fill="#F7DA8C">--dry-run</text><text x="300.1" y="422.2" fill="#ffffff"> u</text>
+<rect x="317.0" y="410.2" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f47" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> install lazygit</text>
+<text x="22.0" y="297.9" fill="#ffffff">  [dry-run] Planned install for 1 package(s) on linux:</text>
+<text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#7FE5F2" class="b">[..]</text><text x="72.6" y="339.4" fill="#ffffff"> </text><text x="81.0" y="339.4" fill="#ffffff" class="b">Lazygit</text><text x="140.0" y="339.4" fill="#ffffff">: [dry-run] sudo apt-get install -y lazygit</text>
+<text x="22.0" y="380.8" fill="#ffffff">  </text><text x="38.9" y="380.8" fill="#7FE5F2">[INFO]</text><text x="89.4" y="380.8" fill="#ffffff"> Dry run complete — 1 planned step(s), no changes were made.</text>
+<text x="22.0" y="422.2" fill="#ffffff">$ </text><text x="38.9" y="422.2" fill="#ffffff" class="b">bun</text><text x="64.1" y="422.2" fill="#ffffff"> </text><text x="72.6" y="422.2" fill="#F7DA8C">-C</text><text x="89.4" y="422.2" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="422.2" fill="#F7DA8C">--dry-run</text><text x="300.1" y="422.2" fill="#ffffff"> upgr</text>
+<rect x="342.3" y="410.2" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f48" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> install lazygit</text>
+<text x="22.0" y="297.9" fill="#ffffff">  [dry-run] Planned install for 1 package(s) on linux:</text>
+<text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#7FE5F2" class="b">[..]</text><text x="72.6" y="339.4" fill="#ffffff"> </text><text x="81.0" y="339.4" fill="#ffffff" class="b">Lazygit</text><text x="140.0" y="339.4" fill="#ffffff">: [dry-run] sudo apt-get install -y lazygit</text>
+<text x="22.0" y="380.8" fill="#ffffff">  </text><text x="38.9" y="380.8" fill="#7FE5F2">[INFO]</text><text x="89.4" y="380.8" fill="#ffffff"> Dry run complete — 1 planned step(s), no changes were made.</text>
+<text x="22.0" y="422.2" fill="#ffffff">$ </text><text x="38.9" y="422.2" fill="#ffffff" class="b">bun</text><text x="64.1" y="422.2" fill="#ffffff"> </text><text x="72.6" y="422.2" fill="#F7DA8C">-C</text><text x="89.4" y="422.2" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="422.2" fill="#F7DA8C">--dry-run</text><text x="300.1" y="422.2" fill="#ffffff"> upgrade</text>
+<rect x="367.5" y="410.2" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f49" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> install lazygit</text>
+<text x="22.0" y="297.9" fill="#ffffff">  [dry-run] Planned install for 1 package(s) on linux:</text>
+<text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#7FE5F2" class="b">[..]</text><text x="72.6" y="339.4" fill="#ffffff"> </text><text x="81.0" y="339.4" fill="#ffffff" class="b">Lazygit</text><text x="140.0" y="339.4" fill="#ffffff">: [dry-run] sudo apt-get install -y lazygit</text>
+<text x="22.0" y="380.8" fill="#ffffff">  </text><text x="38.9" y="380.8" fill="#7FE5F2">[INFO]</text><text x="89.4" y="380.8" fill="#ffffff"> Dry run complete — 1 planned step(s), no changes were made.</text>
+<text x="22.0" y="422.2" fill="#ffffff">$ </text><text x="38.9" y="422.2" fill="#ffffff" class="b">bun</text><text x="64.1" y="422.2" fill="#ffffff"> </text><text x="72.6" y="422.2" fill="#F7DA8C">-C</text><text x="89.4" y="422.2" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="422.2" fill="#F7DA8C">--dry-run</text><text x="300.1" y="422.2" fill="#ffffff"> upgrade la</text>
+<rect x="392.8" y="410.2" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f50" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> install lazygit</text>
+<text x="22.0" y="297.9" fill="#ffffff">  [dry-run] Planned install for 1 package(s) on linux:</text>
+<text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#7FE5F2" class="b">[..]</text><text x="72.6" y="339.4" fill="#ffffff"> </text><text x="81.0" y="339.4" fill="#ffffff" class="b">Lazygit</text><text x="140.0" y="339.4" fill="#ffffff">: [dry-run] sudo apt-get install -y lazygit</text>
+<text x="22.0" y="380.8" fill="#ffffff">  </text><text x="38.9" y="380.8" fill="#7FE5F2">[INFO]</text><text x="89.4" y="380.8" fill="#ffffff"> Dry run complete — 1 planned step(s), no changes were made.</text>
+<text x="22.0" y="422.2" fill="#ffffff">$ </text><text x="38.9" y="422.2" fill="#ffffff" class="b">bun</text><text x="64.1" y="422.2" fill="#ffffff"> </text><text x="72.6" y="422.2" fill="#F7DA8C">-C</text><text x="89.4" y="422.2" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="422.2" fill="#F7DA8C">--dry-run</text><text x="300.1" y="422.2" fill="#ffffff"> upgrade lazyg</text>
+<rect x="418.1" y="410.2" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f51" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#F7DA8C">-C</text><text x="89.4" y="70.0" fill="#ffffff"> ./lazygit.yaml validate</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="173.6" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="215.0" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> install lazygit</text>
+<text x="22.0" y="297.9" fill="#ffffff">  [dry-run] Planned install for 1 package(s) on linux:</text>
+<text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#7FE5F2" class="b">[..]</text><text x="72.6" y="339.4" fill="#ffffff"> </text><text x="81.0" y="339.4" fill="#ffffff" class="b">Lazygit</text><text x="140.0" y="339.4" fill="#ffffff">: [dry-run] sudo apt-get install -y lazygit</text>
+<text x="22.0" y="380.8" fill="#ffffff">  </text><text x="38.9" y="380.8" fill="#7FE5F2">[INFO]</text><text x="89.4" y="380.8" fill="#ffffff"> Dry run complete — 1 planned step(s), no changes were made.</text>
+<text x="22.0" y="422.2" fill="#ffffff">$ </text><text x="38.9" y="422.2" fill="#ffffff" class="b">bun</text><text x="64.1" y="422.2" fill="#ffffff"> </text><text x="72.6" y="422.2" fill="#F7DA8C">-C</text><text x="89.4" y="422.2" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="422.2" fill="#F7DA8C">--dry-run</text><text x="300.1" y="422.2" fill="#ffffff"> upgrade lazygit</text>
+<rect x="22.0" y="431.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f52" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">  </text><text x="38.9" y="70.0" fill="#7FE5F2" class="b">Catalog Validation</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#ffffff" class="d">Config overlay: ./lazygit.yaml</text>
+<text x="22.0" y="132.2" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="173.6" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="215.0" fill="#ffffff">$ </text><text x="38.9" y="215.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="215.0" fill="#ffffff"> </text><text x="72.6" y="215.0" fill="#F7DA8C">-C</text><text x="89.4" y="215.0" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="215.0" fill="#F7DA8C">--dry-run</text><text x="300.1" y="215.0" fill="#ffffff"> install lazygit</text>
+<text x="22.0" y="256.5" fill="#ffffff">  [dry-run] Planned install for 1 package(s) on linux:</text>
+<text x="22.0" y="297.9" fill="#ffffff">  </text><text x="38.9" y="297.9" fill="#7FE5F2" class="b">[..]</text><text x="72.6" y="297.9" fill="#ffffff"> </text><text x="81.0" y="297.9" fill="#ffffff" class="b">Lazygit</text><text x="140.0" y="297.9" fill="#ffffff">: [dry-run] sudo apt-get install -y lazygit</text>
+<text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#7FE5F2">[INFO]</text><text x="89.4" y="339.4" fill="#ffffff"> Dry run complete — 1 planned step(s), no changes were made.</text>
+<text x="22.0" y="380.8" fill="#ffffff">$ </text><text x="38.9" y="380.8" fill="#ffffff" class="b">bun</text><text x="64.1" y="380.8" fill="#ffffff"> </text><text x="72.6" y="380.8" fill="#F7DA8C">-C</text><text x="89.4" y="380.8" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="380.8" fill="#F7DA8C">--dry-run</text><text x="300.1" y="380.8" fill="#ffffff"> upgrade lazygit</text>
+<text x="22.0" y="422.2" fill="#ffffff">  </text><text x="38.9" y="422.2" fill="#F7DA8C" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="422.2" fill="#ffffff" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="443.0" fill="#ffffff">  </text><text x="38.9" y="443.0" fill="#F7DA8C" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="443.0" fill="#ffffff" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<rect x="22.0" y="451.7" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f53" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">  Checked 36 package(s) across 7 group(s)</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#A6E89F" class="b">[OK]</text><text x="72.6" y="111.4" fill="#ffffff"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="152.9" fill="#ffffff">$ </text><text x="38.9" y="152.9" fill="#ffffff" class="b">bun</text><text x="64.1" y="152.9" fill="#ffffff"> </text><text x="72.6" y="152.9" fill="#F7DA8C">-C</text><text x="89.4" y="152.9" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="152.9" fill="#F7DA8C">--dry-run</text><text x="300.1" y="152.9" fill="#ffffff"> install lazygit</text>
+<text x="22.0" y="194.3" fill="#ffffff">  [dry-run] Planned install for 1 package(s) on linux:</text>
+<text x="22.0" y="235.8" fill="#ffffff">  </text><text x="38.9" y="235.8" fill="#7FE5F2" class="b">[..]</text><text x="72.6" y="235.8" fill="#ffffff"> </text><text x="81.0" y="235.8" fill="#ffffff" class="b">Lazygit</text><text x="140.0" y="235.8" fill="#ffffff">: [dry-run] sudo apt-get install -y lazygit</text>
+<text x="22.0" y="277.2" fill="#ffffff">  </text><text x="38.9" y="277.2" fill="#7FE5F2">[INFO]</text><text x="89.4" y="277.2" fill="#ffffff"> Dry run complete — 1 planned step(s), no changes were made.</text>
+<text x="22.0" y="318.6" fill="#ffffff">$ </text><text x="38.9" y="318.6" fill="#ffffff" class="b">bun</text><text x="64.1" y="318.6" fill="#ffffff"> </text><text x="72.6" y="318.6" fill="#F7DA8C">-C</text><text x="89.4" y="318.6" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="318.6" fill="#F7DA8C">--dry-run</text><text x="300.1" y="318.6" fill="#ffffff"> upgrade lazygit</text>
+<text x="22.0" y="360.1" fill="#ffffff">  </text><text x="38.9" y="360.1" fill="#F7DA8C" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="360.1" fill="#ffffff" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="380.8" fill="#ffffff">  </text><text x="38.9" y="380.8" fill="#F7DA8C" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="380.8" fill="#ffffff" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="401.5" fill="#ffffff">  </text><text x="38.9" y="401.5" fill="#F7DA8C" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="401.5" fill="#ffffff" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="422.2" fill="#ffffff">  </text><text x="38.9" y="422.2" fill="#F7DA8C" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="422.2" fill="#ffffff" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="443.0" fill="#ffffff">  </text><text x="38.9" y="443.0" fill="#F7DA8C" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="443.0" fill="#ffffff" class="b">█▀▀▄ █  █ █ ▀█</text>
+<rect x="22.0" y="451.7" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f54" class="fr">
+<text x="22.0" y="90.7" fill="#ffffff">$ </text><text x="38.9" y="90.7" fill="#ffffff" class="b">bun</text><text x="64.1" y="90.7" fill="#ffffff"> </text><text x="72.6" y="90.7" fill="#F7DA8C">-C</text><text x="89.4" y="90.7" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="90.7" fill="#F7DA8C">--dry-run</text><text x="300.1" y="90.7" fill="#ffffff"> install lazygit</text>
+<text x="22.0" y="132.2" fill="#ffffff">  [dry-run] Planned install for 1 package(s) on linux:</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#7FE5F2" class="b">[..]</text><text x="72.6" y="173.6" fill="#ffffff"> </text><text x="81.0" y="173.6" fill="#ffffff" class="b">Lazygit</text><text x="140.0" y="173.6" fill="#ffffff">: [dry-run] sudo apt-get install -y lazygit</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#7FE5F2">[INFO]</text><text x="89.4" y="215.0" fill="#ffffff"> Dry run complete — 1 planned step(s), no changes were made.</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ </text><text x="38.9" y="256.5" fill="#ffffff" class="b">bun</text><text x="64.1" y="256.5" fill="#ffffff"> </text><text x="72.6" y="256.5" fill="#F7DA8C">-C</text><text x="89.4" y="256.5" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="256.5" fill="#F7DA8C">--dry-run</text><text x="300.1" y="256.5" fill="#ffffff"> upgrade lazygit</text>
+<text x="22.0" y="297.9" fill="#ffffff">  </text><text x="38.9" y="297.9" fill="#F7DA8C" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="297.9" fill="#ffffff" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="318.6" fill="#ffffff">  </text><text x="38.9" y="318.6" fill="#F7DA8C" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="318.6" fill="#ffffff" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#F7DA8C" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="339.4" fill="#ffffff" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="360.1" fill="#ffffff">  </text><text x="38.9" y="360.1" fill="#F7DA8C" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="360.1" fill="#ffffff" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="380.8" fill="#ffffff">  </text><text x="38.9" y="380.8" fill="#F7DA8C" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="380.8" fill="#ffffff" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="401.5" fill="#ffffff">  </text><text x="38.9" y="401.5" fill="#F7DA8C" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="401.5" fill="#ffffff" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="443.0" fill="#ffffff">  Checking for updates and running maintenance...</text>
+<rect x="22.0" y="451.7" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f55" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">  [dry-run] Planned install for 1 package(s) on linux:</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">[..]</text><text x="72.6" y="111.4" fill="#ffffff"> </text><text x="81.0" y="111.4" fill="#ffffff" class="b">Lazygit</text><text x="140.0" y="111.4" fill="#ffffff">: [dry-run] sudo apt-get install -y lazygit</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#7FE5F2">[INFO]</text><text x="89.4" y="152.9" fill="#ffffff"> Dry run complete — 1 planned step(s), no changes were made.</text>
+<text x="22.0" y="194.3" fill="#ffffff">$ </text><text x="38.9" y="194.3" fill="#ffffff" class="b">bun</text><text x="64.1" y="194.3" fill="#ffffff"> </text><text x="72.6" y="194.3" fill="#F7DA8C">-C</text><text x="89.4" y="194.3" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="194.3" fill="#F7DA8C">--dry-run</text><text x="300.1" y="194.3" fill="#ffffff"> upgrade lazygit</text>
+<text x="22.0" y="235.8" fill="#ffffff">  </text><text x="38.9" y="235.8" fill="#F7DA8C" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="235.8" fill="#ffffff" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="256.5" fill="#ffffff">  </text><text x="38.9" y="256.5" fill="#F7DA8C" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="256.5" fill="#ffffff" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="277.2" fill="#ffffff">  </text><text x="38.9" y="277.2" fill="#F7DA8C" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="277.2" fill="#ffffff" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="297.9" fill="#ffffff">  </text><text x="38.9" y="297.9" fill="#F7DA8C" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="297.9" fill="#ffffff" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="318.6" fill="#ffffff">  </text><text x="38.9" y="318.6" fill="#F7DA8C" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="318.6" fill="#ffffff" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#F7DA8C" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="339.4" fill="#ffffff" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="380.8" fill="#ffffff">  Checking for updates and running maintenance...</text>
+<text x="22.0" y="422.2" fill="#ffffff">  </text><text x="38.9" y="422.2" fill="#A6E89F">[OK]</text><text x="72.6" y="422.2" fill="#ffffff"> All targeted packages are already up to date!</text>
+<rect x="22.0" y="451.7" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f56" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">  [dry-run] Planned install for 1 package(s) on linux:</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">[..]</text><text x="72.6" y="111.4" fill="#ffffff"> </text><text x="81.0" y="111.4" fill="#ffffff" class="b">Lazygit</text><text x="140.0" y="111.4" fill="#ffffff">: [dry-run] sudo apt-get install -y lazygit</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#7FE5F2">[INFO]</text><text x="89.4" y="152.9" fill="#ffffff"> Dry run complete — 1 planned step(s), no changes were made.</text>
+<text x="22.0" y="194.3" fill="#ffffff">$ </text><text x="38.9" y="194.3" fill="#ffffff" class="b">bun</text><text x="64.1" y="194.3" fill="#ffffff"> </text><text x="72.6" y="194.3" fill="#F7DA8C">-C</text><text x="89.4" y="194.3" fill="#ffffff"> ./lazygit.yaml </text><text x="224.3" y="194.3" fill="#F7DA8C">--dry-run</text><text x="300.1" y="194.3" fill="#ffffff"> upgrade lazygit</text>
+<text x="22.0" y="235.8" fill="#ffffff">  </text><text x="38.9" y="235.8" fill="#F7DA8C" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="235.8" fill="#ffffff" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="256.5" fill="#ffffff">  </text><text x="38.9" y="256.5" fill="#F7DA8C" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="256.5" fill="#ffffff" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="277.2" fill="#ffffff">  </text><text x="38.9" y="277.2" fill="#F7DA8C" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="277.2" fill="#ffffff" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="297.9" fill="#ffffff">  </text><text x="38.9" y="297.9" fill="#F7DA8C" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="297.9" fill="#ffffff" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="318.6" fill="#ffffff">  </text><text x="38.9" y="318.6" fill="#F7DA8C" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="318.6" fill="#ffffff" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#F7DA8C" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="339.4" fill="#ffffff" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="380.8" fill="#ffffff">  Checking for updates and running maintenance...</text>
+<text x="22.0" y="422.2" fill="#ffffff">  </text><text x="38.9" y="422.2" fill="#A6E89F">[OK]</text><text x="72.6" y="422.2" fill="#ffffff"> All targeted packages are already up to date!</text>
+<text x="22.0" y="463.7" fill="#ffffff">$</text>
+<rect x="38.9" y="451.7" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+</svg>

@@ -1,0 +1,671 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 786 530" width="786" height="530" role="img" aria-label="coffee-bun">
+<style>
+text { font-family: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; white-space: pre; }
+.b { font-weight: 600; } .d { opacity: 0.58; } .i { font-style: italic; } .u { text-decoration: underline; }
+.fr { opacity: 0; }
+@keyframes k0 { 0%, 1.453% { opacity: 1; } 1.454%, 100% { opacity: 0; } }
+#f0 { animation: k0 12.380s linear infinite; }
+@keyframes k1 { 0%, 1.453% { opacity: 0; } 1.454%, 2.325% { opacity: 1; } 2.326%, 100% { opacity: 0; } }
+#f1 { animation: k1 12.380s linear infinite; }
+@keyframes k2 { 0%, 2.325% { opacity: 0; } 2.326%, 3.198% { opacity: 1; } 3.199%, 100% { opacity: 0; } }
+#f2 { animation: k2 12.380s linear infinite; }
+@keyframes k3 { 0%, 3.198% { opacity: 0; } 3.199%, 4.070% { opacity: 1; } 4.071%, 100% { opacity: 0; } }
+#f3 { animation: k3 12.380s linear infinite; }
+@keyframes k4 { 0%, 4.070% { opacity: 0; } 4.071%, 5.783% { opacity: 1; } 5.784%, 100% { opacity: 0; } }
+#f4 { animation: k4 12.380s linear infinite; }
+@keyframes k5 { 0%, 5.783% { opacity: 0; } 5.784%, 6.461% { opacity: 1; } 6.462%, 100% { opacity: 0; } }
+#f5 { animation: k5 12.380s linear infinite; }
+@keyframes k6 { 0%, 6.461% { opacity: 0; } 6.462%, 7.140% { opacity: 1; } 7.141%, 100% { opacity: 0; } }
+#f6 { animation: k6 12.380s linear infinite; }
+@keyframes k7 { 0%, 7.140% { opacity: 0; } 7.141%, 7.818% { opacity: 1; } 7.819%, 100% { opacity: 0; } }
+#f7 { animation: k7 12.380s linear infinite; }
+@keyframes k8 { 0%, 7.818% { opacity: 0; } 7.819%, 16.930% { opacity: 1; } 16.931%, 100% { opacity: 0; } }
+#f8 { animation: k8 12.380s linear infinite; }
+@keyframes k9 { 0%, 16.930% { opacity: 0; } 16.931%, 18.383% { opacity: 1; } 18.384%, 100% { opacity: 0; } }
+#f9 { animation: k9 12.380s linear infinite; }
+@keyframes k10 { 0%, 18.383% { opacity: 0; } 18.384%, 19.256% { opacity: 1; } 19.257%, 100% { opacity: 0; } }
+#f10 { animation: k10 12.380s linear infinite; }
+@keyframes k11 { 0%, 19.256% { opacity: 0; } 19.257%, 20.128% { opacity: 1; } 20.129%, 100% { opacity: 0; } }
+#f11 { animation: k11 12.380s linear infinite; }
+@keyframes k12 { 0%, 20.128% { opacity: 0; } 20.129%, 21.001% { opacity: 1; } 21.002%, 100% { opacity: 0; } }
+#f12 { animation: k12 12.380s linear infinite; }
+@keyframes k13 { 0%, 21.001% { opacity: 0; } 21.002%, 21.873% { opacity: 1; } 21.874%, 100% { opacity: 0; } }
+#f13 { animation: k13 12.380s linear infinite; }
+@keyframes k14 { 0%, 21.873% { opacity: 0; } 21.874%, 22.745% { opacity: 1; } 22.746%, 100% { opacity: 0; } }
+#f14 { animation: k14 12.380s linear infinite; }
+@keyframes k15 { 0%, 22.745% { opacity: 0; } 22.746%, 23.618% { opacity: 1; } 23.619%, 100% { opacity: 0; } }
+#f15 { animation: k15 12.380s linear infinite; }
+@keyframes k16 { 0%, 23.618% { opacity: 0; } 23.619%, 24.490% { opacity: 1; } 24.491%, 100% { opacity: 0; } }
+#f16 { animation: k16 12.380s linear infinite; }
+@keyframes k17 { 0%, 24.490% { opacity: 0; } 24.491%, 25.362% { opacity: 1; } 25.363%, 100% { opacity: 0; } }
+#f17 { animation: k17 12.380s linear infinite; }
+@keyframes k18 { 0%, 25.362% { opacity: 0; } 25.363%, 26.235% { opacity: 1; } 26.236%, 100% { opacity: 0; } }
+#f18 { animation: k18 12.380s linear infinite; }
+@keyframes k19 { 0%, 26.235% { opacity: 0; } 26.236%, 27.107% { opacity: 1; } 27.108%, 100% { opacity: 0; } }
+#f19 { animation: k19 12.380s linear infinite; }
+@keyframes k20 { 0%, 27.107% { opacity: 0; } 27.108%, 27.980% { opacity: 1; } 27.981%, 100% { opacity: 0; } }
+#f20 { animation: k20 12.380s linear infinite; }
+@keyframes k21 { 0%, 27.980% { opacity: 0; } 27.981%, 28.852% { opacity: 1; } 28.853%, 100% { opacity: 0; } }
+#f21 { animation: k21 12.380s linear infinite; }
+@keyframes k22 { 0%, 28.852% { opacity: 0; } 28.853%, 29.724% { opacity: 1; } 29.725%, 100% { opacity: 0; } }
+#f22 { animation: k22 12.380s linear infinite; }
+@keyframes k23 { 0%, 29.724% { opacity: 0; } 29.725%, 30.597% { opacity: 1; } 30.598%, 100% { opacity: 0; } }
+#f23 { animation: k23 12.380s linear infinite; }
+@keyframes k24 { 0%, 30.597% { opacity: 0; } 30.598%, 31.728% { opacity: 1; } 31.729%, 100% { opacity: 0; } }
+#f24 { animation: k24 12.380s linear infinite; }
+@keyframes k25 { 0%, 31.728% { opacity: 0; } 31.729%, 32.406% { opacity: 1; } 32.407%, 100% { opacity: 0; } }
+#f25 { animation: k25 12.380s linear infinite; }
+@keyframes k26 { 0%, 32.406% { opacity: 0; } 32.407%, 33.085% { opacity: 1; } 33.086%, 100% { opacity: 0; } }
+#f26 { animation: k26 12.380s linear infinite; }
+@keyframes k27 { 0%, 33.085% { opacity: 0; } 33.086%, 42.648% { opacity: 1; } 42.649%, 100% { opacity: 0; } }
+#f27 { animation: k27 12.380s linear infinite; }
+@keyframes k28 { 0%, 42.648% { opacity: 0; } 42.649%, 44.264% { opacity: 1; } 44.265%, 100% { opacity: 0; } }
+#f28 { animation: k28 12.380s linear infinite; }
+@keyframes k29 { 0%, 44.264% { opacity: 0; } 44.265%, 45.718% { opacity: 1; } 45.719%, 100% { opacity: 0; } }
+#f29 { animation: k29 12.380s linear infinite; }
+@keyframes k30 { 0%, 45.718% { opacity: 0; } 45.719%, 46.590% { opacity: 1; } 46.591%, 100% { opacity: 0; } }
+#f30 { animation: k30 12.380s linear infinite; }
+@keyframes k31 { 0%, 46.590% { opacity: 0; } 46.591%, 47.463% { opacity: 1; } 47.464%, 100% { opacity: 0; } }
+#f31 { animation: k31 12.380s linear infinite; }
+@keyframes k32 { 0%, 47.463% { opacity: 0; } 47.464%, 48.335% { opacity: 1; } 48.336%, 100% { opacity: 0; } }
+#f32 { animation: k32 12.380s linear infinite; }
+@keyframes k33 { 0%, 48.335% { opacity: 0; } 48.336%, 49.207% { opacity: 1; } 49.208%, 100% { opacity: 0; } }
+#f33 { animation: k33 12.380s linear infinite; }
+@keyframes k34 { 0%, 49.207% { opacity: 0; } 49.208%, 50.080% { opacity: 1; } 50.081%, 100% { opacity: 0; } }
+#f34 { animation: k34 12.380s linear infinite; }
+@keyframes k35 { 0%, 50.080% { opacity: 0; } 50.081%, 50.952% { opacity: 1; } 50.953%, 100% { opacity: 0; } }
+#f35 { animation: k35 12.380s linear infinite; }
+@keyframes k36 { 0%, 50.952% { opacity: 0; } 50.953%, 51.825% { opacity: 1; } 51.826%, 100% { opacity: 0; } }
+#f36 { animation: k36 12.380s linear infinite; }
+@keyframes k37 { 0%, 51.825% { opacity: 0; } 51.826%, 52.697% { opacity: 1; } 52.698%, 100% { opacity: 0; } }
+#f37 { animation: k37 12.380s linear infinite; }
+@keyframes k38 { 0%, 52.697% { opacity: 0; } 52.698%, 53.569% { opacity: 1; } 53.570%, 100% { opacity: 0; } }
+#f38 { animation: k38 12.380s linear infinite; }
+@keyframes k39 { 0%, 53.569% { opacity: 0; } 53.570%, 54.442% { opacity: 1; } 54.443%, 100% { opacity: 0; } }
+#f39 { animation: k39 12.380s linear infinite; }
+@keyframes k40 { 0%, 54.442% { opacity: 0; } 54.443%, 55.314% { opacity: 1; } 55.315%, 100% { opacity: 0; } }
+#f40 { animation: k40 12.380s linear infinite; }
+@keyframes k41 { 0%, 55.314% { opacity: 0; } 55.315%, 56.186% { opacity: 1; } 56.187%, 100% { opacity: 0; } }
+#f41 { animation: k41 12.380s linear infinite; }
+@keyframes k42 { 0%, 56.186% { opacity: 0; } 56.187%, 57.317% { opacity: 1; } 57.318%, 100% { opacity: 0; } }
+#f42 { animation: k42 12.380s linear infinite; }
+@keyframes k43 { 0%, 57.317% { opacity: 0; } 57.318%, 57.996% { opacity: 1; } 57.997%, 100% { opacity: 0; } }
+#f43 { animation: k43 12.380s linear infinite; }
+@keyframes k44 { 0%, 57.996% { opacity: 0; } 57.997%, 58.674% { opacity: 1; } 58.675%, 100% { opacity: 0; } }
+#f44 { animation: k44 12.380s linear infinite; }
+@keyframes k45 { 0%, 58.674% { opacity: 0; } 58.675%, 59.353% { opacity: 1; } 59.354%, 100% { opacity: 0; } }
+#f45 { animation: k45 12.380s linear infinite; }
+@keyframes k46 { 0%, 59.353% { opacity: 0; } 59.354%, 68.917% { opacity: 1; } 68.918%, 100% { opacity: 0; } }
+#f46 { animation: k46 12.380s linear infinite; }
+@keyframes k47 { 0%, 68.917% { opacity: 0; } 68.918%, 70.371% { opacity: 1; } 70.372%, 100% { opacity: 0; } }
+#f47 { animation: k47 12.380s linear infinite; }
+@keyframes k48 { 0%, 70.371% { opacity: 0; } 70.372%, 71.243% { opacity: 1; } 71.244%, 100% { opacity: 0; } }
+#f48 { animation: k48 12.380s linear infinite; }
+@keyframes k49 { 0%, 71.243% { opacity: 0; } 71.244%, 72.115% { opacity: 1; } 72.116%, 100% { opacity: 0; } }
+#f49 { animation: k49 12.380s linear infinite; }
+@keyframes k50 { 0%, 72.115% { opacity: 0; } 72.116%, 72.988% { opacity: 1; } 72.989%, 100% { opacity: 0; } }
+#f50 { animation: k50 12.380s linear infinite; }
+@keyframes k51 { 0%, 72.988% { opacity: 0; } 72.989%, 73.860% { opacity: 1; } 73.861%, 100% { opacity: 0; } }
+#f51 { animation: k51 12.380s linear infinite; }
+@keyframes k52 { 0%, 73.860% { opacity: 0; } 73.861%, 74.991% { opacity: 1; } 74.992%, 100% { opacity: 0; } }
+#f52 { animation: k52 12.380s linear infinite; }
+@keyframes k53 { 0%, 74.991% { opacity: 0; } 74.992%, 75.669% { opacity: 1; } 75.670%, 100% { opacity: 0; } }
+#f53 { animation: k53 12.380s linear infinite; }
+@keyframes k54 { 0%, 75.669% { opacity: 0; } 75.670%, 76.348% { opacity: 1; } 76.349%, 100% { opacity: 0; } }
+#f54 { animation: k54 12.380s linear infinite; }
+@keyframes k55 { 0%, 76.348% { opacity: 0; } 76.349%, 85.459% { opacity: 1; } 85.460%, 100% { opacity: 0; } }
+#f55 { animation: k55 12.380s linear infinite; }
+@keyframes k56 { 0%, 85.459% { opacity: 0; } 85.460%, 100% { opacity: 1; } }
+#f56 { animation: k56 12.380s linear infinite; }
+</style>
+<rect x="0.5" y="0.5" width="785" height="529" rx="10" fill="#ffffff" stroke="#eaeaea" stroke-width="1"/>
+<path d="M 1 10.5 Q 1 1 10.5 1 L 775 1 Q 785 1 785 10.5 L 785 38 L 1 38 Z" fill="#fafafa"/>
+<line x1="1" y1="38" x2="785" y2="38" stroke="#eaeaea" stroke-width="1"/>
+<circle cx="20" cy="19" r="4.5" fill="#101216" opacity="0.22"/>
+<circle cx="35" cy="19" r="4.5" fill="#101216" opacity="0.22"/>
+<circle cx="50" cy="19" r="4.5" fill="#101216" opacity="0.22"/>
+<text x="393" y="23" text-anchor="middle" fill="#101216" opacity="0.62" font-size="12">coffee-bun</text>
+<g id="f0" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$</text>
+<rect x="38.9" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f1" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text>
+<rect x="64.1" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f2" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#07718A">ve</text>
+<rect x="89.4" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f3" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#07718A">versi</text>
+<rect x="114.7" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f4" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#07718A">version</text>
+<rect x="22.0" y="78.7" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f5" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#07718A">version</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<rect x="22.0" y="140.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f6" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#07718A">version</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<rect x="22.0" y="203.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f7" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#07718A">version</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Coffee Bun v1.0.0 (linux, built in up)</text>
+<rect x="22.0" y="265.2" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f8" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#07718A">version</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Coffee Bun v1.0.0 (linux, built in up)</text>
+<rect x="22.0" y="285.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f9" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#07718A">version</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Coffee Bun v1.0.0 (linux, built in up)</text>
+<text x="22.0" y="297.9" fill="#101216">$</text>
+<rect x="38.9" y="285.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f10" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#07718A">version</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Coffee Bun v1.0.0 (linux, built in up)</text>
+<text x="22.0" y="297.9" fill="#101216">$ </text><text x="38.9" y="297.9" fill="#101216" class="b">bun</text>
+<rect x="64.1" y="285.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f11" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#07718A">version</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Coffee Bun v1.0.0 (linux, built in up)</text>
+<text x="22.0" y="297.9" fill="#101216">$ </text><text x="38.9" y="297.9" fill="#101216" class="b">bun</text><text x="64.1" y="297.9" fill="#101216"> </text><text x="72.6" y="297.9" fill="#9A5D06">--</text>
+<rect x="89.4" y="285.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f12" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#07718A">version</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Coffee Bun v1.0.0 (linux, built in up)</text>
+<text x="22.0" y="297.9" fill="#101216">$ </text><text x="38.9" y="297.9" fill="#101216" class="b">bun</text><text x="64.1" y="297.9" fill="#101216"> </text><text x="72.6" y="297.9" fill="#9A5D06">--dry</text>
+<rect x="114.7" y="285.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f13" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#07718A">version</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Coffee Bun v1.0.0 (linux, built in up)</text>
+<text x="22.0" y="297.9" fill="#101216">$ </text><text x="38.9" y="297.9" fill="#101216" class="b">bun</text><text x="64.1" y="297.9" fill="#101216"> </text><text x="72.6" y="297.9" fill="#9A5D06">--dry-ru</text>
+<rect x="140.0" y="285.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f14" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#07718A">version</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Coffee Bun v1.0.0 (linux, built in up)</text>
+<text x="22.0" y="297.9" fill="#101216">$ </text><text x="38.9" y="297.9" fill="#101216" class="b">bun</text><text x="64.1" y="297.9" fill="#101216"> </text><text x="72.6" y="297.9" fill="#9A5D06">--dry-run</text><text x="148.4" y="297.9" fill="#101216"> i</text>
+<rect x="165.3" y="285.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f15" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#07718A">version</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Coffee Bun v1.0.0 (linux, built in up)</text>
+<text x="22.0" y="297.9" fill="#101216">$ </text><text x="38.9" y="297.9" fill="#101216" class="b">bun</text><text x="64.1" y="297.9" fill="#101216"> </text><text x="72.6" y="297.9" fill="#9A5D06">--dry-run</text><text x="148.4" y="297.9" fill="#101216"> inst</text>
+<rect x="190.6" y="285.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f16" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#07718A">version</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Coffee Bun v1.0.0 (linux, built in up)</text>
+<text x="22.0" y="297.9" fill="#101216">$ </text><text x="38.9" y="297.9" fill="#101216" class="b">bun</text><text x="64.1" y="297.9" fill="#101216"> </text><text x="72.6" y="297.9" fill="#9A5D06">--dry-run</text><text x="148.4" y="297.9" fill="#101216"> install</text>
+<rect x="215.8" y="285.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f17" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#07718A">version</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Coffee Bun v1.0.0 (linux, built in up)</text>
+<text x="22.0" y="297.9" fill="#101216">$ </text><text x="38.9" y="297.9" fill="#101216" class="b">bun</text><text x="64.1" y="297.9" fill="#101216"> </text><text x="72.6" y="297.9" fill="#9A5D06">--dry-run</text><text x="148.4" y="297.9" fill="#101216"> install po</text>
+<rect x="241.1" y="285.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f18" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#07718A">version</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Coffee Bun v1.0.0 (linux, built in up)</text>
+<text x="22.0" y="297.9" fill="#101216">$ </text><text x="38.9" y="297.9" fill="#101216" class="b">bun</text><text x="64.1" y="297.9" fill="#101216"> </text><text x="72.6" y="297.9" fill="#9A5D06">--dry-run</text><text x="148.4" y="297.9" fill="#101216"> install power</text>
+<rect x="266.4" y="285.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f19" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#07718A">version</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Coffee Bun v1.0.0 (linux, built in up)</text>
+<text x="22.0" y="297.9" fill="#101216">$ </text><text x="38.9" y="297.9" fill="#101216" class="b">bun</text><text x="64.1" y="297.9" fill="#101216"> </text><text x="72.6" y="297.9" fill="#9A5D06">--dry-run</text><text x="148.4" y="297.9" fill="#101216"> install powerlev</text>
+<rect x="291.7" y="285.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f20" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#07718A">version</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Coffee Bun v1.0.0 (linux, built in up)</text>
+<text x="22.0" y="297.9" fill="#101216">$ </text><text x="38.9" y="297.9" fill="#101216" class="b">bun</text><text x="64.1" y="297.9" fill="#101216"> </text><text x="72.6" y="297.9" fill="#9A5D06">--dry-run</text><text x="148.4" y="297.9" fill="#101216"> install powerlevel1</text>
+<rect x="317.0" y="285.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f21" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#07718A">version</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Coffee Bun v1.0.0 (linux, built in up)</text>
+<text x="22.0" y="297.9" fill="#101216">$ </text><text x="38.9" y="297.9" fill="#101216" class="b">bun</text><text x="64.1" y="297.9" fill="#101216"> </text><text x="72.6" y="297.9" fill="#9A5D06">--dry-run</text><text x="148.4" y="297.9" fill="#101216"> install powerlevel10k</text>
+<rect x="342.3" y="285.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f22" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#07718A">version</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Coffee Bun v1.0.0 (linux, built in up)</text>
+<text x="22.0" y="297.9" fill="#101216">$ </text><text x="38.9" y="297.9" fill="#101216" class="b">bun</text><text x="64.1" y="297.9" fill="#101216"> </text><text x="72.6" y="297.9" fill="#9A5D06">--dry-run</text><text x="148.4" y="297.9" fill="#101216"> install powerlevel10k zox</text>
+<rect x="367.5" y="285.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f23" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#07718A">version</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Coffee Bun v1.0.0 (linux, built in up)</text>
+<text x="22.0" y="297.9" fill="#101216">$ </text><text x="38.9" y="297.9" fill="#101216" class="b">bun</text><text x="64.1" y="297.9" fill="#101216"> </text><text x="72.6" y="297.9" fill="#9A5D06">--dry-run</text><text x="148.4" y="297.9" fill="#101216"> install powerlevel10k zoxide</text>
+<rect x="392.8" y="285.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f24" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#07718A">version</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Coffee Bun v1.0.0 (linux, built in up)</text>
+<text x="22.0" y="297.9" fill="#101216">$ </text><text x="38.9" y="297.9" fill="#101216" class="b">bun</text><text x="64.1" y="297.9" fill="#101216"> </text><text x="72.6" y="297.9" fill="#9A5D06">--dry-run</text><text x="148.4" y="297.9" fill="#101216"> install powerlevel10k zoxide</text>
+<rect x="22.0" y="306.6" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f25" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#07718A">version</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Coffee Bun v1.0.0 (linux, built in up)</text>
+<text x="22.0" y="297.9" fill="#101216">$ </text><text x="38.9" y="297.9" fill="#101216" class="b">bun</text><text x="64.1" y="297.9" fill="#101216"> </text><text x="72.6" y="297.9" fill="#9A5D06">--dry-run</text><text x="148.4" y="297.9" fill="#101216"> install powerlevel10k zoxide</text>
+<text x="22.0" y="339.4" fill="#101216">  [dry-run] Planned install for 3 package(s) on linux:</text>
+<rect x="22.0" y="368.8" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f26" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#07718A">version</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Coffee Bun v1.0.0 (linux, built in up)</text>
+<text x="22.0" y="297.9" fill="#101216">$ </text><text x="38.9" y="297.9" fill="#101216" class="b">bun</text><text x="64.1" y="297.9" fill="#101216"> </text><text x="72.6" y="297.9" fill="#9A5D06">--dry-run</text><text x="148.4" y="297.9" fill="#101216"> install powerlevel10k zoxide</text>
+<text x="22.0" y="339.4" fill="#101216">  [dry-run] Planned install for 3 package(s) on linux:</text>
+<text x="22.0" y="380.8" fill="#101216">  </text><text x="38.9" y="380.8" fill="#07718A" class="b">[..]</text><text x="72.6" y="380.8" fill="#101216"> </text><text x="81.0" y="380.8" fill="#101216" class="b">Oh My Zsh</text><text x="156.8" y="380.8" fill="#101216">: [dry-run] (auto-dep) RUNZSH=no CHSH=no sh -c &quot;$(curl -fsSL https://raw</text>
+<text x="22.0" y="401.5" fill="#101216">.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)&quot;</text>
+<text x="22.0" y="422.2" fill="#101216">  </text><text x="38.9" y="422.2" fill="#07718A" class="b">[..]</text><text x="72.6" y="422.2" fill="#101216"> </text><text x="81.0" y="422.2" fill="#101216" class="b">Powerlevel10k</text><text x="190.6" y="422.2" fill="#101216">: [dry-run] git clone --depth 1 &#39;https://github.com/romkatv/powerlev</text>
+<text x="22.0" y="443.0" fill="#101216">el10k.git&#39; &#39;/tmp/dev/.oh-my-zsh/custom/themes/powerlevel10k&#39;</text>
+<text x="22.0" y="463.7" fill="#101216">  </text><text x="38.9" y="463.7" fill="#07718A" class="b">[..]</text><text x="72.6" y="463.7" fill="#101216"> </text><text x="81.0" y="463.7" fill="#101216" class="b">Zoxide</text><text x="131.6" y="463.7" fill="#101216">: [dry-run] sudo apt-get install -y zoxide</text>
+<rect x="22.0" y="472.4" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f27" class="fr">
+<text x="22.0" y="70.0" fill="#101216">  </text><text x="38.9" y="70.0" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="70.0" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="90.7" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="111.4" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="132.2" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="152.9" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="173.6" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="215.0" fill="#101216">  Coffee Bun v1.0.0 (linux, built in up)</text>
+<text x="22.0" y="256.5" fill="#101216">$ </text><text x="38.9" y="256.5" fill="#101216" class="b">bun</text><text x="64.1" y="256.5" fill="#101216"> </text><text x="72.6" y="256.5" fill="#9A5D06">--dry-run</text><text x="148.4" y="256.5" fill="#101216"> install powerlevel10k zoxide</text>
+<text x="22.0" y="297.9" fill="#101216">  [dry-run] Planned install for 3 package(s) on linux:</text>
+<text x="22.0" y="339.4" fill="#101216">  </text><text x="38.9" y="339.4" fill="#07718A" class="b">[..]</text><text x="72.6" y="339.4" fill="#101216"> </text><text x="81.0" y="339.4" fill="#101216" class="b">Oh My Zsh</text><text x="156.8" y="339.4" fill="#101216">: [dry-run] (auto-dep) RUNZSH=no CHSH=no sh -c &quot;$(curl -fsSL https://raw</text>
+<text x="22.0" y="360.1" fill="#101216">.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)&quot;</text>
+<text x="22.0" y="380.8" fill="#101216">  </text><text x="38.9" y="380.8" fill="#07718A" class="b">[..]</text><text x="72.6" y="380.8" fill="#101216"> </text><text x="81.0" y="380.8" fill="#101216" class="b">Powerlevel10k</text><text x="190.6" y="380.8" fill="#101216">: [dry-run] git clone --depth 1 &#39;https://github.com/romkatv/powerlev</text>
+<text x="22.0" y="401.5" fill="#101216">el10k.git&#39; &#39;/tmp/dev/.oh-my-zsh/custom/themes/powerlevel10k&#39;</text>
+<text x="22.0" y="422.2" fill="#101216">  </text><text x="38.9" y="422.2" fill="#07718A" class="b">[..]</text><text x="72.6" y="422.2" fill="#101216"> </text><text x="81.0" y="422.2" fill="#101216" class="b">Zoxide</text><text x="131.6" y="422.2" fill="#101216">: [dry-run] sudo apt-get install -y zoxide</text>
+<text x="22.0" y="463.7" fill="#101216">  </text><text x="38.9" y="463.7" fill="#07718A">[INFO]</text><text x="89.4" y="463.7" fill="#101216"> Dry run complete — 3 planned step(s), no changes were made.</text>
+<rect x="22.0" y="493.1" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f28" class="fr">
+<rect x="22.0" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f29" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$</text>
+<rect x="38.9" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f30" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text>
+<rect x="64.1" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f31" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--</text>
+<rect x="89.4" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f32" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--dry</text>
+<rect x="114.7" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f33" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--dry-ru</text>
+<rect x="140.0" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f34" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--dry-run</text><text x="148.4" y="70.0" fill="#101216"> u</text>
+<rect x="165.3" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f35" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--dry-run</text><text x="148.4" y="70.0" fill="#101216"> upgr</text>
+<rect x="190.6" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f36" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--dry-run</text><text x="148.4" y="70.0" fill="#101216"> upgrade</text>
+<rect x="215.8" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f37" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--dry-run</text><text x="148.4" y="70.0" fill="#101216"> upgrade zo</text>
+<rect x="241.1" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f38" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--dry-run</text><text x="148.4" y="70.0" fill="#101216"> upgrade zoxid</text>
+<rect x="266.4" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f39" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--dry-run</text><text x="148.4" y="70.0" fill="#101216"> upgrade zoxide r</text>
+<rect x="291.7" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f40" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--dry-run</text><text x="148.4" y="70.0" fill="#101216"> upgrade zoxide ripg</text>
+<rect x="317.0" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f41" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--dry-run</text><text x="148.4" y="70.0" fill="#101216"> upgrade zoxide ripgrep</text>
+<rect x="342.3" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f42" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--dry-run</text><text x="148.4" y="70.0" fill="#101216"> upgrade zoxide ripgrep</text>
+<rect x="22.0" y="78.7" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f43" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--dry-run</text><text x="148.4" y="70.0" fill="#101216"> upgrade zoxide ripgrep</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<rect x="22.0" y="140.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f44" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--dry-run</text><text x="148.4" y="70.0" fill="#101216"> upgrade zoxide ripgrep</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<rect x="22.0" y="203.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f45" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--dry-run</text><text x="148.4" y="70.0" fill="#101216"> upgrade zoxide ripgrep</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Checking for updates and running maintenance...</text>
+<rect x="22.0" y="265.2" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f46" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--dry-run</text><text x="148.4" y="70.0" fill="#101216"> upgrade zoxide ripgrep</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Checking for updates and running maintenance...</text>
+<text x="22.0" y="297.9" fill="#101216">  </text><text x="38.9" y="297.9" fill="#1E753E">[OK]</text><text x="72.6" y="297.9" fill="#101216"> All targeted packages are already up to date!</text>
+<rect x="22.0" y="327.4" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f47" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--dry-run</text><text x="148.4" y="70.0" fill="#101216"> upgrade zoxide ripgrep</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Checking for updates and running maintenance...</text>
+<text x="22.0" y="297.9" fill="#101216">  </text><text x="38.9" y="297.9" fill="#1E753E">[OK]</text><text x="72.6" y="297.9" fill="#101216"> All targeted packages are already up to date!</text>
+<text x="22.0" y="339.4" fill="#101216">$</text>
+<rect x="38.9" y="327.4" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f48" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--dry-run</text><text x="148.4" y="70.0" fill="#101216"> upgrade zoxide ripgrep</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Checking for updates and running maintenance...</text>
+<text x="22.0" y="297.9" fill="#101216">  </text><text x="38.9" y="297.9" fill="#1E753E">[OK]</text><text x="72.6" y="297.9" fill="#101216"> All targeted packages are already up to date!</text>
+<text x="22.0" y="339.4" fill="#101216">$ </text><text x="38.9" y="339.4" fill="#101216" class="b">bun</text>
+<rect x="64.1" y="327.4" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f49" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--dry-run</text><text x="148.4" y="70.0" fill="#101216"> upgrade zoxide ripgrep</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Checking for updates and running maintenance...</text>
+<text x="22.0" y="297.9" fill="#101216">  </text><text x="38.9" y="297.9" fill="#1E753E">[OK]</text><text x="72.6" y="297.9" fill="#101216"> All targeted packages are already up to date!</text>
+<text x="22.0" y="339.4" fill="#101216">$ </text><text x="38.9" y="339.4" fill="#101216" class="b">bun</text><text x="64.1" y="339.4" fill="#101216"> </text><text x="72.6" y="339.4" fill="#07718A">va</text>
+<rect x="89.4" y="327.4" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f50" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--dry-run</text><text x="148.4" y="70.0" fill="#101216"> upgrade zoxide ripgrep</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Checking for updates and running maintenance...</text>
+<text x="22.0" y="297.9" fill="#101216">  </text><text x="38.9" y="297.9" fill="#1E753E">[OK]</text><text x="72.6" y="297.9" fill="#101216"> All targeted packages are already up to date!</text>
+<text x="22.0" y="339.4" fill="#101216">$ </text><text x="38.9" y="339.4" fill="#101216" class="b">bun</text><text x="64.1" y="339.4" fill="#101216"> </text><text x="72.6" y="339.4" fill="#07718A">valid</text>
+<rect x="114.7" y="327.4" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f51" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--dry-run</text><text x="148.4" y="70.0" fill="#101216"> upgrade zoxide ripgrep</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Checking for updates and running maintenance...</text>
+<text x="22.0" y="297.9" fill="#101216">  </text><text x="38.9" y="297.9" fill="#1E753E">[OK]</text><text x="72.6" y="297.9" fill="#101216"> All targeted packages are already up to date!</text>
+<text x="22.0" y="339.4" fill="#101216">$ </text><text x="38.9" y="339.4" fill="#101216" class="b">bun</text><text x="64.1" y="339.4" fill="#101216"> </text><text x="72.6" y="339.4" fill="#07718A">validate</text>
+<rect x="140.0" y="327.4" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f52" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--dry-run</text><text x="148.4" y="70.0" fill="#101216"> upgrade zoxide ripgrep</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Checking for updates and running maintenance...</text>
+<text x="22.0" y="297.9" fill="#101216">  </text><text x="38.9" y="297.9" fill="#1E753E">[OK]</text><text x="72.6" y="297.9" fill="#101216"> All targeted packages are already up to date!</text>
+<text x="22.0" y="339.4" fill="#101216">$ </text><text x="38.9" y="339.4" fill="#101216" class="b">bun</text><text x="64.1" y="339.4" fill="#101216"> </text><text x="72.6" y="339.4" fill="#07718A">validate</text>
+<rect x="22.0" y="348.1" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f53" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--dry-run</text><text x="148.4" y="70.0" fill="#101216"> upgrade zoxide ripgrep</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Checking for updates and running maintenance...</text>
+<text x="22.0" y="297.9" fill="#101216">  </text><text x="38.9" y="297.9" fill="#1E753E">[OK]</text><text x="72.6" y="297.9" fill="#101216"> All targeted packages are already up to date!</text>
+<text x="22.0" y="339.4" fill="#101216">$ </text><text x="38.9" y="339.4" fill="#101216" class="b">bun</text><text x="64.1" y="339.4" fill="#101216"> </text><text x="72.6" y="339.4" fill="#07718A">validate</text>
+<text x="22.0" y="380.8" fill="#101216">  </text><text x="38.9" y="380.8" fill="#07718A" class="b">Catalog Validation</text>
+<text x="22.0" y="401.5" fill="#101216">  </text><text x="38.9" y="401.5" fill="#5B6778">────────────────────────────────────────────────────────────────────</text>
+<rect x="22.0" y="410.2" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f54" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--dry-run</text><text x="148.4" y="70.0" fill="#101216"> upgrade zoxide ripgrep</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Checking for updates and running maintenance...</text>
+<text x="22.0" y="297.9" fill="#101216">  </text><text x="38.9" y="297.9" fill="#1E753E">[OK]</text><text x="72.6" y="297.9" fill="#101216"> All targeted packages are already up to date!</text>
+<text x="22.0" y="339.4" fill="#101216">$ </text><text x="38.9" y="339.4" fill="#101216" class="b">bun</text><text x="64.1" y="339.4" fill="#101216"> </text><text x="72.6" y="339.4" fill="#07718A">validate</text>
+<text x="22.0" y="380.8" fill="#101216">  </text><text x="38.9" y="380.8" fill="#07718A" class="b">Catalog Validation</text>
+<text x="22.0" y="401.5" fill="#101216">  </text><text x="38.9" y="401.5" fill="#5B6778">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="422.2" fill="#101216">  Checked 35 package(s) across 7 group(s)</text>
+<text x="22.0" y="443.0" fill="#101216">  </text><text x="38.9" y="443.0" fill="#5B6778">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="463.7" fill="#101216">  </text><text x="38.9" y="463.7" fill="#1E753E" class="b">[OK]</text><text x="72.6" y="463.7" fill="#101216"> Catalog is valid (0 warning(s))</text>
+<rect x="22.0" y="472.4" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f55" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--dry-run</text><text x="148.4" y="70.0" fill="#101216"> upgrade zoxide ripgrep</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Checking for updates and running maintenance...</text>
+<text x="22.0" y="297.9" fill="#101216">  </text><text x="38.9" y="297.9" fill="#1E753E">[OK]</text><text x="72.6" y="297.9" fill="#101216"> All targeted packages are already up to date!</text>
+<text x="22.0" y="339.4" fill="#101216">$ </text><text x="38.9" y="339.4" fill="#101216" class="b">bun</text><text x="64.1" y="339.4" fill="#101216"> </text><text x="72.6" y="339.4" fill="#07718A">validate</text>
+<text x="22.0" y="380.8" fill="#101216">  </text><text x="38.9" y="380.8" fill="#07718A" class="b">Catalog Validation</text>
+<text x="22.0" y="401.5" fill="#101216">  </text><text x="38.9" y="401.5" fill="#5B6778">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="422.2" fill="#101216">  Checked 35 package(s) across 7 group(s)</text>
+<text x="22.0" y="443.0" fill="#101216">  </text><text x="38.9" y="443.0" fill="#5B6778">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="463.7" fill="#101216">  </text><text x="38.9" y="463.7" fill="#1E753E" class="b">[OK]</text><text x="72.6" y="463.7" fill="#101216"> Catalog is valid (0 warning(s))</text>
+<rect x="22.0" y="493.1" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f56" class="fr">
+<text x="22.0" y="70.0" fill="#101216">$ </text><text x="38.9" y="70.0" fill="#101216" class="b">bun</text><text x="64.1" y="70.0" fill="#101216"> </text><text x="72.6" y="70.0" fill="#9A5D06">--dry-run</text><text x="148.4" y="70.0" fill="#101216"> upgrade zoxide ripgrep</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#9A5D06" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#101216" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#101216">  </text><text x="38.9" y="132.2" fill="#9A5D06" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#101216" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#9A5D06" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#101216" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#9A5D06" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#101216" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#9A5D06" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#101216" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#101216">  </text><text x="38.9" y="215.0" fill="#9A5D06" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#101216" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#101216">  Checking for updates and running maintenance...</text>
+<text x="22.0" y="297.9" fill="#101216">  </text><text x="38.9" y="297.9" fill="#1E753E">[OK]</text><text x="72.6" y="297.9" fill="#101216"> All targeted packages are already up to date!</text>
+<text x="22.0" y="339.4" fill="#101216">$ </text><text x="38.9" y="339.4" fill="#101216" class="b">bun</text><text x="64.1" y="339.4" fill="#101216"> </text><text x="72.6" y="339.4" fill="#07718A">validate</text>
+<text x="22.0" y="380.8" fill="#101216">  </text><text x="38.9" y="380.8" fill="#07718A" class="b">Catalog Validation</text>
+<text x="22.0" y="401.5" fill="#101216">  </text><text x="38.9" y="401.5" fill="#5B6778">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="422.2" fill="#101216">  Checked 35 package(s) across 7 group(s)</text>
+<text x="22.0" y="443.0" fill="#101216">  </text><text x="38.9" y="443.0" fill="#5B6778">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="463.7" fill="#101216">  </text><text x="38.9" y="463.7" fill="#1E753E" class="b">[OK]</text><text x="72.6" y="463.7" fill="#101216"> Catalog is valid (0 warning(s))</text>
+<text x="22.0" y="505.1" fill="#101216">$</text>
+<rect x="38.9" y="493.1" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+</svg>

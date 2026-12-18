@@ -3,7 +3,8 @@
 Thanks for wanting to improve Coffee Bun or add a new developer tool to the catalog!
 
 <p align="center">
-  <img src="./docs/assets/pr-tool-flow.svg" alt="Community Pull Request Flow for Adding a New Tool" width="880" />
+  <img src="./docs/assets/pr_flow_dark.svg#gh-dark-mode-only" width="760" alt="Validating and dry-running a custom tool with bun.yaml" />
+  <img src="./docs/assets/pr_flow_light.svg#gh-light-mode-only" width="760" alt="Validating and dry-running a custom tool with bun.yaml" />
 </p>
 
 ---

@@ -12,7 +12,8 @@ coffee-bun is architected from the ground up to support seamless organization-sp
 You can introduce new packages, override existing tools, organize custom categories, and hook into installation lifecycles without recompiling source code.
 
 <p align="center">
-  <img src="./assets/config-precedence.svg" alt="Coffee Bun YAML Configuration Precedence" width="840" />
+  <img src="./assets/pr_flow_dark.svg#gh-dark-mode-only" width="760" alt="Validating and dry-running a custom bun.yaml profile" />
+  <img src="./assets/pr_flow_light.svg#gh-light-mode-only" width="760" alt="Validating and dry-running a custom bun.yaml profile" />
 </p>
 
 ### Quick 3-Step Team Workflow
