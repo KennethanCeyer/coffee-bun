@@ -9,7 +9,7 @@ const INSTALL_TABS = [
         label: "macOS / Linux / WSL",
         title: "bash / zsh",
         lang: "bash",
-        note: "Downloads the prebuilt native binary for your OS and CPU architecture, verifies its SHA-256 checksum against SHA256SUMS.txt, installs ~/.local/bin/bun and coffee-bun, and wires shell PATH hooks.",
+        note: "Downloads the prebuilt binary for your OS and CPU architecture, verifies its SHA-256 checksum against SHA256SUMS.txt, installs ~/.local/bin/bun and coffee-bun, and wires shell PATH hooks.",
         code: "curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.sh | bash"
     },
     {
@@ -34,7 +34,7 @@ brew install coffee-bun`
         label: "Build from Source (up)",
         title: "shell",
         lang: "bash",
-        note: "Requires the up compiler (https://uplang.dev). Compiles an optimized native binary and installs both bun and coffee-bun aliases locally.",
+        note: "Requires the up compiler (https://uplang.dev). Compiles an optimized binary and installs both bun and coffee-bun aliases locally.",
         code: `git clone https://github.com/KennethanCeyer/coffee-bun.git
 cd coffee-bun
 make install`
@@ -47,7 +47,7 @@ which bun coffee-bun
 # Inspect installed tools and pending updates
 bun check
 
-# Run full 22-point workstation diagnostics
+# Run full 22 point workstation diagnostics
 bun doctor
 
 # Launch the interactive Tree TUI
@@ -144,7 +144,7 @@ export func InstallPage({ navigate }) {
                     <h2 className="install-step-title">Verify PATH & run diagnostics</h2>
                 </div>
                 <p className="install-note">
-                    Confirm the binary resolves on PATH, inspect installed tool versions, and run the 22-point workstation health check.
+                    Confirm the binary resolves on PATH, inspect installed tool versions, and run the 22 point workstation health check.
                 </p>
                 <CodeBlock title="verify" lang="bash" code={VERIFY_CMDS} />
             </section>

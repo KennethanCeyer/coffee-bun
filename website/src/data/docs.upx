@@ -44,7 +44,7 @@ coffee-bun --config ./team-bun.yaml`
             {
                 id: "concurrent-sudo",
                 heading: "Concurrent Installs & Sudo Watcher",
-                body: "Independent Git clones, Nerd Font downloads, and native package manager operations run in parallel while streaming live command output. When an elevated step such as Xcode CLI Tools or an OpenJDK symlink requires user intervention, Coffee Bun displays Why the action is required, How to finish it, and the exact copyable Cmd, then polls every 2 seconds to resume automatically once completed.",
+                body: "Independent Git clones, Nerd Font downloads, and system package manager operations run in parallel while streaming live command output. When an elevated step such as Xcode CLI Tools or an OpenJDK symlink requires user intervention, Coffee Bun displays Why the action is required, How to finish it, and the exact copyable Cmd, then polls every 2 seconds to resume automatically once completed.",
                 codeTitle: "interactive action bar",
                 codeLang: "text",
                 code: `[ < Exit ]                                     [ Start Install (7) > ]
@@ -205,7 +205,7 @@ bun check --outdated --json`
                 castKey: "doctor",
                 codeTitle: "shell",
                 codeLang: "bash",
-                code: `# Run full 22-point workstation diagnostics with actionable fix hints
+                code: `# Run full 22 point workstation diagnostics with actionable fix hints
 bun doctor
 
 # CI/MDM health gate (exits non-zero on critical issues, skips network probe)
@@ -368,7 +368,7 @@ bun doctor`
         slug: "contributing-tools",
         group: "Reference",
         title: "Contributing a New Tool (PR Guide)",
-        description: "Add a new CLI, runtime, or desktop app to the built-in Coffee Bun catalog in four verified steps — or request one with a GitHub Issue.",
+        description: "Add a new CLI, runtime, or desktop app to the built-in Coffee Bun catalog in 4 steps, or request one with a GitHub Issue.",
         sections: [
             {
                 id: "pr-workflow",

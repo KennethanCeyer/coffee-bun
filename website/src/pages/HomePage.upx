@@ -84,7 +84,7 @@ bun install vim-runtime zoxide ripgrep`
     {
         id: "doctor",
         label: "bun doctor",
-        eyebrow: "22-point workstation diagnostics",
+        eyebrow: "22 point workstation diagnostics",
         heading: "Verify OS health, PATH hooks, SSH keys, fonts, and runtimes",
         bullets: [
             "Checks UTF-8 locale, ~/.local/bin PATH, and HTTPS reachability to GitHub",
@@ -93,7 +93,7 @@ bun install vim-runtime zoxide ripgrep`
         ],
         title: "shell",
         lang: "bash",
-        code: `# Run full 22-point diagnostic audit
+        code: `# Run full 22 point diagnostic audit
 bun doctor
 
 # Inspect installed versions without opening the TUI
@@ -105,7 +105,7 @@ bun check`
         eyebrow: "One-stop workstation maintenance",
         heading: "Upgrade formulae, casks, and Git frameworks concurrently",
         bullets: [
-            "Upgrades native package manager packages across macOS, Linux, and Windows",
+            "Upgrades system package manager packages across macOS, Linux, and Windows",
             "Pulls latest revisions for Oh My Zsh, Powerlevel10k, Zsh plugins, and Vim",
             "Streams live command output while keeping existing configs intact"
         ],
@@ -120,7 +120,7 @@ bun check`
     {
         id: "brew",
         label: "Homebrew & Brewfile",
-        eyebrow: "First-class Homebrew integration",
+        eyebrow: "Homebrew integration",
         heading: "Inspect Homebrew, export Brewfiles, and sync formulae or casks",
         bullets: [
             "Audit Homebrew version, prefix, formula/cask counts, and outdated packages",
@@ -268,7 +268,7 @@ export func HomePage({ navigate, theme }) {
                         <p className="section-eyebrow">Cross-Platform Workstation Provisioner</p>
                         <h1 className="hero-title">Fresh machine.<br />One command.</h1>
                         <p className="hero-desc">
-                            Interactive tree TUI, concurrent installs, 22-point diagnostics, and declarative bun.yaml across macOS, Linux, WSL, and Windows.
+                            Interactive tree TUI, concurrent installs, 22 point diagnostics, and declarative bun.yaml across macOS, Linux, WSL, and Windows.
                         </p>
                         <div className="btn-row">
                             <a href="/install" className="btn-primary" onClick={(e) => go(e, "/install")}>
@@ -428,13 +428,13 @@ export func HomePage({ navigate, theme }) {
         <section className="section">
             <div className="container">
                 <p className="section-eyebrow">Cross-Platform Matrix</p>
-                <h2 className="section-title section-title-sp">Native package managers on every OS.</h2>
+                <h2 className="section-title section-title-sp">System package managers on every OS.</h2>
                 <div className="table-wrap">
                     <table className="docs-table">
                         <thead>
                             <tr>
                                 <th>Platform</th>
-                                <th>Native Package Managers</th>
+                                <th>System Package Managers</th>
                                 <th>Fonts Directory</th>
                                 <th>Supported Features</th>
                             </tr>

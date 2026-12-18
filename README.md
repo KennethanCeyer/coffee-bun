@@ -6,7 +6,7 @@
 <h1 align="center">coffee-bun</h1>
 
 <p align="center">
-  Set up, upgrade, and diagnose your developer workstation across macOS, Linux, WSL, and Windows from one native binary.
+  Set up, upgrade, and diagnose your developer workstation across macOS, Linux, WSL, and Windows from one binary.
 </p>
 
 <p align="center">
