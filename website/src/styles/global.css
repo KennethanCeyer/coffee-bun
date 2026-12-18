@@ -1377,6 +1377,8 @@ pre {
 .termrec-player-mount .trp-viewport {
   scrollbar-width: none;
   -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
 }
 
 .termrec-player-mount .trp-viewport::-webkit-scrollbar {
@@ -2154,6 +2156,80 @@ pre {
   .coord-pres-row {
     grid-template-columns: minmax(0, 1fr) 56px 78px;
     font-size: 11px;
+  }
+}
+
+@media (max-width: 480px) {
+  .cfg-group-btn {
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .cfg-group-main {
+    align-items: flex-start;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .cfg-group-title {
+    line-height: 1.35;
+    overflow-wrap: break-word;
+  }
+  .cfg-group-desc {
+    line-height: 1.45;
+    overflow-wrap: break-word;
+  }
+  .cfg-group-meta {
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .termrec-player-mount .trp-header {
+    padding: 7px 10px;
+    gap: 8px;
+  }
+  .termrec-player-mount .trp-viewport {
+    padding: 12px 10px;
+  }
+  .termrec-player-mount .trp-controls {
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    padding: 8px 10px;
+  }
+  .termrec-player-mount .trp-scrubber {
+    min-width: 60px;
+    flex: 1 1 80px;
+  }
+  .termrec-player-mount .trp-btn {
+    height: 28px;
+    padding: 0 7px;
+    font-size: 11.5px;
+  }
+  .termrec-player-mount .trp-btn-icon {
+    width: 28px;
+    padding: 0;
+  }
+  .termrec-player-mount .trp-time {
+    font-size: 11.5px;
+  }
+}
+
+@media (max-width: 400px) {
+  .header-inner {
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .header-actions {
+    gap: 2px;
+  }
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+  .search-trigger {
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    padding: 0;
   }
 }
 
