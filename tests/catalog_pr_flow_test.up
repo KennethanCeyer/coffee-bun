@@ -400,6 +400,21 @@ test "end-to-end contributor PR tool addition, upgrade alias, targeted update, a
     vBroken.push("validate")
     assertEq(cmdDispatchWithEnv(vBroken, env, false), 1)
 
+    # 10b. Duplicate package ID inside the same bun.yaml fails `bun validate` with exit code 1
+    dupYaml = path.join(root, "dup-pr.yaml")
+    file.writeAll(dupYaml, "version: \"1.0\"\n" +
+        "packages:\n" +
+        "  - id: zoxide\n" +
+        "    name: \"Zoxide Override 1\"\n" +
+        "  - id: zoxide\n" +
+        "    name: \"Zoxide Override 2\"\n" +
+        "  - name: \"Missing ID Entry\"\n")
+    vDup = List<str>()
+    vDup.push("-C")
+    vDup.push(dupYaml)
+    vDup.push("validate")
+    assertEq(cmdDispatchWithEnv(vDup, env, false), 1)
+
     # 11. selectUpdateTargets with `all` and category
     catAll = loadUnfilteredCatalog(prYaml, root, root, "darwin")
     catAll.packages[0].installed = true

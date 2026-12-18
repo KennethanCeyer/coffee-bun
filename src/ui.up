@@ -42,6 +42,14 @@ func renderAsciiHeader() -> str {
     return sb.str()
 }
 
+## Truncates a plain string to `maxLen` characters with a `..` suffix when overflowing.
+func uiTruncate(s: str, maxLen: int) -> str {
+    if maxLen <= 0 { return "" }
+    if len(s) <= maxLen { return s }
+    if maxLen <= 2 { return subStr(s, 0, maxLen) }
+    return subStr(s, 0, maxLen - 2) + ".."
+}
+
 ## Pads a plain string with trailing spaces to `width`.
 func uiPadRight(s: str, width: int) -> str {
     vis = term.visibleLen(s)
@@ -182,6 +190,7 @@ class TreeTuiModel {
     startInstall: bool
     refreshRequested: bool
     viewportHeight: int
+    maxWidth: int
 
     func init(groups: List<PackageGroup>, pkgs: List<Package>) {
         this.groups = groups
@@ -206,6 +215,20 @@ class TreeTuiModel {
         this.startInstall = false
         this.refreshRequested = false
         this.viewportHeight = 14
+        this.maxWidth = 88
+    }
+
+    ## Adapts viewport height and line truncation width to the live terminal dimensions.
+    func applyTerminalSize(cols: int, rows: int) {
+        if cols >= 60 {
+            this.maxWidth = cols
+        }
+        if rows >= 16 {
+            vp = rows - 12
+            if vp < 6 { vp = 6 }
+            if vp > 24 { vp = 24 }
+            this.viewportHeight = vp
+        }
     }
 
     func findPkgIdx(pid: str) -> int {
@@ -535,12 +558,20 @@ class TreeTuiModel {
                 readyCnt += 1
             }
         }
+        hrWidth = this.maxWidth - 4
+        if hrWidth < 40 { hrWidth = 40 }
+        if hrWidth > 72 { hrWidth = 72 }
+
         sb.append("  " + term.green("[OK]") + " " + str(readyCnt) + "/" + str(len(this.packages)) + " ready, " + str(selCnt) + " selected  " + term.dim("(Space to toggle)") + "\n")
-        sb.append("  " + term.gray(term.hr(72)) + "\n")
+        sb.append("  " + term.gray(term.hr(hrWidth)) + "\n")
 
         rows = this.visibleRows()
         endIdx = this.scrollOffset + this.viewportHeight
         if endIdx > len(rows) { endIdx = len(rows) }
+
+        nameCol = 24
+        verCol = 16
+        descBudget = this.maxWidth - 55
 
         for ri in range(this.scrollOffset, endIdx) {
             row = rows[ri]
@@ -552,7 +583,8 @@ class TreeTuiModel {
                 g = this.groups[row.groupIdx]
                 foldSym = "[-]"
                 if this.folded[row.groupIdx] { foldSym = "[+]" }
-                sb.append("  " + pointer + term.bold(foldSym + " " + g.icon + " " + g.title) + "\n")
+                grpText = uiTruncate(foldSym + " " + g.icon + " " + g.title, this.maxWidth - 6)
+                sb.append("  " + pointer + term.bold(grpText) + "\n")
             } else {
                 p = this.packages[row.pkgIdx]
                 chk = "[ ]"
@@ -565,11 +597,17 @@ class TreeTuiModel {
                         ver = ver + " -> " + p.latestVersion
                     }
                 }
-                sb.append("  " + pointer + "  " + chk + " " + uiPadRight(p.name, 26) + " " + term.dim(uiPadRight(ver, 16)) + " - " + term.dim(p.description) + "\n")
+                nameCell = uiPadRight(uiTruncate(p.name, nameCol), nameCol)
+                verCell = uiPadRight(uiTruncate(ver, verCol), verCol)
+                lineStr = "  " + pointer + "  " + chk + " " + nameCell + " " + term.dim(verCell)
+                if descBudget >= 10 && p.description != "" {
+                    lineStr = lineStr + " - " + term.dim(uiTruncate(p.description, descBudget))
+                }
+                sb.append(lineStr + "\n")
             }
         }
 
-        sb.append("  " + term.gray(term.hr(72)) + "\n")
+        sb.append("  " + term.gray(term.hr(hrWidth)) + "\n")
         exitLabel = "[ < Exit ]"
         actLabel = "[ All Up to Date > ]"
         if selCnt > 0 {
@@ -582,7 +620,8 @@ class TreeTuiModel {
             actLabel = term.bold(term.cyan(actLabel))
         }
         sb.append("  " + uiPadRight(exitLabel, 44) + actLabel + "\n")
-        sb.append("  " + term.dim("[j/k/g/G] Move | [h/l] Fold | [Space] Toggle | [Tab] Bar | [?] Help | [q] Quit") + "\n")
+        hintLine = uiTruncate("[j/k/g/G] Move | [h/l] Fold | [Space] Toggle | [Tab] Bar | [?] Help | [q] Quit", this.maxWidth - 4)
+        sb.append("  " + term.dim(hintLine) + "\n")
         return sb.str()
     }
 }
@@ -590,6 +629,7 @@ class TreeTuiModel {
 ## Runs the live raw-mode interactive Tree TUI loop and returns selected packages (empty if exited).
 func runInteractiveTui(groups: List<PackageGroup>, pkgs: List<Package>) -> List<Package> {
     model = TreeTuiModel(groups, pkgs)
+    model.applyTerminalSize(term.width(), term.height())
     term.rawMode(true)
     while !model.quitting && !model.startInstall {
         term.clear()

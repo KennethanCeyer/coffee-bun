@@ -142,9 +142,11 @@ test "checker parses brew JSON, detects managers, and probes every package type"
     ev = ExecEnv("darwin", "/h", "")
     ev.setMockCmd("go version", 0, "go version go1.27.2 darwin/arm64")
     ev.setMockCmd("java -version", 0, "openjdk version 21.0.5 2025-10-15 LTS very long version string exceeding forty two chars")
+    ev.setMockCmd("az --version", 0, "azure-cli                         2.67.0\ncore                              2.67.0")
     ev.setMockCmd("empty --version", 0, "")
     assertEq(probeBinaryVersion(ev, ""), "")
     assertTrue(probeBinaryVersion(ev, "go").contains("go1.27.2"))
+    assertEq(probeBinaryVersion(ev, "az"), "azure-cli 2.67.0")
     assertEq(len(probeBinaryVersion(ev, "java")), 42)
     assertEq(probeBinaryVersion(ev, "empty"), "installed")
 

@@ -35,9 +35,28 @@ func firstLine(raw: str) -> str {
     return ""
 }
 
+## Collapses runs of spaces and tabs into single spaces for compact display.
+func collapseSpaces(s: str) -> str {
+    sb = StrBuf()
+    prevSpace = false
+    for i in range(len(s)) {
+        b = s.byteAt(i)
+        if b == 32 || b == 9 {
+            if !prevSpace {
+                sb.append(" ")
+                prevSpace = true
+            }
+        } else {
+            sb.append(s.readN(i, 1))
+            prevSpace = false
+        }
+    }
+    return sb.str().trim()
+}
+
 ## Truncates a probed version line to a compact display width.
 func normalizeVersionLine(raw: str) -> str {
-    line = firstLine(raw)
+    line = collapseSpaces(firstLine(raw))
     if line == "" {
         return "installed"
     }

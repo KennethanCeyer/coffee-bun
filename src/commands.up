@@ -8,7 +8,7 @@ import BUN_VERSION, normalizePlatform, subStr from model
 import ExecEnv from exec_env
 import selectInstallTargets, selectOutdatedUpdateTargets, selectCandidatePackagesForCheck, findUnknownTargets from registry
 import loadEffectiveCatalog, loadUnfilteredCatalog, generateStarterBunYaml from yaml_config
-import validateCatalog, formatValidationReport, formatValidationReportJson, renderCatalogList, renderCatalogListJson from catalog_validator
+import validateCatalog, validateBunConfigOverlay, formatValidationReport, formatValidationReportJson, renderCatalogList, renderCatalogListJson from catalog_validator
 import checkAllPackages from checker
 import installPackages, updatePackages, countFailedEvents, planDryRunInstallAnnotated, planDryRunUpdate from installer
 import FormulaChecksums, generateHomebrewFormula, generateBrewfile, inspectBrewEnvironment, formatBrewStatus, syncBrewPackages from brew_tools
@@ -334,6 +334,7 @@ func cmdDispatchWithEnv(args: List<str>, env: ExecEnv, allowTui: bool) -> int {
         }
         fullCat = loadUnfilteredCatalog(parsed.configPath, env.homeDir, env.workDir, env.plat)
         vRep = validateCatalog(fullCat.groups, fullCat.packages)
+        validateBunConfigOverlay(fullCat.config, vRep)
         if parsed.jsonFlag {
             io.print(formatValidationReportJson(vRep, fullCat.configPath))
         } else {

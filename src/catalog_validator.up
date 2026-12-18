@@ -1,7 +1,7 @@
 ##! Catalog integrity validation and readable catalog listing for contributors and PR checks.
 
 import term
-import Package, PackageGroup, TYPE_BREW_FORMULA, TYPE_BREW_CASK, TYPE_GIT_REPO, TYPE_FONT, TYPE_ITERM_CONFIG, TYPE_VIM_RUNTIME, TYPE_SCRIPT, TYPE_COMMAND, TYPE_CUSTOM, jsonEscape from model
+import Package, PackageGroup, BunConfig, TYPE_BREW_FORMULA, TYPE_BREW_CASK, TYPE_GIT_REPO, TYPE_FONT, TYPE_ITERM_CONFIG, TYPE_VIM_RUNTIME, TYPE_SCRIPT, TYPE_COMMAND, TYPE_CUSTOM, jsonEscape from model
 
 ## Single validation error or warning found in a package catalog.
 class ValidationIssue {
@@ -226,6 +226,21 @@ func validateCatalog(groups: List<PackageGroup>, pkgs: List<Package>) -> Validat
     }
 
     return rep
+}
+
+## Checks raw bun.yaml overlay entries for duplicate or empty package IDs prior to merging.
+func validateBunConfigOverlay(cfg: BunConfig, rep: ValidationReport) {
+    seenOverlay = Map<str, bool>()
+    for i in range(len(cfg.packages)) {
+        pid = cfg.packages[i].id
+        if pid == "" {
+            rep.add("error", "<empty-id>", "Package entry in bun.yaml is missing an id")
+        } else if seenOverlay.has(pid) {
+            rep.add("error", pid, "Duplicate package id in bun.yaml")
+        } else {
+            seenOverlay[pid] = true
+        }
+    }
 }
 
 ## Renders a styled terminal report for `bun validate`.

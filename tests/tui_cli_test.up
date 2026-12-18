@@ -8,7 +8,7 @@ import term
 import CAT_SYSTEM, CAT_CLI_TOOLS, TYPE_BREW_FORMULA, STATUS_SUCCESS, STATUS_FAILED, STATUS_WAITING_ACTION, STATUS_INSTALLING, Package, PackageGroup, CheckSummary, InstallEvent, shellQuote from model
 import allDefaultGroups, allDefaultPackages, filterCatalogForOs from registry
 import ExecEnv from exec_env
-import asciiHeaderRaw, renderAsciiHeader, uiPadRight, renderCheckTable, formatInstallEvents, TreeTuiModel from ui
+import asciiHeaderRaw, renderAsciiHeader, uiTruncate, uiPadRight, renderCheckTable, formatInstallEvents, TreeTuiModel from ui
 import formatHelpText, parseCliArgs, cmdDispatchWithEnv from commands
 
 func makeCliSandbox(tag: str) -> str {
@@ -26,6 +26,10 @@ test "UI banner, table, install events, and complete TreeTuiModel Vim navigation
     assertTrue(styled.contains("▄▄██████▄▄"))
     assertEq(len(uiPadRight("ab", 5)), 5)
     assertEq(uiPadRight("abcdef", 3), "abcdef")
+    assertEq(uiTruncate("hello", 0), "")
+    assertEq(uiTruncate("hello", 2), "he")
+    assertEq(uiTruncate("hello world", 7), "hello..")
+    assertEq(uiTruncate("short", 10), "short")
 
     p1 = Package("git", "Git", "VCS", CAT_SYSTEM, TYPE_BREW_FORMULA)
     p1.installed = true
@@ -150,9 +154,27 @@ test "UI banner, table, install events, and complete TreeTuiModel Vim navigation
     m.handleKey(114) # r -> refresh
     assertTrue(m.refreshRequested)
 
-    # Render tree frame
+    # Render tree frame and verify every row stays within maxWidth (no terminal wrapping overflow)
+    p1.version = "/Applications/Xcode.app/Contents/Developer"
+    p1.description = "Core compilers, make, headers, and git toolchain for macOS workstations"
+    m.applyTerminalSize(88, 26)
+    assertEq(m.maxWidth, 88)
+    assertEq(m.viewportHeight, 14)
+    m.applyTerminalSize(88, 16)
+    assertEq(m.viewportHeight, 6)
+    m.applyTerminalSize(88, 50)
+    assertEq(m.viewportHeight, 24)
+    m.applyTerminalSize(88, 26)
     frame = m.render()
     assertTrue(frame.contains("Start Install (2)"))
+    frameLines = frame.split("\n")
+    for li in range(len(frameLines)) {
+        assertTrue(term.visibleLen(frameLines[li]) <= 88)
+    }
+    m.maxWidth = 42
+    narrowFrame = m.render()
+    assertTrue(narrowFrame.contains("Git"))
+    m.maxWidth = 88
 
     # Help overlay '?' and dismiss
     m.handleKey(63)
