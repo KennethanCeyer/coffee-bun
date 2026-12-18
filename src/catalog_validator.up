@@ -1,21 +1,28 @@
-##! Catalog integrity validation and readable catalog listing for contributors and PR checks.
+##! Catalog integrity validation (dependencies, conflicts, artifacts, located syntax errors) and catalog listing.
 
 import term
-import Package, PackageGroup, BunConfig, TYPE_BREW_FORMULA, TYPE_BREW_CASK, TYPE_GIT_REPO, TYPE_FONT, TYPE_ITERM_CONFIG, TYPE_VIM_RUNTIME, TYPE_SCRIPT, TYPE_COMMAND, TYPE_CUSTOM, jsonEscape from model
+import Package, PackageGroup, BunConfig, TYPE_BREW_FORMULA, TYPE_BREW_CASK, TYPE_GIT_REPO, TYPE_FONT, TYPE_ITERM_CONFIG, TYPE_VIM_RUNTIME, TYPE_SCRIPT, TYPE_COMMAND, TYPE_ARTIFACT, TYPE_CUSTOM, jsonEscape from model
+import isValidSha256Hex from artifact
 
 ## Single validation error or warning found in a package catalog or config overlay.
 class ValidationIssue {
     severity: str
     packageId: str
     message: str
+    fileName: str
     line: int
+    col: int
+    snippet: str
     hint: str
 
     func init(severity: str, packageId: str, message: str, line: int, hint: str) {
         this.severity = severity
         this.packageId = packageId
         this.message = message
+        this.fileName = ""
         this.line = line
+        this.col = 1
+        this.snippet = ""
         this.hint = hint
     }
 }
@@ -43,12 +50,18 @@ class ValidationReport {
 
     ## Records a detailed validation issue with an optional 1-based line number and fix example.
     func addDetailed(severity: str, packageId: str, message: str, line: int, hint: str) {
-        this.issues.push(ValidationIssue(severity, packageId, message, line, hint))
-        if severity == "error" {
-            this.errorCount += 1
-        } else {
-            this.warningCount += 1
-        }
+        this.addLocated(severity, packageId, message, "", line, 1, "", hint)
+    }
+
+    ## Records a fully located diagnostic with fileName, line, column, source snippet, and fix example.
+    func addLocated(severity: str, packageId: str, message: str, fileName: str, line: int, col: int, snippet: str, hint: str) {
+        iss = ValidationIssue(severity, packageId, message, line, hint)
+        iss.fileName = fileName
+        iss.col = col
+        iss.snippet = snippet
+        this.issues.push(iss)
+        if severity == "error" { this.errorCount += 1 }
+        else { this.warningCount += 1 }
     }
 
     ## Returns true when zero validation errors were found.
@@ -59,17 +72,13 @@ class ValidationReport {
 
 ## Returns true when `id` is non-empty lowercase ASCII letters, digits, hyphens, or underscores.
 func isValidPackageId(id: str) -> bool {
-    if len(id) == 0 {
-        return false
-    }
+    if len(id) == 0 { return false }
     for i in range(len(id)) {
         b = id.byteAt(i)
         isLower = b >= 97 && b <= 122
         isDigit = b >= 48 && b <= 57
         isSep = b == 45 || b == 95
-        if !isLower && !isDigit && !isSep {
-            return false
-        }
+        if !isLower && !isDigit && !isSep { return false }
     }
     return true
 }
@@ -84,6 +93,7 @@ func isValidPkgType(pkgType: str) -> bool {
         pkgType == TYPE_VIM_RUNTIME ||
         pkgType == TYPE_SCRIPT ||
         pkgType == TYPE_COMMAND ||
+        pkgType == TYPE_ARTIFACT ||
         pkgType == TYPE_CUSTOM
 }
 
@@ -94,13 +104,8 @@ func isValidOsName(osName: str) -> bool {
 }
 
 func isBuiltinSpecialId(id: str) -> bool {
-    return id == "xcode-select" ||
-        id == "oh-my-zsh" ||
-        id == "iterm2-font-config" ||
-        id == "brogrammer-theme" ||
-        id == "chrome-default" ||
-        id == "code-cli" ||
-        id == "winget"
+    return id == "xcode-select" || id == "oh-my-zsh" || id == "iterm2-font-config" ||
+        id == "brogrammer-theme" || id == "chrome-default" || id == "code-cli" || id == "winget"
 }
 
 func hasDetectionStrategy(p: Package) -> bool {
@@ -111,12 +116,10 @@ func hasDetectionStrategy(p: Package) -> bool {
 }
 
 func hasInstallStrategy(p: Package) -> bool {
-    if p.installCmd != "" || p.brewName != "" || p.aptName != "" || p.wingetId != "" || p.chocoName != "" || p.gitUrl != "" || p.sudoSnippet != "" {
+    if p.installCmd != "" || p.brewName != "" || p.aptName != "" || p.wingetId != "" || p.chocoName != "" || p.gitUrl != "" || p.artifactUrl != "" || p.sudoSnippet != "" {
         return true
     }
-    if p.pkgType == TYPE_FONT && p.installPath != "" {
-        return true
-    }
+    if p.pkgType == TYPE_FONT && p.installPath != "" { return true }
     return isBuiltinSpecialId(p.id)
 }
 
@@ -132,9 +135,7 @@ func hasDependencyCycle(pkgs: List<Package>, idToIdx: Map<str, int>, startId: st
         p = pkgs[idToIdx[cur]]
         for di in range(len(p.dependencies)) {
             dep = p.dependencies[di]
-            if dep == startId {
-                return true
-            }
+            if dep == startId { return true }
             if !visited.has(dep) {
                 visited[dep] = true
                 stack.push(dep)
@@ -144,11 +145,7 @@ func hasDependencyCycle(pkgs: List<Package>, idToIdx: Map<str, int>, startId: st
     return false
 }
 
-## Validates catalog integrity: unique IDs, group mapping, OS tags, dependencies, detection, and install specs.
-func validateCatalog(groups: List<PackageGroup>, pkgs: List<Package>) -> ValidationReport {
-    rep = ValidationReport(len(pkgs), len(groups))
-
-    seenMap = Map<str, int>()
+func validatePackageSpecs(pkgs: List<Package>, seenMap: Map<str, int>, rep: ValidationReport) {
     for i in range(len(pkgs)) {
         p = pkgs[i]
         label = p.id
@@ -162,61 +159,57 @@ func validateCatalog(groups: List<PackageGroup>, pkgs: List<Package>) -> Validat
             seenMap[p.id] = i
         }
 
-        if p.name.trim() == "" {
-            rep.add("error", label, "Missing display name")
-        }
-        if p.description.trim() == "" {
-            rep.add("warn", label, "Missing description")
-        }
-        if p.category.trim() == "" {
-            rep.add("error", label, "Missing category")
-        }
-        if !isValidPkgType(p.pkgType) {
-            rep.add("error", label, "Unsupported package type: " + p.pkgType)
-        }
+        if p.name.trim() == "" { rep.add("error", label, "Missing display name") }
+        if p.description.trim() == "" { rep.add("warn", label, "Missing description") }
+        if p.category.trim() == "" { rep.add("error", label, "Missing category") }
+        if !isValidPkgType(p.pkgType) { rep.add("error", label, "Unsupported package type: " + p.pkgType) }
 
         for oi in range(len(p.supportedOs)) {
             if !isValidOsName(p.supportedOs[oi]) {
                 rep.add("error", label, "Invalid supported_os entry: " + p.supportedOs[oi] + " (use darwin, linux, or windows)")
             }
         }
-
         if (p.pkgType == TYPE_GIT_REPO || p.pkgType == TYPE_VIM_RUNTIME) && (p.gitUrl == "" || p.installPath == "") {
             rep.add("error", label, "git_repo/vim_runtime packages require both git_url and install_path")
         }
-
+        if (p.pkgType == TYPE_ARTIFACT || p.artifactUrl != "") && !isValidSha256Hex(p.sha256) {
+            rep.add("error", label, "Artifact packages require a valid 64-char hex sha256 checksum")
+        }
         if !hasDetectionStrategy(p) {
             rep.add("error", label, "No detection strategy (set binary_name, check_cmd, check_file, app_path, or install_path)")
         }
-
         if !hasInstallStrategy(p) {
-            rep.add("error", label, "No install strategy (set brew_name, apt_name, winget_id, choco_name, git_url, or install_cmd)")
+            rep.add("error", label, "No install strategy (set brew_name, apt_name, winget_id, choco_name, git_url, artifact_url, or install_cmd)")
         }
     }
+}
 
-    # Check dependency references and cycles
+## Validates catalog integrity: unique IDs, group mapping, OS tags, dependencies, conflicts, artifacts, detection, and install specs.
+func validateCatalog(groups: List<PackageGroup>, pkgs: List<Package>) -> ValidationReport {
+    rep = ValidationReport(len(pkgs), len(groups))
+    seenMap = Map<str, int>()
+    validatePackageSpecs(pkgs, seenMap, rep)
+
     for i in range(len(pkgs)) {
         p = pkgs[i]
         for di in range(len(p.dependencies)) {
             dep = p.dependencies[di]
-            if dep == p.id {
-                rep.add("error", p.id, "Package cannot depend on itself")
-            } else if !seenMap.has(dep) {
-                rep.add("error", p.id, "Unknown dependency: " + dep)
-            }
+            if dep == p.id { rep.add("error", p.id, "Package cannot depend on itself") }
+            else if !seenMap.has(dep) { rep.add("error", p.id, "Unknown dependency: " + dep) }
         }
         if len(p.dependencies) > 0 && hasDependencyCycle(pkgs, seenMap, p.id) {
             rep.add("error", p.id, "Circular dependency detected involving " + p.id)
         }
+        for ci in range(len(p.conflictsWith)) {
+            cid = p.conflictsWith[ci]
+            if cid == p.id { rep.add("error", p.id, "Package cannot conflict with itself") }
+        }
     }
 
-    # Check group membership consistency (both directions)
     groupedMap = Map<str, bool>()
     for gi in range(len(groups)) {
         g = groups[gi]
-        if g.category.trim() == "" {
-            rep.add("error", "<group>", "Group is missing a category name")
-        }
+        if g.category.trim() == "" { rep.add("error", "<group>", "Group is missing a category name") }
         for pi in range(len(g.packageIds)) {
             pid = g.packageIds[pi]
             if !seenMap.has(pid) {
@@ -226,14 +219,12 @@ func validateCatalog(groups: List<PackageGroup>, pkgs: List<Package>) -> Validat
             }
         }
     }
-
     for i in range(len(pkgs)) {
         p = pkgs[i]
         if p.id != "" && !groupedMap.has(p.id) {
             rep.add("error", p.id, "Package is not listed in any PackageGroup (will be hidden in Tree TUI)")
         }
     }
-
     return rep
 }
 
@@ -241,32 +232,30 @@ func validateCatalog(groups: List<PackageGroup>, pkgs: List<Package>) -> Validat
 func validateBunConfigOverlay(cfg: BunConfig, rep: ValidationReport) {
     for di in range(len(cfg.diagnostics)) {
         d = cfg.diagnostics[di]
-        rep.addDetailed(d.severity, d.field, d.message, d.line, d.hint)
+        rep.addLocated(d.severity, d.field, d.message, d.fileName, d.line, d.col, d.snippet, d.hint)
     }
 
     seenOverlay = Map<str, int>()
     for i in range(len(cfg.packages)) {
         pid = cfg.packages[i].id
         lineNum = 0
-        if i < len(cfg.pkgLineNumbers) {
-            lineNum = cfg.pkgLineNumbers[i]
-        }
+        if i < len(cfg.pkgLineNumbers) { lineNum = cfg.pkgLineNumbers[i] }
         if pid == "" {
-            rep.addDetailed("error", "<empty-id>", "Package entry in config is missing an id", lineNum, "Example: - id: lazygit")
+            rep.addLocated("error", "<empty-id>", "Package entry in config is missing an id", cfg.sourceFile, lineNum, 1, "", "Example: - id: lazygit")
         } else if seenOverlay.has(pid) {
             firstLine = seenOverlay[pid]
             hint = "Remove or rename the duplicate package id '" + pid + "'"
             if firstLine > 0 {
                 hint = "First defined on line " + str(firstLine) + "; use a unique kebab-case id (e.g. '" + pid + "-custom')"
             }
-            rep.addDetailed("error", pid, "Duplicate package id in bun.yaml", lineNum, hint)
+            rep.addLocated("error", pid, "Duplicate package id in bun.yaml", cfg.sourceFile, lineNum, 1, "", hint)
         } else {
             seenOverlay[pid] = lineNum
         }
     }
 }
 
-## Renders a styled terminal report for `bun validate`.
+## Renders a styled terminal report for `bun validate` with file:line:col and source snippets.
 func formatValidationReport(rep: ValidationReport, configPath: str) -> str {
     sb = StrBuf()
     sb.append("  " + term.bold(term.cyan("Catalog Validation")) + "\n")
@@ -279,14 +268,19 @@ func formatValidationReport(rep: ValidationReport, configPath: str) -> str {
     for i in range(len(rep.issues)) {
         iss = rep.issues[i]
         badge = term.bold(term.yellow("[WARN]"))
-        if iss.severity == "error" {
-            badge = term.bold(term.red("[FAIL]"))
-        }
+        if iss.severity == "error" { badge = term.bold(term.red("[FAIL]")) }
         loc = ""
         if iss.line > 0 {
-            loc = " (line " + str(iss.line) + ")"
+            if iss.fileName != "" {
+                loc = " [" + iss.fileName + ":" + str(iss.line) + ":" + str(iss.col) + "] (line " + str(iss.line) + ")"
+            } else {
+                loc = " (line " + str(iss.line) + ")"
+            }
         }
         sb.append("  " + badge + " " + term.bold(iss.packageId) + loc + ": " + iss.message + "\n")
+        if iss.snippet != "" {
+            sb.append("         " + term.dim("| " + iss.snippet) + "\n")
+        }
         if iss.hint != "" {
             sb.append("         " + term.dim("Fix: " + iss.hint) + "\n")
         }
@@ -305,16 +299,12 @@ func padListCol(s: str, width: int) -> str {
     if len(s) >= width { return s }
     sb = StrBuf()
     sb.append(s)
-    for i in range(width - len(s)) {
-        sb.append(" ")
-    }
+    for i in range(width - len(s)) { sb.append(" ") }
     return sb.str()
 }
 
 func formatOsTag(p: Package) -> str {
-    if len(p.supportedOs) == 0 {
-        return "mac/lin/win"
-    }
+    if len(p.supportedOs) == 0 { return "mac/lin/win" }
     parts = List<str>()
     for i in range(len(p.supportedOs)) {
         o = p.supportedOs[i]
@@ -332,6 +322,7 @@ func formatManagersTag(p: Package) -> str {
     if p.aptName != "" { parts.push("apt:" + p.aptName) }
     if p.wingetId != "" { parts.push("winget") }
     if p.gitUrl != "" { parts.push("git") }
+    if p.artifactUrl != "" { parts.push("artifact") }
     if p.installCmd != "" { parts.push("script") }
     if len(parts) == 0 { return p.pkgType }
     return parts.join(", ")
@@ -340,15 +331,11 @@ func formatManagersTag(p: Package) -> str {
 ## Renders the grouped package catalog table for `bun list`.
 func renderCatalogList(groups: List<PackageGroup>, pkgs: List<Package>, plat: str, configPath: str) -> str {
     idToIdx = Map<str, int>()
-    for i in range(len(pkgs)) {
-        idToIdx[pkgs[i].id] = i
-    }
+    for i in range(len(pkgs)) { idToIdx[pkgs[i].id] = i }
 
     sb = StrBuf()
     sb.append("  " + term.bold(term.cyan("Coffee Bun Package Catalog (" + plat + ")")) + "\n")
-    if configPath != "" {
-        sb.append("  " + term.dim("Config overlay: " + configPath) + "\n")
-    }
+    if configPath != "" { sb.append("  " + term.dim("Config overlay: " + configPath) + "\n") }
     sb.append("  " + term.gray(term.hr(74)) + "\n")
 
     for gi in range(len(groups)) {
@@ -376,7 +363,7 @@ func formatValidationReportJson(rep: ValidationReport, configPath: str) -> str {
     for i in range(len(rep.issues)) {
         if i > 0 { sb.append(",") }
         iss = rep.issues[i]
-        sb.append("{\"severity\":\"" + jsonEscape(iss.severity) + "\",\"packageId\":\"" + jsonEscape(iss.packageId) + "\",\"line\":" + str(iss.line) + ",\"message\":\"" + jsonEscape(iss.message) + "\",\"hint\":\"" + jsonEscape(iss.hint) + "\"}")
+        sb.append("{\"severity\":\"" + jsonEscape(iss.severity) + "\",\"packageId\":\"" + jsonEscape(iss.packageId) + "\",\"file\":\"" + jsonEscape(iss.fileName) + "\",\"line\":" + str(iss.line) + ",\"col\":" + str(iss.col) + ",\"snippet\":\"" + jsonEscape(iss.snippet) + "\",\"message\":\"" + jsonEscape(iss.message) + "\",\"hint\":\"" + jsonEscape(iss.hint) + "\"}")
     }
     sb.append("]}\n")
     return sb.str()

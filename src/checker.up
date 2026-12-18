@@ -170,31 +170,19 @@ func applyCheckProbeResult(pkg: Package, probeKind: str, res: CmdResult) {
         return
     }
     if probeKind == "xcode" {
-        if res.exitCode == 0 && res.output != "" {
-            pkg.installed = true
-            pkg.version = firstLine(res.output)
-        }
+        if res.exitCode == 0 && res.output != "" { pkg.installed = true; pkg.version = firstLine(res.output) }
         return
     }
     if probeKind == "iterm_font" {
-        if res.exitCode == 0 && res.output.contains("MesloLGS") {
-            pkg.installed = true
-            pkg.version = "MesloLGS 16"
-        }
+        if res.exitCode == 0 && res.output.contains("MesloLGS") { pkg.installed = true; pkg.version = "MesloLGS 16" }
         return
     }
     if probeKind == "brogrammer" {
-        if res.exitCode == 0 && res.output.contains("Brogrammer") {
-            pkg.installed = true
-            pkg.version = "Preset Ready"
-        }
+        if res.exitCode == 0 && res.output.contains("Brogrammer") { pkg.installed = true; pkg.version = "Preset Ready" }
         return
     }
     if probeKind == "chrome_def" {
-        if res.exitCode == 0 && res.output.contains("com.google.chrome") {
-            pkg.installed = true
-            pkg.version = "Default"
-        }
+        if res.exitCode == 0 && res.output.contains("com.google.chrome") { pkg.installed = true; pkg.version = "Default" }
         return
     }
     if probeKind == "git_rev" {
@@ -203,10 +191,7 @@ func applyCheckProbeResult(pkg: Package, probeKind: str, res: CmdResult) {
         pkg.version = v
         return
     }
-    if probeKind == "bin_ver" {
-        pkg.version = normalizeVersionLine(res.output)
-        return
-    }
+    if probeKind == "bin_ver" { pkg.version = normalizeVersionLine(res.output) }
 }
 
 func correlateBrewOutdated(pkg: Package, brewOutdated: Map<str, OutdatedEntry>) {
@@ -290,10 +275,18 @@ func checkPackage(env: ExecEnv, pkg: Package, brewOutdated: Map<str, OutdatedEnt
         pkg.version = "Installed"
     }
 
-    # 7. Binary check on PATH
-    if !pkg.installed && pkg.binaryName != "" && env.hasBin(pkg.binaryName) {
-        pkg.installed = true
-        pkg.version = probeBinaryVersion(env, pkg.binaryName)
+    # 7. Binary check on PATH (or ~/.local/bin for artifact binaries)
+    if !pkg.installed && pkg.binaryName != "" {
+        if env.hasBin(pkg.binaryName) {
+            pkg.installed = true
+            pkg.version = probeBinaryVersion(env, pkg.binaryName)
+        } else if (pkg.artifactUrl != "" || pkg.pkgType == "artifact") && env.homeDir != "" {
+            localArtBin = path.join(env.homeDir, ".local/bin/" + pkg.binaryName)
+            if env.pathExists(localArtBin) {
+                pkg.installed = true
+                pkg.version = normalizeVersionLine(env.captureTimed(shellQuote(localArtBin) + " --version", PROBE_TIMEOUT_FAST).output)
+            }
+        }
     }
 
     # 8. Homebrew formula/cask outdated correlation
@@ -337,11 +330,107 @@ func runLiveProbesParallel(plat: str, cmds: List<str>, timeouts: List<int>) -> L
     return out
 }
 
+func enqueueLiveProbeForPkg(
+    env: ExecEnv,
+    idx: int,
+    pkg: Package,
+    taskPkgIdx: List<int>,
+    taskKinds: List<str>,
+    taskCmds: List<str>,
+    taskTimeouts: List<int>
+) {
+    pkg.installed = false
+    pkg.version = ""
+    pkg.outdated = false
+    pkg.latestVersion = ""
+
+    if pkg.checkCmd != "" {
+        taskPkgIdx.push(idx)
+        taskKinds.push("check_cmd")
+        taskCmds.push(pkg.checkCmd)
+        taskTimeouts.push(PROBE_TIMEOUT_FAST)
+        return
+    }
+    if pkg.checkFile != "" {
+        if env.pathExists(pkg.checkFile) {
+            pkg.installed = true
+            pkg.version = "installed"
+        }
+        return
+    }
+    if pkg.id == "xcode-select" {
+        taskPkgIdx.push(idx)
+        taskKinds.push("xcode")
+        taskCmds.push("xcode-select -p")
+        taskTimeouts.push(PROBE_TIMEOUT_FAST)
+        return
+    }
+    if pkg.id == "iterm2-font-config" {
+        taskPkgIdx.push(idx)
+        taskKinds.push("iterm_font")
+        taskCmds.push("defaults read com.googlecode.iterm2 \"New Bookmarks\"")
+        taskTimeouts.push(PROBE_TIMEOUT_FAST)
+        return
+    }
+    if pkg.id == "brogrammer-theme" {
+        taskPkgIdx.push(idx)
+        taskKinds.push("brogrammer")
+        taskCmds.push("defaults read com.googlecode.iterm2 \"Custom Color Presets\"")
+        taskTimeouts.push(PROBE_TIMEOUT_FAST)
+        return
+    }
+    if pkg.id == "chrome-default" {
+        taskPkgIdx.push(idx)
+        taskKinds.push("chrome_def")
+        taskCmds.push("defaults read com.apple.LaunchServices/com.apple.launchservices.secure LSHandlers")
+        taskTimeouts.push(PROBE_TIMEOUT_FAST)
+        return
+    }
+    if pkg.pkgType == TYPE_FONT {
+        if pkg.installPath != "" && env.pathExists(pkg.installPath) {
+            pkg.installed = true
+            pkg.version = "Installed"
+        }
+        return
+    }
+    if pkg.pkgType == TYPE_GIT_REPO || pkg.pkgType == TYPE_VIM_RUNTIME || pkg.id == "oh-my-zsh" {
+        if pkg.installPath != "" && env.dirExists(pkg.installPath) {
+            pkg.installed = true
+            taskPkgIdx.push(idx)
+            taskKinds.push("git_rev")
+            taskCmds.push("git -C " + shellQuote(pkg.installPath) + " rev-parse --short HEAD")
+            taskTimeouts.push(PROBE_TIMEOUT_FAST)
+        }
+        return
+    }
+    if env.plat == "darwin" && pkg.appPath != "" && env.pathExists(pkg.appPath) {
+        pkg.installed = true
+        pkg.version = "Installed"
+    }
+    if !pkg.installed && pkg.binaryName != "" {
+        if env.hasBin(pkg.binaryName) {
+            pkg.installed = true
+            taskPkgIdx.push(idx)
+            taskKinds.push("bin_ver")
+            taskCmds.push(versionProbeCmd(pkg.binaryName))
+            taskTimeouts.push(PROBE_TIMEOUT_FAST)
+        } else if (pkg.artifactUrl != "" || pkg.pkgType == "artifact") && env.homeDir != "" {
+            localArtBin = path.join(env.homeDir, ".local/bin/" + pkg.binaryName)
+            if env.pathExists(localArtBin) {
+                pkg.installed = true
+                taskPkgIdx.push(idx)
+                taskKinds.push("bin_ver")
+                taskCmds.push(shellQuote(localArtBin) + " --version")
+                taskTimeouts.push(PROBE_TIMEOUT_FAST)
+            }
+        }
+    }
+}
+
 ## Inspects all packages in `pkgs` (in parallel on live hosts) and returns aggregate CheckSummary counts.
 func checkAllPackages(env: ExecEnv, pkgs: List<Package>) -> CheckSummary {
     needBrew = hasAnyBrewPackage(pkgs) && env.hasBin("brew")
 
-    # Deterministic sequential path for mock mode or single-package checks
     if env.mockMode || len(pkgs) <= 1 {
         brewOutdated = Map<str, OutdatedEntry>()
         if needBrew {
@@ -356,7 +445,6 @@ func checkAllPackages(env: ExecEnv, pkgs: List<Package>) -> CheckSummary {
         return summarizePackages(pkgs)
     }
 
-    # Live parallel path: resolve fast local checks first and batch all subprocess probes
     taskPkgIdx = List<int>()
     taskKinds = List<str>()
     taskCmds = List<str>()
@@ -370,82 +458,7 @@ func checkAllPackages(env: ExecEnv, pkgs: List<Package>) -> CheckSummary {
     }
 
     for i in range(len(pkgs)) {
-        pkg = pkgs[i]
-        pkg.installed = false
-        pkg.version = ""
-        pkg.outdated = false
-        pkg.latestVersion = ""
-
-        if pkg.checkCmd != "" {
-            taskPkgIdx.push(i)
-            taskKinds.push("check_cmd")
-            taskCmds.push(pkg.checkCmd)
-            taskTimeouts.push(PROBE_TIMEOUT_FAST)
-            continue
-        }
-        if pkg.checkFile != "" {
-            if env.pathExists(pkg.checkFile) {
-                pkg.installed = true
-                pkg.version = "installed"
-            }
-            continue
-        }
-        if pkg.id == "xcode-select" {
-            taskPkgIdx.push(i)
-            taskKinds.push("xcode")
-            taskCmds.push("xcode-select -p")
-            taskTimeouts.push(PROBE_TIMEOUT_FAST)
-            continue
-        }
-        if pkg.id == "iterm2-font-config" {
-            taskPkgIdx.push(i)
-            taskKinds.push("iterm_font")
-            taskCmds.push("defaults read com.googlecode.iterm2 \"New Bookmarks\"")
-            taskTimeouts.push(PROBE_TIMEOUT_FAST)
-            continue
-        }
-        if pkg.id == "brogrammer-theme" {
-            taskPkgIdx.push(i)
-            taskKinds.push("brogrammer")
-            taskCmds.push("defaults read com.googlecode.iterm2 \"Custom Color Presets\"")
-            taskTimeouts.push(PROBE_TIMEOUT_FAST)
-            continue
-        }
-        if pkg.id == "chrome-default" {
-            taskPkgIdx.push(i)
-            taskKinds.push("chrome_def")
-            taskCmds.push("defaults read com.apple.LaunchServices/com.apple.launchservices.secure LSHandlers")
-            taskTimeouts.push(PROBE_TIMEOUT_FAST)
-            continue
-        }
-        if pkg.pkgType == TYPE_FONT {
-            if pkg.installPath != "" && env.pathExists(pkg.installPath) {
-                pkg.installed = true
-                pkg.version = "Installed"
-            }
-            continue
-        }
-        if pkg.pkgType == TYPE_GIT_REPO || pkg.pkgType == TYPE_VIM_RUNTIME || pkg.id == "oh-my-zsh" {
-            if pkg.installPath != "" && env.dirExists(pkg.installPath) {
-                pkg.installed = true
-                taskPkgIdx.push(i)
-                taskKinds.push("git_rev")
-                taskCmds.push("git -C " + shellQuote(pkg.installPath) + " rev-parse --short HEAD")
-                taskTimeouts.push(PROBE_TIMEOUT_FAST)
-            }
-            continue
-        }
-        if env.plat == "darwin" && pkg.appPath != "" && env.pathExists(pkg.appPath) {
-            pkg.installed = true
-            pkg.version = "Installed"
-        }
-        if !pkg.installed && pkg.binaryName != "" && env.hasBin(pkg.binaryName) {
-            pkg.installed = true
-            taskPkgIdx.push(i)
-            taskKinds.push("bin_ver")
-            taskCmds.push(versionProbeCmd(pkg.binaryName))
-            taskTimeouts.push(PROBE_TIMEOUT_FAST)
-        }
+        enqueueLiveProbeForPkg(env, i, pkgs[i], taskPkgIdx, taskKinds, taskCmds, taskTimeouts)
     }
 
     results = runLiveProbesParallel(env.plat, taskCmds, taskTimeouts)

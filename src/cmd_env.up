@@ -1,0 +1,264 @@
+##! Subcommand handlers for pin, unpin, export, import, init, brew, and completions.
+
+import file
+import io
+import path
+import term
+import BUN_VERSION, jsonEscape from model
+import ExecEnv from exec_env
+import Catalog from registry
+import loadEffectiveCatalog, generateStarterBunYaml from yaml_config
+import checkAllPackages from checker
+import FormulaChecksums, generateHomebrewFormula, generateBrewfile, inspectBrewEnvironment, formatBrewStatus, syncBrewPackages from brew_tools
+import loadEffectivePins, pinToolVersion, unpinToolVersion, exportMachineProfile, importMachineProfile from version_mgr
+import atomicWriteText from shell_cfg
+import ParsedCli, suggestBrewAction, suggestClosest, generateCompletionScript from cli_args
+
+## Handles `bun pin [tool version] [--global] [--json]`.
+func handlePinCmd(parsed: ParsedCli, env: ExecEnv, cat: Catalog) -> int {
+    if len(parsed.rest) == 0 {
+        pins = loadEffectivePins(env.homeDir, env.workDir, cat.config.pins)
+        if parsed.jsonFlag {
+            sb = StrBuf()
+            sb.append("{\"pins\":[")
+            for i in range(len(pins)) {
+                if i > 0 { sb.append(",") }
+                sb.append("{\"tool\":\"" + jsonEscape(pins[i].tool) + "\",\"version\":\"" + jsonEscape(pins[i].version) + "\",\"source\":\"" + jsonEscape(pins[i].source) + "\"}")
+            }
+            sb.append("]}\n")
+            io.print(sb.str())
+        } else if len(pins) == 0 {
+            io.print("  " + term.dim("No active tool pins. Usage: bun pin <tool> <version>") + "\n")
+        } else {
+            for i in range(len(pins)) {
+                io.print("  " + term.cyan(pins[i].tool) + " " + pins[i].version + " " + term.dim("(" + pins[i].source + ")") + "\n")
+            }
+        }
+        return 0
+    }
+    if len(parsed.rest) < 2 {
+        if parsed.jsonFlag { io.print("{\"ok\":false,\"error\":\"Usage: bun pin <tool> <version>\"}\n") }
+        else { io.print("  " + term.red("[FAIL]") + " Usage: bun pin <tool> <version> [--global]\n") }
+        return 1
+    }
+    tool = parsed.rest[0].trim()
+    ver = parsed.rest[1].trim()
+    tvPath = pinToolVersion(tool, ver, env.homeDir, env.workDir, parsed.globalFlag, env.plat)
+    if parsed.jsonFlag {
+        io.print("{\"ok\":true,\"tool\":\"" + jsonEscape(tool) + "\",\"version\":\"" + jsonEscape(ver) + "\",\"file\":\"" + jsonEscape(tvPath) + "\"}\n")
+    } else {
+        io.print("  " + term.green("[OK]") + " Pinned " + tool + " -> " + ver + " (" + tvPath + ")\n")
+    }
+    return 0
+}
+
+## Handles `bun unpin <tool> [--global] [--json]`.
+func handleUnpinCmd(parsed: ParsedCli, env: ExecEnv) -> int {
+    if len(parsed.rest) == 0 {
+        if parsed.jsonFlag { io.print("{\"ok\":false,\"error\":\"Usage: bun unpin <tool>\"}\n") }
+        else { io.print("  " + term.red("[FAIL]") + " Usage: bun unpin <tool> [--global]\n") }
+        return 1
+    }
+    tool = parsed.rest[0].trim()
+    removed = unpinToolVersion(tool, env.homeDir, env.workDir, parsed.globalFlag)
+    if parsed.jsonFlag {
+        remStr = "false"
+        if removed { remStr = "true" }
+        io.print("{\"ok\":" + remStr + ",\"tool\":\"" + jsonEscape(tool) + "\"}\n")
+    } else if removed {
+        io.print("  " + term.green("[OK]") + " Unpinned " + tool + "\n")
+    } else {
+        io.print("  " + term.yellow("[WARN]") + " Tool '" + tool + "' was not pinned\n")
+    }
+    if !removed { return 1 }
+    return 0
+}
+
+## Handles `bun export [path]` generating a portable machine migration JSON bundle.
+func handleExportCmd(parsed: ParsedCli, env: ExecEnv, cat: Catalog) -> int {
+    checkAllPackages(env, cat.packages)
+    bundle = exportMachineProfile(cat.packages, env, cat.config.pins)
+    if len(parsed.rest) > 0 && !parsed.rest[0].startsWith("-") {
+        outPath = parsed.rest[0]
+        atomicWriteText(outPath, bundle)
+        if parsed.jsonFlag {
+            io.print("{\"ok\":true,\"exported\":\"" + jsonEscape(outPath) + "\"}\n")
+        } else {
+            io.print("  " + term.green("[OK]") + " Exported workstation profile -> " + outPath + "\n")
+        }
+        return 0
+    }
+    io.print(bundle)
+    return 0
+}
+
+## Handles `bun import <path> [--dry-run] [--json]` restoring pins & lockfile on a new machine.
+func handleImportCmd(parsed: ParsedCli, env: ExecEnv) -> int {
+    if len(parsed.rest) == 0 {
+        if parsed.jsonFlag { io.print("{\"ok\":false,\"error\":\"Usage: bun import <bundle.json>\"}\n") }
+        else { io.print("  " + term.red("[FAIL]") + " Usage: bun import <bundle.json> [--dry-run]\n") }
+        return 1
+    }
+    inPath = parsed.rest[0]
+    if !file.exists(inPath) || file.isDir(inPath) {
+        if parsed.jsonFlag { io.print("{\"ok\":false,\"error\":\"Bundle file not found: " + jsonEscape(inPath) + "\"}\n") }
+        else { io.print("  " + term.red("[FAIL]") + " Bundle file not found: " + inPath + "\n") }
+        return 1
+    }
+    sum = importMachineProfile(file.readAll(inPath), env, parsed.dryRunFlag)
+    if sum.error != "" {
+        if parsed.jsonFlag { io.print("{\"ok\":false,\"error\":\"" + jsonEscape(sum.error) + "\"}\n") }
+        else { io.print("  " + term.red("[FAIL]") + " " + sum.error + "\n") }
+        return 1
+    }
+    if parsed.jsonFlag {
+        dryStr = "false"
+        if parsed.dryRunFlag { dryStr = "true" }
+        io.print("{\"ok\":true,\"dryRun\":" + dryStr + ",\"pinsImported\":" + str(sum.pinsImported) + ",\"lockEntriesImported\":" + str(sum.lockEntriesImported) + ",\"packagesCount\":" + str(len(sum.packagesListed)) + "}\n")
+    } else {
+        tag = "[OK]"
+        if parsed.dryRunFlag { tag = "[dry-run]" }
+        io.print("  " + term.green(tag) + " Imported " + str(sum.pinsImported) + " pin(s), " + str(sum.lockEntriesImported) + " lockfile entry(s), " + str(len(sum.packagesListed)) + " package(s)\n")
+    }
+    return 0
+}
+
+## Handles `bun init [path] [--force] [--dry-run] [--json]`.
+func handleInitCmd(env: ExecEnv, subArgs: List<str>, dryRun: bool, force: bool, jsonMode: bool) -> int {
+    targetPath = "bun.yaml"
+    if len(subArgs) > 0 && !subArgs[0].startsWith("-") { targetPath = subArgs[0] }
+    else if env.workDir != "" { targetPath = path.join(env.workDir, "bun.yaml") }
+
+    content = generateStarterBunYaml()
+    if dryRun {
+        if jsonMode { io.print("{\"ok\":true,\"dryRun\":true,\"path\":\"" + jsonEscape(targetPath) + "\"}\n") }
+        else { io.print(content) }
+        return 0
+    }
+    if file.exists(targetPath) && !force {
+        if jsonMode { io.print("{\"ok\":false,\"error\":\"File already exists: " + jsonEscape(targetPath) + "\"}\n") }
+        else { io.print("  " + term.red("[FAIL]") + " File already exists: " + targetPath + " (pass --force to overwrite)\n") }
+        return 1
+    }
+    atomicWriteText(targetPath, content)
+    if jsonMode {
+        io.print("{\"ok\":true,\"path\":\"" + jsonEscape(targetPath) + "\"}\n")
+    } else {
+        io.print("  " + term.green("[OK]") + " Created starter manifest -> " + targetPath + "\n")
+        io.print("  " + term.dim("Next: bun -C " + targetPath + " validate && bun -C " + targetPath + " --dry-run install") + "\n")
+    }
+    return 0
+}
+
+## Handles `bun brew <status|formula|brewfile|sync>`.
+func handleBrewCmd(env: ExecEnv, subArgs: List<str>, configPath: str, jsonMode: bool) -> int {
+    action = "status"
+    if len(subArgs) > 0 && !subArgs[0].startsWith("-") { action = subArgs[0].toLower() }
+
+    if action == "status" {
+        st = inspectBrewEnvironment(env)
+        if jsonMode {
+            instStr = "false"
+            if st.installed { instStr = "true" }
+            io.print("{\"installed\":" + instStr + ",\"version\":\"" + jsonEscape(st.version) + "\",\"prefix\":\"" + jsonEscape(st.prefix) + "\",\"formulaCount\":" + str(st.formulaCount) + ",\"caskCount\":" + str(st.caskCount) + ",\"outdatedCount\":" + str(st.outdatedCount) + "}\n")
+        } else {
+            io.print(formatBrewStatus(st))
+        }
+        return 0
+    }
+
+    if action == "formula" {
+        ver = BUN_VERSION
+        sums = FormulaChecksums()
+        writePath = ""
+        i = 1
+        while i < len(subArgs) {
+            tok = subArgs[i]
+            if tok == "--version" && i + 1 < len(subArgs) { ver = subArgs[i + 1]; i += 2 }
+            else if tok == "--sha-darwin-arm64" && i + 1 < len(subArgs) { sums.darwinArm64 = subArgs[i + 1]; i += 2 }
+            else if tok == "--sha-darwin-x86-64" && i + 1 < len(subArgs) { sums.darwinX8664 = subArgs[i + 1]; i += 2 }
+            else if tok == "--sha-linux-aarch64" && i + 1 < len(subArgs) { sums.linuxAarch64 = subArgs[i + 1]; i += 2 }
+            else if tok == "--sha-linux-x86-64" && i + 1 < len(subArgs) { sums.linuxX8664 = subArgs[i + 1]; i += 2 }
+            else if tok == "--write" {
+                writePath = "Formula/coffee-bun.rb"
+                if i + 1 < len(subArgs) && !subArgs[i + 1].startsWith("-") { writePath = subArgs[i + 1]; i += 2 }
+                else { i += 1 }
+            } else { i += 1 }
+        }
+        rb = generateHomebrewFormula(ver, sums)
+        if writePath != "" {
+            file.writeAll(writePath, rb)
+            io.print("  " + term.green("[OK]") + " Wrote Homebrew formula -> " + writePath + "\n")
+        } else {
+            io.print(rb)
+        }
+        return 0
+    }
+
+    if action == "brewfile" {
+        cat = loadEffectiveCatalog(configPath, env.homeDir, env.workDir, env.plat)
+        bf = generateBrewfile(cat.packages)
+        writePath = ""
+        i = 1
+        while i < len(subArgs) {
+            if subArgs[i] == "--write" {
+                writePath = "Brewfile"
+                if i + 1 < len(subArgs) && !subArgs[i + 1].startsWith("-") { writePath = subArgs[i + 1]; i += 2 }
+                else { i += 1 }
+            } else { i += 1 }
+        }
+        if writePath != "" {
+            file.writeAll(writePath, bf)
+            io.print("  " + term.green("[OK]") + " Wrote Brewfile -> " + writePath + "\n")
+        } else {
+            io.print(bf)
+        }
+        return 0
+    }
+
+    if action == "sync" {
+        cat = loadEffectiveCatalog(configPath, env.homeDir, env.workDir, env.plat)
+        checkAllPackages(env, cat.packages)
+        synced = syncBrewPackages(env, cat.packages)
+        if synced < 0 {
+            io.print("  " + term.red("[FAIL]") + " Homebrew is not installed on PATH\n")
+            return 1
+        }
+        io.print("  " + term.green("[OK]") + " Synced " + str(synced) + " Homebrew package(s)\n")
+        return 0
+    }
+
+    brewHint = suggestBrewAction(action)
+    if brewHint != "" {
+        io.print("  " + term.red("[FAIL]") + " Unknown brew subcommand: " + action + ". Did you mean '" + brewHint + "'? (use: status, formula, brewfile, sync)\n")
+    } else {
+        io.print("  " + term.red("[FAIL]") + " Unknown brew subcommand: " + action + " (use: status, formula, brewfile, sync)\n")
+    }
+    return 1
+}
+
+## Handles `bun completion <bash|zsh|fish|pwsh>` and `bun completions <shell>`.
+func handleCompletionCmd(subArgs: List<str>) -> int {
+    if len(subArgs) == 0 {
+        io.print("  " + term.red("[FAIL]") + " Missing shell name (usage: bun completions bash|zsh|fish|pwsh)\n")
+        return 1
+    }
+    sh = subArgs[0].toLower().trim()
+    script = generateCompletionScript(sh)
+    if script == "" {
+        shells = List<str>()
+        shells.push("bash")
+        shells.push("zsh")
+        shells.push("fish")
+        shells.push("pwsh")
+        sugg = suggestClosest(sh, shells, 2)
+        if sugg != "" {
+            io.print("  " + term.red("[FAIL]") + " Unsupported shell: " + sh + ". Did you mean '" + sugg + "'? (use: bash, zsh, fish, pwsh)\n")
+        } else {
+            io.print("  " + term.red("[FAIL]") + " Unsupported shell: " + sh + " (use: bash, zsh, fish, pwsh)\n")
+        }
+        return 1
+    }
+    io.print(script)
+    return 0
+}

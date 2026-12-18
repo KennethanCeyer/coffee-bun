@@ -157,7 +157,7 @@ assert_contains() {
     fi
 }
 
-echo "=== [1/5] Baseline validation & catalog listing ==="
+echo "=== [1/8] Baseline validation & catalog listing ==="
 VAL_OUT="$(run_bun validate)"
 assert_contains "$VAL_OUT" "Catalog is valid" "built-in catalog validation"
 
@@ -166,7 +166,7 @@ assert_contains "$LIST_OUT" "Coffee Bun Package Catalog (darwin)" "catalog list 
 assert_contains "$LIST_OUT" "zoxide" "catalog list includes zoxide"
 echo "  PASS: built-in catalog valid and listed"
 
-echo "=== [2/5] Real Install Flow (dry-run, hooks, dependencies, brew shim, git clone, shell config) ==="
+echo "=== [2/8] Real Install Flow (dry-run, hooks, dependencies, brew shim, git clone, shell config) ==="
 TEAM_YAML="$SANDBOX/team-bun.yaml"
 cat <<EOF > "$TEAM_YAML"
 version: "1.0"
@@ -247,7 +247,7 @@ if run_bun -C "$FAIL_YAML" install broken-tool >/dev/null 2>&1; then
 fi
 echo "  PASS: install, dry-run, hooks, dependency ordering, shell config, idempotency & error codes"
 
-echo "=== [3/5] Real Upgrade Flow (outdated detection, targeted upgrade, git pull, check) ==="
+echo "=== [3/8] Real Upgrade Flow (outdated detection, targeted upgrade, git pull, check) ==="
 # Bump upstream zoxide version AND push a new commit to upstream git plugin repo
 echo "0.9.6" > "$BREW_STATE/avail-zoxide"
 (
@@ -287,7 +287,7 @@ assert_contains "$CHK_CLEAN" "zoxide 0.9.6" "upgraded zoxide version reflected"
 assert_contains "$CHK_CLEAN" "$REV_V2" "upgraded git commit SHA reflected"
 echo "  PASS: outdated detection, dry-run upgrade, targeted upgrade, git pull upgrade"
 
-echo "=== [4/5] Contributor PR Tool-Addition Flow (valid PR + broken PR rejection) ==="
+echo "=== [4/8] Contributor PR Tool-Addition Flow (valid PR + broken PR rejection) ==="
 PR_GOOD_YAML="$SANDBOX/pr-add-lazygit.yaml"
 cat <<'EOF' > "$PR_GOOD_YAML"
 version: "1.0"
@@ -350,7 +350,7 @@ assert_contains "$PR_VAL_BAD" "not defined in packages" "broken PR dangling grou
 assert_contains "$PR_VAL_BAD" "Unknown dependency" "broken PR unknown dependency detected"
 echo "  PASS: contributor PR tool addition & broken PR guardrail verified"
 
-echo "=== [5/5] Developer UX: bun init, JSON outputs, --missing/--outdated filters, doctor --offline/--strict ==="
+echo "=== [5/8] Developer UX: bun init, JSON outputs, --missing/--outdated filters, doctor --offline/--strict ==="
 INIT_YAML="$SANDBOX/starter/bun.yaml"
 INIT_DRY="$(run_bun init --dry-run)"
 assert_contains "$INIT_DRY" "id: lazygit" "bun init --dry-run previews starter YAML"
@@ -395,5 +395,251 @@ UPD_OUTD_NOOP="$(run_bun -C "$TEAM_YAML" upgrade --outdated zoxide)"
 assert_contains "$UPD_OUTD_NOOP" "already up to date" "upgrade --outdated no-op when up to date"
 echo "  PASS: bun init, JSON outputs, filters, doctor --offline, and upgrade --outdated verified"
 
+echo "=== [6/8] Local HTTP Mock Registry E2E (SHA-256 verify, mismatch reject, Tar-Slip block, rollback, bun.lock --frozen) ==="
+HTTP_DIR="$SANDBOX/http-registry"
+mkdir -p "$HTTP_DIR"
+python3 - "$HTTP_DIR" <<'PY'
+import io, os, sys, tarfile, zipfile
+root = sys.argv[1]
+def make_tar(path, entries):
+    with tarfile.open(path, "w:gz") as tf:
+        for name, data in entries:
+            ti = tarfile.TarInfo(name)
+            ti.size = len(data)
+            ti.mode = 0o755
+            tf.addfile(ti, io.BytesIO(data))
+
+make_tar(os.path.join(root, "demo-tool-1.0.0.tar.gz"), [("bin/demo-tool", b"#!/usr/bin/env sh\necho demo-tool 1.0.0\n")])
+make_tar(os.path.join(root, "demo-tool-2.0.0.tar.gz"), [("bin/demo-tool", b"#!/usr/bin/env sh\necho demo-tool 2.0.0\n")])
+make_tar(os.path.join(root, "demo-tool-tarslip.tar.gz"), [("../escape.txt", b"pwned\n"), ("bin/demo-tool", b"#!/usr/bin/env sh\necho evil\n")])
+with zipfile.ZipFile(os.path.join(root, "demo-tool-zipslip.zip"), "w") as zf:
+    zf.writestr("../../zip-escape.txt", "pwned\n")
+PY
+
+SHA_V1="$(sha256sum "$HTTP_DIR/demo-tool-1.0.0.tar.gz" | awk '{print $1}')"
+SHA_V2="$(sha256sum "$HTTP_DIR/demo-tool-2.0.0.tar.gz" | awk '{print $1}')"
+SHA_SLIP="$(sha256sum "$HTTP_DIR/demo-tool-tarslip.tar.gz" | awk '{print $1}')"
+SHA_ZIPSLIP="$(sha256sum "$HTTP_DIR/demo-tool-zipslip.zip" | awk '{print $1}')"
+
+PORT_FILE="$SANDBOX/http.port"
+python3 - "$HTTP_DIR" "$PORT_FILE" <<'PY' >/dev/null 2>&1 &
+import http.server, socketserver, os, sys
+os.chdir(sys.argv[1])
+class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, fmt, *args): pass
+httpd = socketserver.TCPServer(("127.0.0.1", 0), QuietHandler)
+with open(sys.argv[2], "w") as f:
+    f.write(str(httpd.server_address[1]))
+httpd.serve_forever()
+PY
+HTTP_PID=$!
+trap 'kill "$HTTP_PID" 2>/dev/null || true; cleanup' EXIT
+
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+    [ -s "$PORT_FILE" ] && break
+    sleep 0.1
+done
+HTTP_PORT="$(cat "$PORT_FILE")"
+[ -n "$HTTP_PORT" ] || { echo "[FAIL] local HTTP mock registry failed to start"; exit 1; }
+
+# 6a. Valid HTTP download + SHA-256 match installs demo-tool 1.0.0
+ART_V1_YAML="$SANDBOX/art-v1.yaml"
+cat <<EOF > "$ART_V1_YAML"
+version: "1.0"
+packages:
+  - id: demo-tool
+    name: "Demo Tool"
+    description: "HTTP artifact tool"
+    category: "Modern CLI Utilities"
+    type: "artifact"
+    binary_name: "demo-tool"
+    artifact_url: "http://127.0.0.1:${HTTP_PORT}/demo-tool-1.0.0.tar.gz"
+    sha256: "$SHA_V1"
+    version: "1.0.0"
+EOF
+INST_V1_OUT="$(run_bun -C "$ART_V1_YAML" install demo-tool)"
+assert_contains "$INST_V1_OUT" "Installed verified artifact" "HTTP SHA-256 verified install"
+[ "$("$FAKE_HOME/.local/bin/demo-tool")" = "demo-tool 1.0.0" ] || { echo "[FAIL] expected demo-tool 1.0.0"; exit 1; }
+
+# 6b. Checksum mismatch rejected cleanly (0 partial artifacts)
+ART_BADSHA_YAML="$SANDBOX/art-badsha.yaml"
+cat <<EOF > "$ART_BADSHA_YAML"
+version: "1.0"
+packages:
+  - id: badsha-tool
+    name: "Bad SHA Tool"
+    description: "Wrong checksum"
+    category: "Modern CLI Utilities"
+    type: "artifact"
+    binary_name: "badsha-tool"
+    artifact_url: "http://127.0.0.1:${HTTP_PORT}/demo-tool-1.0.0.tar.gz"
+    sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+EOF
+if run_bun -C "$ART_BADSHA_YAML" install badsha-tool >/dev/null 2>&1; then
+    echo "[FAIL] expected SHA-256 mismatch to fail"
+    exit 1
+fi
+[ ! -e "$FAKE_HOME/.local/bin/badsha-tool" ] || { echo "[FAIL] partial binary left after SHA-256 mismatch"; exit 1; }
+
+# 6c. Tar-Slip & Zip-Slip blocked even with matching SHA-256
+ART_SLIP_YAML="$SANDBOX/art-slip.yaml"
+cat <<EOF > "$ART_SLIP_YAML"
+version: "1.0"
+packages:
+  - id: slip-tar
+    name: "Slip Tar"
+    description: "Tar-Slip attack"
+    category: "Modern CLI Utilities"
+    type: "artifact"
+    binary_name: "slip-tar-bin"
+    artifact_url: "http://127.0.0.1:${HTTP_PORT}/demo-tool-tarslip.tar.gz"
+    sha256: "$SHA_SLIP"
+  - id: slip-zip
+    name: "Slip Zip"
+    description: "Zip-Slip attack"
+    category: "Modern CLI Utilities"
+    type: "artifact"
+    binary_name: "slip-zip-bin"
+    artifact_url: "http://127.0.0.1:${HTTP_PORT}/demo-tool-zipslip.zip"
+    sha256: "$SHA_ZIPSLIP"
+EOF
+set +e
+SLIP_TAR_OUT="$(run_bun -C "$ART_SLIP_YAML" install slip-tar 2>&1)"
+SLIP_TAR_RC=$?
+SLIP_ZIP_OUT="$(run_bun -C "$ART_SLIP_YAML" install slip-zip 2>&1)"
+SLIP_ZIP_RC=$?
+set -e
+[ "$SLIP_TAR_RC" -ne 0 ] || { echo "[FAIL] expected Tar-Slip archive to be blocked"; exit 1; }
+assert_contains "$SLIP_TAR_OUT" "Parent directory traversal" "Tar-Slip error message"
+[ "$SLIP_ZIP_RC" -ne 0 ] || { echo "[FAIL] expected Zip-Slip archive to be blocked"; exit 1; }
+assert_contains "$SLIP_ZIP_OUT" "Parent directory traversal" "Zip-Slip error message"
+[ ! -e "$FAKE_HOME/.cache/coffee-bun/escape.txt" ] || { echo "[FAIL] Tar-Slip escaped!"; exit 1; }
+
+# 6d. Forced failure during upgrade 1.0.0 -> 2.0.0 rolls back atomically to 1.0.0!
+ART_ROLLBACK_YAML="$SANDBOX/art-rollback.yaml"
+cat <<EOF > "$ART_ROLLBACK_YAML"
+version: "1.0"
+packages:
+  - id: demo-tool
+    name: "Demo Tool"
+    description: "Failing upgrade"
+    category: "Modern CLI Utilities"
+    type: "artifact"
+    binary_name: "demo-tool"
+    artifact_url: "http://127.0.0.1:${HTTP_PORT}/demo-tool-2.0.0.tar.gz"
+    sha256: "$SHA_V2"
+    install_cmd: "exit 19"
+    version: "2.0.0"
+EOF
+if run_bun -C "$ART_ROLLBACK_YAML" upgrade demo-tool >/dev/null 2>&1; then
+    echo "[FAIL] expected failing artifact upgrade to exit non-zero"
+    exit 1
+fi
+[ "$("$FAKE_HOME/.local/bin/demo-tool")" = "demo-tool 1.0.0" ] || { echo "[FAIL] atomic rollback did not restore demo-tool 1.0.0!"; exit 1; }
+
+# 6e. Clean upgrade to 2.0.0 -> bun lock -> delete binary -> bun sync --frozen reproduces 2.0.0!
+ART_V2_YAML="$SANDBOX/art-v2.yaml"
+cat <<EOF > "$ART_V2_YAML"
+version: "1.0"
+packages:
+  - id: demo-tool
+    name: "Demo Tool"
+    description: "Upgraded HTTP artifact tool"
+    category: "Modern CLI Utilities"
+    type: "artifact"
+    binary_name: "demo-tool"
+    artifact_url: "http://127.0.0.1:${HTTP_PORT}/demo-tool-2.0.0.tar.gz"
+    sha256: "$SHA_V2"
+    version: "2.0.0"
+EOF
+run_bun -C "$ART_V2_YAML" upgrade demo-tool >/dev/null
+[ "$("$FAKE_HOME/.local/bin/demo-tool")" = "demo-tool 2.0.0" ] || { echo "[FAIL] expected demo-tool 2.0.0 after upgrade"; exit 1; }
+
+LOCK_FILE="$SANDBOX/demo.lock"
+run_bun -C "$ART_V2_YAML" --lockfile "$LOCK_FILE" lock >/dev/null
+assert_contains "$(cat "$LOCK_FILE")" "$SHA_V2" "bun.lock records SHA-256"
+
+# Keep only demo-tool entry in lockfile to test exact frozen reproduction from scratch
+python3 - "$LOCK_FILE" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["packages"] = [x for x in d["packages"] if x["id"] == "demo-tool"]
+json.dump(d, open(p, "w"), indent=2)
+PY
+
+rm -f "$FAKE_HOME/.local/bin/demo-tool"
+[ ! -e "$FAKE_HOME/.local/bin/demo-tool" ]
+SYNC_OUT="$(run_bun -C "$ART_V2_YAML" --lockfile "$LOCK_FILE" sync --frozen)"
+assert_contains "$SYNC_OUT" "Environment synced" "bun sync --frozen succeeded"
+[ "$("$FAKE_HOME/.local/bin/demo-tool")" = "demo-tool 2.0.0" ] || { echo "[FAIL] bun sync --frozen did not reproduce demo-tool 2.0.0"; exit 1; }
+echo "  PASS: HTTP mock registry SHA-256, mismatch reject, Tar/Zip-Slip block, rollback & bun.lock --frozen"
+
+echo "=== [7/8] Version Pin/Unpin, Dynamic Shim Switching, Conflicts & Reverse-Dep Removal ==="
+PROJ_A="$SANDBOX/proj-a"
+PROJ_B="$SANDBOX/proj-b"
+mkdir -p "$PROJ_A" "$PROJ_B" \
+    "$FAKE_HOME/.local/share/coffee-bun/versions/demo-tool/1.0.0/bin" \
+    "$FAKE_HOME/.local/share/coffee-bun/versions/demo-tool/2.0.0/bin"
+printf '#!/usr/bin/env sh\necho demo-tool 1.0.0\n' > "$FAKE_HOME/.local/share/coffee-bun/versions/demo-tool/1.0.0/bin/demo-tool"
+printf '#!/usr/bin/env sh\necho demo-tool 2.0.0\n' > "$FAKE_HOME/.local/share/coffee-bun/versions/demo-tool/2.0.0/bin/demo-tool"
+chmod +x "$FAKE_HOME/.local/share/coffee-bun/versions/demo-tool/1.0.0/bin/demo-tool" \
+         "$FAKE_HOME/.local/share/coffee-bun/versions/demo-tool/2.0.0/bin/demo-tool"
+
+(cd "$PROJ_A" && run_bun pin demo-tool 1.0.0 >/dev/null)
+(cd "$PROJ_B" && run_bun pin demo-tool 2.0.0 >/dev/null)
+SHIM_BIN="$FAKE_HOME/.local/share/coffee-bun/shims/demo-tool"
+[ -x "$SHIM_BIN" ] || { echo "[FAIL] expected dynamic shim at $SHIM_BIN"; exit 1; }
+[ "$(cd "$PROJ_A" && HOME="$FAKE_HOME" "$SHIM_BIN")" = "demo-tool 1.0.0" ] || { echo "[FAIL] shim did not resolve proj-a pin 1.0.0"; exit 1; }
+[ "$(cd "$PROJ_B" && HOME="$FAKE_HOME" "$SHIM_BIN")" = "demo-tool 2.0.0" ] || { echo "[FAIL] shim did not resolve proj-b pin 2.0.0"; exit 1; }
+(cd "$PROJ_A" && run_bun unpin demo-tool >/dev/null)
+
+# Reverse-dependency protection on remove: sample-plugin depends on sample-base
+if run_bun -C "$TEAM_YAML" remove sample-base >/dev/null 2>&1; then
+    echo "[FAIL] expected remove sample-base to be refused while sample-plugin depends on it"
+    exit 1
+fi
+run_bun -C "$TEAM_YAML" remove sample-base --force >/dev/null
+[ ! -e "$FAKE_HOME/sample-base.ok" ] || { echo "[FAIL] remove --force did not remove sample-base"; exit 1; }
+echo "  PASS: version pin/unpin, dynamic shim switching, and reverse-dependency removal verified"
+
+echo "=== [8/8] Export/Import, Cleanup, doctor --fix, 4-Shell Completions, NO_COLOR=1 & JSON Schema ==="
+BUNDLE="$SANDBOX/machine-profile.json"
+(cd "$PROJ_B" && run_bun -C "$ART_V2_YAML" export "$BUNDLE" >/dev/null)
+python3 -m json.tool "$BUNDLE" >/dev/null
+
+IMPORT_DIR="$SANDBOX/imported-machine"
+mkdir -p "$IMPORT_DIR"
+(cd "$IMPORT_DIR" && run_bun import "$BUNDLE" --json | python3 -m json.tool >/dev/null)
+grep -Fq "demo-tool 2.0.0" "$IMPORT_DIR/.tool-versions" || { echo "[FAIL] import did not restore .tool-versions"; exit 1; }
+
+# Plant orphaned cache + broken symlink + non-executable file, then run cleanup & doctor --fix
+mkdir -p "$FAKE_HOME/.cache/coffee-bun/rollback-old-1"
+echo "junk" > "$FAKE_HOME/.cache/coffee-bun/rollback-old-1/a"
+ln -sf /nonexistent/broken "$FAKE_HOME/.local/bin/broken-link"
+printf '#!/bin/sh\necho ok\n' > "$FAKE_HOME/.local/bin/chmod-me"
+chmod 644 "$FAKE_HOME/.local/bin/chmod-me"
+
+CLEAN_JSON="$(run_bun cleanup --json)"
+printf '%s\n' "$CLEAN_JSON" | python3 -m json.tool >/dev/null
+[ ! -d "$FAKE_HOME/.cache/coffee-bun/rollback-old-1" ] || { echo "[FAIL] cleanup did not remove rollback cache"; exit 1; }
+
+FIX_JSON="$(SHELL=/bin/bash run_bun doctor --fix --offline --json)"
+printf '%s\n' "$FIX_JSON" | python3 -m json.tool >/dev/null
+[ ! -L "$FAKE_HOME/.local/bin/broken-link" ] || { echo "[FAIL] doctor --fix did not remove broken symlink"; exit 1; }
+[ -x "$FAKE_HOME/.local/bin/chmod-me" ] || { echo "[FAIL] doctor --fix did not restore +x"; exit 1; }
+
+# 4-shell completions + NO_COLOR=1 (zero ANSI escapes)
+for sh in bash zsh fish pwsh; do
+    COMP_OUT="$(run_bun completions "$sh")"
+    [ -n "$COMP_OUT" ] || { echo "[FAIL] empty completion script for $sh"; exit 1; }
+done
+NO_COL_OUT="$(HOME="$FAKE_HOME" BUN_OS=darwin NO_COLOR=1 PATH="$FAKE_BIN:/usr/bin:/bin" "$BUN_BIN" version)"
+if ! printf '%s' "$NO_COL_OUT" | python3 -c 'import sys; sys.exit(1 if "\x1b" in sys.stdin.read() else 0)'; then
+    echo "[FAIL] NO_COLOR=1 output contained ANSI escape sequences"
+    exit 1
+fi
+echo "  PASS: export/import, cleanup, doctor --fix, 4-shell completions, NO_COLOR=1 & JSON schemas verified"
+
 echo ""
-echo "[OK] All 5 Coffee Bun real-binary E2E functional test suites passed!"
+echo "[OK] All 8 Coffee Bun real-binary E2E functional test suites passed!"

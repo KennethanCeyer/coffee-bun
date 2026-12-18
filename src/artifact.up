@@ -1,0 +1,372 @@
+##! Secure artifact downloader with retry/resume, mandatory SHA-256 verification, Tar/Zip-Slip defense, and parallel worker pool.
+
+import crypto
+import file
+import os
+import path
+import process
+import time
+import Package, InstallEvent, STATUS_SUCCESS, STATUS_FAILED, shellQuote, subStr from model
+import ExecEnv, runCaptureOnceLive from exec_env
+import SnapshotTransaction, atomicSwapBinary, removeDirRecursive, snapshotPackageTargets from tx_rollback
+
+const DOWNLOAD_BATCH_SIZE = 4
+
+## Returns true if `s` is a valid 64-character lowercase/uppercase hexadecimal SHA-256 digest.
+func isValidSha256Hex(s: str) -> bool {
+    t = s.trim()
+    if len(t) != 64 { return false }
+    for i in range(64) {
+        b = t.byteAt(i)
+        isDigit = b >= 48 && b <= 57
+        isLow = b >= 97 && b <= 102
+        isUp = b >= 65 && b <= 70
+        if !isDigit && !isLow && !isUp {
+            return false
+        }
+    }
+    return true
+}
+
+func extractFirstHex64(raw: str) -> str {
+    lines = raw.replace("\r\n", "\n").split("\n")
+    for i in range(len(lines)) {
+        toks = lines[i].trim().split(" ")
+        for j in range(len(toks)) {
+            t = toks[j].trim()
+            if isValidSha256Hex(t) {
+                return t.toLower()
+            }
+        }
+    }
+    return ""
+}
+
+## Computes the binary-safe lowercase SHA-256 hex digest of a file on disk.
+func computeFileSha256(filePath: str, plat: str) -> str {
+    if !file.exists(filePath) || file.isDir(filePath) {
+        return ""
+    }
+    if plat == "windows" {
+        res = runCaptureOnceLive(plat, "certutil -hashfile \"" + filePath + "\" SHA256", 15)
+        h = extractFirstHex64(res.output)
+        if h != "" { return h }
+    } else {
+        cmd = "sha256sum " + shellQuote(filePath)
+        if plat == "darwin" || !file.exists("/usr/bin/sha256sum") {
+            cmd = "shasum -a 256 " + shellQuote(filePath)
+        }
+        res = runCaptureOnceLive(plat, cmd, 15)
+        if res.exitCode == 0 {
+            h = extractFirstHex64(res.output)
+            if h != "" { return h }
+        }
+    }
+    return crypto.sha256(file.readAll(filePath)).toLower()
+}
+
+## Verifies that `filePath` matches `expectedSha` (case-insensitive 64-hex SHA-256).
+func verifyFileSha256(filePath: str, expectedSha: str, plat: str) -> bool {
+    exp = expectedSha.trim().toLower()
+    if !isValidSha256Hex(exp) {
+        return false
+    }
+    actual = computeFileSha256(filePath, plat)
+    return actual != "" && actual == exp
+}
+
+## Validates a single archive entry path against Tar-Slip / Zip-Slip traversal attacks.
+## Returns `""` when safe, or a descriptive security error message when unsafe.
+func validateArchiveEntryPath(rawEntry: str) -> str {
+    entry = rawEntry.trim()
+    if entry == "" { return "" }
+
+    # Detect symlink target syntax emitted by `tar -tvf`: "link -> target"
+    arrowIdx = entry.indexOf(" -> ")
+    if arrowIdx >= 0 {
+        linkSrc = subStr(entry, 0, arrowIdx).trim()
+        linkDst = subStr(entry, arrowIdx + 4, len(entry)).trim()
+        srcErr = validateArchiveEntryPath(linkSrc)
+        if srcErr != "" { return srcErr }
+        dstErr = validateArchiveEntryPath(linkDst)
+        if dstErr != "" { return "Unsafe symlink target in archive: " + dstErr }
+        return ""
+    }
+
+    norm = entry.replace("\\", "/")
+    if norm.startsWith("/") {
+        return "Absolute path traversal blocked in archive entry: " + entry
+    }
+    if len(norm) >= 2 && norm.byteAt(1) == 58 {
+        return "Drive-letter path traversal blocked in archive entry: " + entry
+    }
+    for i in range(len(norm)) {
+        if norm.byteAt(i) < 32 {
+            return "Control character blocked in archive entry: " + entry
+        }
+    }
+    segs = norm.split("/")
+    for si in range(len(segs)) {
+        if segs[si] == ".." {
+            return "Parent directory traversal ('..') blocked in archive entry: " + entry
+        }
+    }
+    return ""
+}
+
+## Validates every entry in an archive listing against Tar-Slip / Zip-Slip attacks.
+func validateArchiveListing(entries: List<str>) -> str {
+    for i in range(len(entries)) {
+        err = validateArchiveEntryPath(entries[i])
+        if err != "" {
+            return err
+        }
+    }
+    return ""
+}
+
+## Inspects a tar archive's member paths and symlink targets before extraction.
+func inspectTarSafety(archivePath: str, plat: str) -> str {
+    res = runCaptureOnceLive(plat, "tar -tf " + shellQuote(archivePath), 15)
+    if res.exitCode != 0 {
+        return "Failed to inspect tar archive: " + archivePath
+    }
+    lines = res.output.replace("\r\n", "\n").split("\n")
+    err = validateArchiveListing(lines)
+    if err != "" { return err }
+
+    # Also inspect verbose tar output to catch symlink targets escaping extraction root
+    vres = runCaptureOnceLive(plat, "tar -tvf " + shellQuote(archivePath), 15)
+    if vres.exitCode == 0 {
+        vlines = vres.output.replace("\r\n", "\n").split("\n")
+        for i in range(len(vlines)) {
+            vl = vlines[i]
+            arrow = vl.indexOf(" -> ")
+            if arrow >= 0 {
+                target = subStr(vl, arrow + 4, len(vl)).trim()
+                tErr = validateArchiveEntryPath(target)
+                if tErr != "" {
+                    return "Unsafe symlink target in tar archive: " + tErr
+                }
+            }
+        }
+    }
+    return ""
+}
+
+## Inspects a zip archive's member paths before extraction.
+func inspectZipSafety(archivePath: str, plat: str) -> str {
+    cmd = "unzip -Z1 " + shellQuote(archivePath)
+    if !file.exists("/usr/bin/unzip") && !file.exists("/bin/unzip") {
+        cmd = "python3 -c \"import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); print('\\n'.join(z.namelist()))\" " + shellQuote(archivePath)
+    }
+    res = runCaptureOnceLive(plat, cmd, 15)
+    if res.exitCode != 0 {
+        return "Failed to inspect zip archive: " + archivePath
+    }
+    lines = res.output.replace("\r\n", "\n").split("\n")
+    return validateArchiveListing(lines)
+}
+
+## Inspects a tar or zip archive for path traversal before extraction; returns `""` if safe.
+func inspectArchiveSafety(archivePath: str, plat: str) -> str {
+    low = archivePath.toLower()
+    if low.endsWith(".tar.gz") || low.endsWith(".tgz") || low.endsWith(".tar") || low.endsWith(".tar.xz") {
+        return inspectTarSafety(archivePath, plat)
+    }
+    if low.endsWith(".zip") {
+        return inspectZipSafety(archivePath, plat)
+    }
+    return ""
+}
+
+## Downloads an artifact URL to `destPath` with retry and resume (`curl -C - --retry 3`).
+## Returns `""` on success or an error message on failure.
+func downloadArtifactFile(url: str, destPath: str, plat: str) -> str {
+    parent = path.dir(destPath)
+    if parent != "" && parent != "." && !file.isDir(parent) {
+        file.mkdirAll(parent)
+    }
+    partPath = destPath + ".part"
+    if url.startsWith("file://") {
+        srcPath = subStr(url, 7, len(url))
+        if !file.exists(srcPath) {
+            return "Local artifact not found: " + srcPath
+        }
+        data = file.readBytes(srcPath)
+        if file.writeBytes(partPath, data) < 0 {
+            return "Failed to stage local artifact: " + srcPath
+        }
+        if !file.rename(partPath, destPath) {
+            if file.exists(partPath) { file.remove(partPath) }
+            return "Failed to finalize staged artifact: " + destPath
+        }
+        return ""
+    }
+
+    # Attempt resumable download with retries first; fall back to clean download if server rejects Range/resume
+    resumeCmd = "curl -fsSL -C - --retry 3 --retry-delay 1 --connect-timeout 5 " + shellQuote(url) + " -o " + shellQuote(partPath)
+    rc = process.exec(resumeCmd + " 2>/dev/null")
+    if rc != 0 {
+        if file.exists(partPath) { file.remove(partPath) }
+        freshCmd = "curl -fsSL --retry 2 --retry-delay 1 --connect-timeout 5 " + shellQuote(url) + " -o " + shellQuote(partPath)
+        rc = process.exec(freshCmd + " 2>/dev/null")
+        if rc != 0 {
+            if file.exists(partPath) { file.remove(partPath) }
+            return "Download failed (curl exit " + str(rc) + ") for " + url
+        }
+    }
+    if !file.rename(partPath, destPath) {
+        if file.exists(partPath) { file.remove(partPath) }
+        return "Failed to finalize downloaded artifact: " + destPath
+    }
+    return ""
+}
+
+## Downloads multiple artifacts concurrently in bounded `UpFlow<str>` worker waves.
+func downloadArtifactsParallel(urls: List<str>, dests: List<str>, plat: str) -> List<str> {
+    out = List<str>()
+    total = len(urls)
+    if len(dests) < total { total = len(dests) }
+    idx = 0
+    while idx < total {
+        endIdx = idx + DOWNLOAD_BATCH_SIZE
+        if endIdx > total { endIdx = total }
+        flows = List<UpFlow<str>>()
+        for j in range(idx, endIdx) {
+            flows.push(up downloadArtifactFile(urls[j], dests[j], plat))
+        }
+        for k in range(len(flows)) {
+            out.push(down flows[k])
+        }
+        idx = endIdx
+    }
+    return out
+}
+
+func findExtractedBinary(stageDir: str, binName: str) -> str {
+    direct = path.join(stageDir, binName)
+    if file.exists(direct) && !file.isDir(direct) { return direct }
+    inBin = path.join(stageDir, "bin/" + binName)
+    if file.exists(inBin) && !file.isDir(inBin) { return inBin }
+    entries = file.listDir(stageDir)
+    for i in range(len(entries)) {
+        sub = path.join(stageDir, entries[i])
+        if file.isDir(sub) {
+            c1 = path.join(sub, binName)
+            if file.exists(c1) && !file.isDir(c1) { return c1 }
+            c2 = path.join(sub, "bin/" + binName)
+            if file.exists(c2) && !file.isDir(c2) { return c2 }
+        }
+    }
+    return ""
+}
+
+func extractVerifiedArchive(archivePath: str, stageDir: str, plat: str) -> str {
+    file.mkdirAll(stageDir)
+    low = archivePath.toLower()
+    if low.endsWith(".tar.gz") || low.endsWith(".tgz") || low.endsWith(".tar") || low.endsWith(".tar.xz") {
+        rc = process.exec("tar -xf " + shellQuote(archivePath) + " -C " + shellQuote(stageDir))
+        if rc != 0 { return "Failed to extract tar archive (exit " + str(rc) + ")" }
+        return ""
+    }
+    if low.endsWith(".zip") {
+        cmd = "unzip -q -o " + shellQuote(archivePath) + " -d " + shellQuote(stageDir)
+        if !file.exists("/usr/bin/unzip") && !file.exists("/bin/unzip") {
+            cmd = "python3 -c \"import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])\" " + shellQuote(archivePath) + " " + shellQuote(stageDir)
+        }
+        rc = process.exec(cmd)
+        if rc != 0 { return "Failed to extract zip archive (exit " + str(rc) + ")" }
+        return ""
+    }
+    return ""
+}
+
+## Downloads, SHA-256 verifies, Tar/Zip-Slip inspects, and atomically installs an artifact package.
+func installArtifactPackage(env: ExecEnv, pkg: Package, preDownloadedPath: str) -> InstallEvent {
+    if pkg.artifactUrl == "" {
+        return InstallEvent(pkg.id, pkg.name, STATUS_FAILED, "Artifact package missing artifact_url", "")
+    }
+    if !isValidSha256Hex(pkg.sha256) {
+        return InstallEvent(pkg.id, pkg.name, STATUS_FAILED, "Mandatory SHA-256 checksum missing or invalid for " + pkg.id, "")
+    }
+
+    cacheDir = path.join(env.homeDir, ".cache/coffee-bun/downloads")
+    file.mkdirAll(cacheDir)
+    urlBase = path.base(pkg.artifactUrl)
+    if urlBase == "" || urlBase == "." || urlBase == "/" { urlBase = pkg.id + ".bin" }
+    dlPath = preDownloadedPath
+    if dlPath == "" {
+        dlPath = path.join(cacheDir, pkg.id + "-" + urlBase)
+        dlErr = downloadArtifactFile(pkg.artifactUrl, dlPath, env.plat)
+        if dlErr != "" {
+            return InstallEvent(pkg.id, pkg.name, STATUS_FAILED, dlErr, "")
+        }
+    }
+
+    # Mandatory SHA-256 checksum verification
+    actualSha = computeFileSha256(dlPath, env.plat)
+    expectedSha = pkg.sha256.trim().toLower()
+    if actualSha == "" || actualSha != expectedSha {
+        if file.exists(dlPath) { file.remove(dlPath) }
+        return InstallEvent(pkg.id, pkg.name, STATUS_FAILED, "SHA-256 mismatch for " + pkg.id + " (expected " + expectedSha + ", got " + actualSha + ")", "")
+    }
+
+    # Archive path traversal check (Tar-Slip / Zip-Slip)
+    safetyErr = inspectArchiveSafety(dlPath, env.plat)
+    if safetyErr != "" {
+        if file.exists(dlPath) { file.remove(dlPath) }
+        return InstallEvent(pkg.id, pkg.name, STATUS_FAILED, safetyErr, "")
+    }
+
+    tx = SnapshotTransaction(env.homeDir, env.plat)
+    snapshotPackageTargets(tx, env, pkg, true)
+
+    binName = pkg.binaryName
+    if binName == "" { binName = pkg.id }
+    targetBin = pkg.installPath
+    if targetBin == "" {
+        targetBin = path.join(env.homeDir, ".local/bin/" + binName)
+    }
+
+    stageDir = path.join(cacheDir, "stage-" + pkg.id + "-" + str(os.pid()) + "-" + str(time.nowMs()))
+    lowUrl = dlPath.toLower()
+    isArchive = lowUrl.endsWith(".tar.gz") || lowUrl.endsWith(".tgz") || lowUrl.endsWith(".tar") || lowUrl.endsWith(".tar.xz") || lowUrl.endsWith(".zip")
+
+    srcBin = dlPath
+    if isArchive {
+        extErr = extractVerifiedArchive(dlPath, stageDir, env.plat)
+        if extErr != "" {
+            removeDirRecursive(stageDir, env.plat)
+            rolled = tx.rollbackAll()
+            return InstallEvent(pkg.id, pkg.name, STATUS_FAILED, extErr + " (rolled back " + str(rolled) + " snapshot(s))", "")
+        }
+        srcBin = findExtractedBinary(stageDir, binName)
+        if srcBin == "" {
+            removeDirRecursive(stageDir, env.plat)
+            rolled = tx.rollbackAll()
+            return InstallEvent(pkg.id, pkg.name, STATUS_FAILED, "Binary '" + binName + "' not found inside archive (rolled back " + str(rolled) + " snapshot(s))", "")
+        }
+    }
+
+    swapOk = atomicSwapBinary(srcBin, targetBin, path.join(cacheDir, "swap-bak"), env.plat)
+    removeDirRecursive(stageDir, env.plat)
+    if !swapOk {
+        rolled = tx.rollbackAll()
+        return InstallEvent(pkg.id, pkg.name, STATUS_FAILED, "Atomic binary swap failed (rolled back " + str(rolled) + " snapshot(s))", "")
+    }
+
+    # Optional post-swap verification or install_cmd hook (rolls back if fails!)
+    if pkg.installCmd != "" {
+        rcHook = env.run(pkg.installCmd)
+        if rcHook != 0 {
+            rolled = tx.rollbackAll()
+            return InstallEvent(pkg.id, pkg.name, STATUS_FAILED, "Artifact post-install failed with code " + str(rcHook) + " (rolled back " + str(rolled) + " snapshot(s))", "")
+        }
+    }
+
+    pkg.installed = true
+    env.invalidateCache()
+    tx.commit()
+    return InstallEvent(pkg.id, pkg.name, STATUS_SUCCESS, "Installed verified artifact (sha256:" + subStr(expectedSha, 0, 12) + "..)", "")
+}

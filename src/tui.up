@@ -1,0 +1,371 @@
+##! Interactive foldable Tree TUI state machine and raw-mode loop supporting full Vim navigation.
+
+import io
+import term
+import Package, PackageGroup from model
+import renderAsciiHeader, uiTruncate, uiPadRight from ui
+
+## Single visible row inside the foldable Tree TUI.
+class TreeRow {
+    isGroup: bool
+    groupIdx: int
+    pkgIdx: int
+
+    func init(isGroup: bool, groupIdx: int, pkgIdx: int) {
+        this.isGroup = isGroup
+        this.groupIdx = groupIdx
+        this.pkgIdx = pkgIdx
+    }
+}
+
+## Interactive foldable Tree TUI state machine supporting full Vim navigation.
+class TreeTuiModel {
+    groups: List<PackageGroup>
+    packages: List<Package>
+    pkgIdxMap: Map<str, int>
+    folded: List<bool>
+    selected: List<bool>
+    cursor: int
+    scrollOffset: int
+    focusBar: bool
+    barButton: int
+    showHelp: bool
+    quitting: bool
+    startInstall: bool
+    refreshRequested: bool
+    viewportHeight: int
+    maxWidth: int
+
+    func init(groups: List<PackageGroup>, pkgs: List<Package>) {
+        this.groups = groups
+        this.packages = pkgs
+        this.pkgIdxMap = Map<str, int>()
+        this.folded = List<bool>()
+        for gi in range(len(groups)) {
+            this.folded.push(false)
+        }
+        this.selected = List<bool>()
+        for pi in range(len(pkgs)) {
+            p = pkgs[pi]
+            this.pkgIdxMap[p.id] = pi
+            this.selected.push(!p.installed || p.outdated)
+        }
+        this.cursor = 0
+        this.scrollOffset = 0
+        this.focusBar = false
+        this.barButton = 1
+        this.showHelp = false
+        this.quitting = false
+        this.startInstall = false
+        this.refreshRequested = false
+        this.viewportHeight = 14
+        this.maxWidth = 88
+    }
+
+    ## Adapts viewport height and line truncation width to the live terminal dimensions.
+    func applyTerminalSize(cols: int, rows: int) {
+        if cols >= 60 { this.maxWidth = cols }
+        if rows >= 16 {
+            vp = rows - 12
+            if vp < 6 { vp = 6 }
+            if vp > 24 { vp = 24 }
+            this.viewportHeight = vp
+        }
+    }
+
+    func findPkgIdx(pid: str) -> int {
+        if this.pkgIdxMap.has(pid) { return this.pkgIdxMap[pid] }
+        return -1
+    }
+
+    ## Rebuilds the flat list of visible rows honoring group fold states.
+    func visibleRows() -> List<TreeRow> {
+        rows = List<TreeRow>()
+        for gi in range(len(this.groups)) {
+            rows.push(TreeRow(true, gi, -1))
+            if !this.folded[gi] {
+                g = this.groups[gi]
+                for pi in range(len(g.packageIds)) {
+                    idx = this.findPkgIdx(g.packageIds[pi])
+                    if idx >= 0 { rows.push(TreeRow(false, gi, idx)) }
+                }
+            }
+        }
+        return rows
+    }
+
+    ## Counts how many packages are currently selected for install or update.
+    func selectedCount() -> int {
+        cnt = 0
+        for i in range(len(this.selected)) {
+            if this.selected[i] { cnt += 1 }
+        }
+        return cnt
+    }
+
+    ## Returns the list of packages currently selected by the user.
+    func selectedPackages() -> List<Package> {
+        out = List<Package>()
+        for i in range(len(this.packages)) {
+            if this.selected[i] { out.push(this.packages[i]) }
+        }
+        return out
+    }
+
+    func clampCursor() {
+        rows = this.visibleRows()
+        if len(rows) == 0 {
+            this.cursor = 0
+            this.scrollOffset = 0
+            return
+        }
+        if this.cursor < 0 { this.cursor = 0 }
+        if this.cursor >= len(rows) { this.cursor = len(rows) - 1 }
+        if this.cursor < this.scrollOffset { this.scrollOffset = this.cursor }
+        if this.cursor >= this.scrollOffset + this.viewportHeight {
+            this.scrollOffset = this.cursor - this.viewportHeight + 1
+        }
+        if this.scrollOffset < 0 { this.scrollOffset = 0 }
+    }
+
+    func toggleRowSelection(row: TreeRow) {
+        if row.isGroup {
+            g = this.groups[row.groupIdx]
+            allSel = true
+            for i in range(len(g.packageIds)) {
+                idx = this.findPkgIdx(g.packageIds[i])
+                if idx >= 0 && !this.selected[idx] { allSel = false }
+            }
+            nextVal = !allSel
+            for j in range(len(g.packageIds)) {
+                idx = this.findPkgIdx(g.packageIds[j])
+                if idx >= 0 { this.selected[idx] = nextVal }
+            }
+        } else if row.pkgIdx >= 0 {
+            this.selected[row.pkgIdx] = !this.selected[row.pkgIdx]
+        }
+    }
+
+    func handleBarKey(k: int) {
+        if k == 104 || k == 1004 { this.barButton = 0; return }
+        if k == 108 || k == 1003 { this.barButton = 1; return }
+        if k == 107 || k == 1001 { this.focusBar = false; return }
+        if k == 13 || k == 10 || k == 32 {
+            if this.barButton == 0 { this.quitting = true }
+            else { this.startInstall = true }
+        }
+    }
+
+    func handleNavKey(k: int, rowCount: int) -> bool {
+        if k == 106 || k == 1002 { this.cursor += 1; this.clampCursor(); return true }
+        if k == 107 || k == 1001 { this.cursor -= 1; this.clampCursor(); return true }
+        if k == 103 || k == 1005 { this.cursor = 0; this.clampCursor(); return true }
+        if k == 71 || k == 1006 { this.cursor = rowCount - 1; this.clampCursor(); return true }
+        if k == 4 || k == 74 || k == 1009 {
+            step = this.viewportHeight / 2
+            if step < 1 { step = 1 }
+            this.cursor += step
+            this.clampCursor()
+            return true
+        }
+        if k == 21 || k == 75 || k == 1008 {
+            step = this.viewportHeight / 2
+            if step < 1 { step = 1 }
+            this.cursor -= step
+            this.clampCursor()
+            return true
+        }
+        if k == 72 { this.cursor = this.scrollOffset; this.clampCursor(); return true }
+        if k == 77 { this.cursor = this.scrollOffset + (this.viewportHeight / 2); this.clampCursor(); return true }
+        if k == 76 { this.cursor = this.scrollOffset + this.viewportHeight - 1; this.clampCursor(); return true }
+        return false
+    }
+
+    func handleFoldAndSelectKey(k: int, rows: List<TreeRow>) {
+        curRow = rows[this.cursor]
+        if k == 104 || k == 1004 {
+            this.folded[curRow.groupIdx] = true
+            if !curRow.isGroup {
+                for ri in range(len(rows)) {
+                    if rows[ri].isGroup && rows[ri].groupIdx == curRow.groupIdx {
+                        this.cursor = ri
+                        break
+                    }
+                }
+            }
+            this.clampCursor()
+            return
+        }
+        if k == 108 || k == 1003 {
+            if curRow.isGroup {
+                this.folded[curRow.groupIdx] = false
+                this.clampCursor()
+            }
+            return
+        }
+        if k == 111 {
+            for gi in range(len(this.folded)) { this.folded[gi] = false }
+            this.clampCursor()
+            return
+        }
+        if k == 99 {
+            for gi in range(len(this.folded)) { this.folded[gi] = true }
+            this.clampCursor()
+            return
+        }
+        if k == 102 || k == 122 {
+            anyOpen = false
+            for gi in range(len(this.folded)) {
+                if !this.folded[gi] { anyOpen = true }
+            }
+            for gi2 in range(len(this.folded)) { this.folded[gi2] = anyOpen }
+            this.clampCursor()
+            return
+        }
+        if k == 32 { this.toggleRowSelection(curRow); return }
+        if k == 13 || k == 10 {
+            if curRow.isGroup {
+                this.folded[curRow.groupIdx] = !this.folded[curRow.groupIdx]
+                this.clampCursor()
+            } else {
+                this.toggleRowSelection(curRow)
+            }
+            return
+        }
+        if k == 97 {
+            allOn = this.selectedCount() == len(this.packages)
+            for i in range(len(this.selected)) { this.selected[i] = !allOn }
+            return
+        }
+        if k == 109 {
+            for i in range(len(this.packages)) {
+                p = this.packages[i]
+                this.selected[i] = !p.installed || p.outdated
+            }
+            return
+        }
+        if k == 117 {
+            for i in range(len(this.packages)) { this.selected[i] = this.packages[i].outdated }
+            return
+        }
+        if k == 114 { this.refreshRequested = true }
+    }
+
+    ## Applies one raw key code (ASCII or 1001..1009 from `term.readKey()`).
+    func handleKey(k: int) {
+        if k < 0 || k == 3 { this.quitting = true; return }
+        if this.showHelp {
+            if k == 63 || k == 27 || k == 113 || k == 13 || k == 10 { this.showHelp = false }
+            return
+        }
+        if k == 63 { this.showHelp = true; return }
+        if k == 113 || k == 27 { this.quitting = true; return }
+        if k == 9 { this.focusBar = !this.focusBar; return }
+        if this.focusBar { this.handleBarKey(k); return }
+
+        rows = this.visibleRows()
+        if len(rows) == 0 { return }
+        if this.handleNavKey(k, len(rows)) { return }
+        this.handleFoldAndSelectKey(k, rows)
+    }
+
+    ## Renders the current TUI frame (tree view or help overlay).
+    func render() -> str {
+        if this.showHelp {
+            return renderAsciiHeader() + "\n" +
+                "  " + term.bold(term.cyan("[ Keyboard Shortcuts ]")) + "\n" +
+                "  " + term.gray(term.hr(70)) + "\n" +
+                "  j/k, Down/Up      Move cursor down / up\n" +
+                "  g/G, Home/End     Jump to first / last row\n" +
+                "  Ctrl+d/u, J/K     Half-page down / up\n" +
+                "  H/M/L             Jump to top / middle / bottom of viewport\n" +
+                "  h/l, Left/Right   Fold / unfold group (or jump to parent)\n" +
+                "  o/c, f/z          Open all / close all / toggle all folds\n" +
+                "  Space / Enter     Toggle selection or fold group\n" +
+                "  a / m / u / r     All / Missing+Updates / Updates / Refresh\n" +
+                "  Tab               Switch focus between tree and action bar\n" +
+                "  ? / q / Esc       Close help / Quit\n" +
+                "  " + term.gray(term.hr(70)) + "\n"
+        }
+
+        sb = StrBuf()
+        sb.append(renderAsciiHeader() + "\n")
+        selCnt = this.selectedCount()
+        readyCnt = 0
+        for pi in range(len(this.packages)) {
+            if this.packages[pi].installed && !this.packages[pi].outdated { readyCnt += 1 }
+        }
+        hrWidth = this.maxWidth - 4
+        if hrWidth < 40 { hrWidth = 40 }
+        if hrWidth > 72 { hrWidth = 72 }
+
+        sb.append("  " + term.green("[OK]") + " " + str(readyCnt) + "/" + str(len(this.packages)) + " ready, " + str(selCnt) + " selected  " + term.dim("(Space to toggle)") + "\n")
+        sb.append("  " + term.gray(term.hr(hrWidth)) + "\n")
+
+        rows = this.visibleRows()
+        endIdx = this.scrollOffset + this.viewportHeight
+        if endIdx > len(rows) { endIdx = len(rows) }
+        descBudget = this.maxWidth - 55
+
+        for ri in range(this.scrollOffset, endIdx) {
+            row = rows[ri]
+            pointer = "  "
+            if !this.focusBar && ri == this.cursor { pointer = term.bold(term.cyan("> ")) }
+            if row.isGroup {
+                g = this.groups[row.groupIdx]
+                foldSym = "[-]"
+                if this.folded[row.groupIdx] { foldSym = "[+]" }
+                grpText = uiTruncate(foldSym + " " + g.icon + " " + g.title, this.maxWidth - 6)
+                sb.append("  " + pointer + term.bold(grpText) + "\n")
+            } else {
+                p = this.packages[row.pkgIdx]
+                chk = "[ ]"
+                if this.selected[row.pkgIdx] { chk = "[x]" }
+                ver = "Missing"
+                if p.installed {
+                    ver = p.version
+                    if ver == "" { ver = "Installed" }
+                    if p.outdated && p.latestVersion != "" { ver = ver + " -> " + p.latestVersion }
+                }
+                nameCell = uiPadRight(uiTruncate(p.name, 24), 24)
+                verCell = uiPadRight(uiTruncate(ver, 16), 16)
+                lineStr = "  " + pointer + "  " + chk + " " + nameCell + " " + term.dim(verCell)
+                if descBudget >= 10 && p.description != "" {
+                    lineStr = lineStr + " - " + term.dim(uiTruncate(p.description, descBudget))
+                }
+                sb.append(lineStr + "\n")
+            }
+        }
+
+        sb.append("  " + term.gray(term.hr(hrWidth)) + "\n")
+        exitLabel = "[ < Exit ]"
+        actLabel = "[ All Up to Date > ]"
+        if selCnt > 0 { actLabel = "[ Start Install (" + str(selCnt) + ") > ]" }
+        if this.focusBar && this.barButton == 0 { exitLabel = term.bold(term.cyan(exitLabel)) }
+        if this.focusBar && this.barButton == 1 { actLabel = term.bold(term.cyan(actLabel)) }
+        sb.append("  " + uiPadRight(exitLabel, 44) + actLabel + "\n")
+        hintLine = uiTruncate("[j/k/g/G] Move | [h/l] Fold | [Space] Toggle | [Tab] Bar | [?] Help | [q] Quit", this.maxWidth - 4)
+        sb.append("  " + term.dim(hintLine) + "\n")
+        return sb.str()
+    }
+}
+
+## Runs the live raw-mode interactive Tree TUI loop and returns selected packages (empty if exited).
+func runInteractiveTui(groups: List<PackageGroup>, pkgs: List<Package>) -> List<Package> {
+    model = TreeTuiModel(groups, pkgs)
+    model.applyTerminalSize(term.width(), term.height())
+    term.rawMode(true)
+    while !model.quitting && !model.startInstall {
+        term.clear()
+        io.print(model.render())
+        io.flush()
+        k = term.readKey()
+        model.handleKey(k)
+    }
+    term.rawMode(false)
+    term.clear()
+    if model.startInstall {
+        return model.selectedPackages()
+    }
+    return List<Package>()
+}

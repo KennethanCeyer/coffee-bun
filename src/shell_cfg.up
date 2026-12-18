@@ -1,10 +1,13 @@
-##! Safe, non-destructive shell RC file management (~/.zshrc, ~/.bashrc, PATH hooks) with atomic writes.
+##! Safe, idempotent cross-shell profile management (bash, zsh, fish, pwsh) with atomic writes.
 
 import os
 import file
 import path
 import time
 import listContainsStr, subStr from model
+
+const MARKER_BEGIN = "# >>> coffee-bun >>>"
+const MARKER_END = "# <<< coffee-bun <<<"
 
 ## Writes text content atomically via a same-directory temporary file and rename swap.
 func atomicWriteText(targetPath: str, content: str) -> bool {
@@ -23,6 +26,61 @@ func atomicWriteText(targetPath: str, content: str) -> bool {
     }
     if file.exists(tmpPath) { file.remove(tmpPath) }
     return file.writeAll(targetPath, content) >= 0
+}
+
+## Returns the standard profile file path for `shellName` (`bash`, `zsh`, `fish`, `pwsh`) under `homeDir`.
+func shellProfilePath(homeDir: str, shellName: str) -> str {
+    sh = shellName.toLower().trim()
+    if sh == "bash" { return path.join(homeDir, ".bashrc") }
+    if sh == "zsh" { return path.join(homeDir, ".zshrc") }
+    if sh == "fish" { return path.join(homeDir, ".config/fish/config.fish") }
+    if sh == "pwsh" || sh == "powershell" {
+        return path.join(homeDir, ".config/powershell/Microsoft.PowerShell_profile.ps1")
+    }
+    return path.join(homeDir, ".profile")
+}
+
+## Returns the idempotent managed PATH/shims block body for the requested shell.
+func shellManagedBlockBody(shellName: str) -> str {
+    sh = shellName.toLower().trim()
+    if sh == "fish" {
+        return "fish_add_path -p \"$HOME/.local/share/coffee-bun/shims\" \"$HOME/.local/bin\""
+    }
+    if sh == "pwsh" || sh == "powershell" {
+        return "$env:Path = \"$HOME/.local/share/coffee-bun/shims;$HOME/.local/bin;\" + $env:Path"
+    }
+    return "export PATH=\"$HOME/.local/share/coffee-bun/shims:$HOME/.local/bin:$PATH\""
+}
+
+## Idempotently inserts or updates the marked Coffee Bun block inside `profilePath` without duplicates.
+func upsertManagedBlock(profilePath: str, body: str) -> bool {
+    existing = ""
+    if file.exists(profilePath) && !file.isDir(profilePath) {
+        existing = file.readAll(profilePath)
+    }
+    block = MARKER_BEGIN + "\n" + body + "\n" + MARKER_END + "\n"
+
+    beginIdx = existing.indexOf(MARKER_BEGIN)
+    if beginIdx >= 0 {
+        endIdx = existing.indexOf(MARKER_END)
+        if endIdx > beginIdx {
+            afterEnd = endIdx + len(MARKER_END)
+            if afterEnd < len(existing) && existing.byteAt(afterEnd) == 10 {
+                afterEnd += 1
+            }
+            updated = subStr(existing, 0, beginIdx) + block + subStr(existing, afterEnd, len(existing))
+            return atomicWriteText(profilePath, updated)
+        }
+    }
+
+    sep = ""
+    if len(existing) > 0 && !existing.endsWith("\n") {
+        sep = "\n"
+    }
+    if len(existing) > 0 {
+        sep = sep + "\n"
+    }
+    return atomicWriteText(profilePath, existing + sep + block)
 }
 
 ## Manages shell configuration files rooted at a given home directory.
@@ -48,13 +106,18 @@ class ShellConfigurator {
 
     ## Creates a timestamped backup of ~/.zshrc when present and returns the backup path.
     func backupZshrc() -> str {
-        if !file.exists(this.zshrcPath) {
-            return ""
-        }
+        if !file.exists(this.zshrcPath) { return "" }
         content = file.readAll(this.zshrcPath)
         backupPath = this.zshrcPath + ".bun." + str(time.nowMs()) + ".bak"
         file.writeAll(backupPath, content)
         return backupPath
+    }
+
+    ## Idempotently configures PATH & shims for `shellName` (`bash`, `zsh`, `fish`, `pwsh`).
+    func configureShellProfile(shellName: str) -> bool {
+        target = shellProfilePath(this.homeDir, shellName)
+        body = shellManagedBlockBody(shellName)
+        return upsertManagedBlock(target, body)
     }
 
     ## Sets ZSH_THEME="powerlevel10k/powerlevel10k" and UTF-8 locale in ~/.zshrc.
@@ -79,9 +142,7 @@ class ShellConfigurator {
         }
 
         updated = out.str()
-        if !replaced {
-            updated = target + "\n" + updated
-        }
+        if !replaced { updated = target + "\n" + updated }
         if !updated.contains("export LANG=") {
             updated = updated + "\n# Added by Coffee Bun: English UTF-8 locale\nexport LANG=\"en_US.UTF-8\"\nexport LC_ALL=\"en_US.UTF-8\"\n"
         }
@@ -91,18 +152,14 @@ class ShellConfigurator {
     ## Appends a non-destructive zoxide shell init block into ~/.zshrc if missing.
     func configureZoxide() -> bool {
         content = this.readOrCreateZshrc()
-        if content.contains("zoxide init zsh") {
-            return true
-        }
+        if content.contains("zoxide init zsh") { return true }
         block = "\n# Added by Coffee Bun: zoxide integration\nif command -v zoxide >/dev/null 2>&1; then\n  eval \"$(zoxide init zsh)\"\nfi\n"
         return atomicWriteText(this.zshrcPath, content + block)
     }
 
     ## Ensures every plugin in `needed` appears inside `plugins=(...)` in ~/.zshrc.
     func configurePlugins(needed: List<str>) -> bool {
-        if len(needed) == 0 {
-            return true
-        }
+        if len(needed) == 0 { return true }
         content = this.readOrCreateZshrc()
         lines = content.replace("\r\n", "\n").split("\n")
         found = false
@@ -117,14 +174,10 @@ class ShellConfigurator {
                 merged = List<str>()
                 for pi in range(len(parts)) {
                     tok = parts[pi].trim()
-                    if tok != "" && !listContainsStr(merged, tok) {
-                        merged.push(tok)
-                    }
+                    if tok != "" && !listContainsStr(merged, tok) { merged.push(tok) }
                 }
                 for ni in range(len(needed)) {
-                    if !listContainsStr(merged, needed[ni]) {
-                        merged.push(needed[ni])
-                    }
+                    if !listContainsStr(merged, needed[ni]) { merged.push(needed[ni]) }
                 }
                 out.append("plugins=(" + merged.join(" ") + ")\n")
                 found = true
@@ -134,27 +187,20 @@ class ShellConfigurator {
         }
 
         updated = out.str()
-        if !found {
-            updated = updated + "\nplugins=(" + needed.join(" ") + ")\n"
-        }
+        if !found { updated = updated + "\nplugins=(" + needed.join(" ") + ")\n" }
         return atomicWriteText(this.zshrcPath, updated)
     }
 
     ## Ensures ~/.local/bin is exported on PATH in ~/.zshrc.
     func ensureLocalBinPath() -> bool {
         content = this.readOrCreateZshrc()
-        if content.contains(".local/bin") {
-            return true
-        }
-        block = "\n# Added by Coffee Bun\nexport PATH=\"$HOME/.local/bin:$PATH\"\n"
-        return atomicWriteText(this.zshrcPath, content + block)
+        if content.contains(".local/bin") { return true }
+        return this.configureShellProfile("zsh")
     }
 
     ## Returns true when ~/.zshrc contains `needle`.
     func hasHook(needle: str) -> bool {
-        if !file.exists(this.zshrcPath) {
-            return false
-        }
+        if !file.exists(this.zshrcPath) { return false }
         return file.readAll(this.zshrcPath).contains(needle)
     }
 }

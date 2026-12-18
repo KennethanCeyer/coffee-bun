@@ -1,38 +1,23 @@
-##! Comprehensive 22-point workstation diagnostics (bun doctor) with remediation hints and JSON output.
+##! Comprehensive 22-point workstation diagnostics (bun doctor) with --fix auto-repair and JSON output.
 
+import file
 import path
+import process
 import term
-import Package, DiagnosticReport, platformDisplayName, defaultFontsDir, jsonEscape from model
+import Package, DiagnosticReport, platformDisplayName, defaultFontsDir, jsonEscape, shellQuote from model
 import ExecEnv from exec_env
 import firstLine, checkAllPackages, detectLinuxPkgManager, detectWindowsPkgManager from checker
 import ShellConfigurator from shell_cfg
+import shimsDir from version_mgr
 
 func findProbedBinVersion(probed: Map<str, str>, binName: str) -> str {
-    if probed.has(binName) {
-        return probed[binName]
-    }
+    if probed.has(binName) { return probed[binName] }
     return ""
 }
 
-## Runs all 5 workstation diagnostic sections with optional offline mode and returns a structured DiagnosticReport.
-func runDoctorDiagnosticsWithOptions(env: ExecEnv, pkgs: List<Package>, skipNetwork: bool) -> DiagnosticReport {
-    rep = DiagnosticReport()
-    sc = ShellConfigurator(env.homeDir)
-
-    # Probe bundled packages upfront (concurrently on live hosts) so versions can be reused without duplicate forks
-    sum = checkAllPackages(env, pkgs)
-    probedVersions = Map<str, str>()
-    for pi in range(len(pkgs)) {
-        p = pkgs[pi]
-        if p.installed && p.binaryName != "" && p.version != "" && p.version != "installed" {
-            probedVersions[p.binaryName] = p.version
-        }
-    }
-
-    # Section 1: System & Platform
+func checkDoctorSystemSection(env: ExecEnv, skipNetwork: bool, rep: DiagnosticReport) {
     sec1 = "System & Platform"
-    osDetail = platformDisplayName(env.plat) + " (" + env.plat + ")"
-    rep.add(sec1, "ok", "Operating System", osDetail)
+    rep.add(sec1, "ok", "Operating System", platformDisplayName(env.plat) + " (" + env.plat + ")")
 
     lang = env.envVal("LANG")
     if lang == "" { lang = env.envVal("LC_ALL") }
@@ -52,7 +37,7 @@ func runDoctorDiagnosticsWithOptions(env: ExecEnv, pkgs: List<Package>, skipNetw
         rep.add(sec1, "ok", "Local Bin PATH", localBin + " is in PATH")
     } else {
         rep.add(sec1, "warn", "Local Bin PATH", localBin + " is not in current PATH")
-        rep.addRemediation("export PATH=\"$HOME/.local/bin:$PATH\"")
+        rep.addRemediation("bun doctor --fix   # or export PATH=\"$HOME/.local/bin:$PATH\"")
     }
 
     if skipNetwork {
@@ -65,8 +50,9 @@ func runDoctorDiagnosticsWithOptions(env: ExecEnv, pkgs: List<Package>, skipNetw
             rep.add(sec1, "warn", "Network (github.com)", "Offline or unreachable")
         }
     }
+}
 
-    # Section 2: Package Managers & Toolchains
+func checkDoctorToolchainSection(env: ExecEnv, probedVersions: Map<str, str>, rep: DiagnosticReport) {
     sec2 = "Package Managers & Toolchains"
     if env.plat == "darwin" {
         clt = env.capture("xcode-select -p")
@@ -78,9 +64,7 @@ func runDoctorDiagnosticsWithOptions(env: ExecEnv, pkgs: List<Package>, skipNetw
         }
         if env.hasBin("brew") {
             bv = findProbedBinVersion(probedVersions, "brew")
-            if bv == "" {
-                bv = firstLine(env.capture("brew --version").output)
-            }
+            if bv == "" { bv = firstLine(env.capture("brew --version").output) }
             if bv == "" { bv = "Homebrew" }
             rep.add(sec2, "ok", "Homebrew", bv)
         } else {
@@ -89,25 +73,17 @@ func runDoctorDiagnosticsWithOptions(env: ExecEnv, pkgs: List<Package>, skipNetw
         }
     } else if env.plat == "linux" {
         mgr = detectLinuxPkgManager(env)
-        if mgr != "" {
-            rep.add(sec2, "ok", "Linux Package Manager", mgr + " available")
-        } else {
-            rep.add(sec2, "warn", "Linux Package Manager", "No apt-get, dnf, apk, or brew detected")
-        }
+        if mgr != "" { rep.add(sec2, "ok", "Linux Package Manager", mgr + " available") }
+        else { rep.add(sec2, "warn", "Linux Package Manager", "No apt-get, dnf, apk, or brew detected") }
     } else {
         wmgr = detectWindowsPkgManager(env)
-        if wmgr != "" {
-            rep.add(sec2, "ok", "Windows Package Manager", wmgr + " available")
-        } else {
-            rep.add(sec2, "warn", "Windows Package Manager", "Neither winget nor choco detected")
-        }
+        if wmgr != "" { rep.add(sec2, "ok", "Windows Package Manager", wmgr + " available") }
+        else { rep.add(sec2, "warn", "Windows Package Manager", "Neither winget nor choco detected") }
     }
 
     if env.hasBin("git") {
         gv = findProbedBinVersion(probedVersions, "git")
-        if gv == "" {
-            gv = firstLine(env.capture("git --version").output)
-        }
+        if gv == "" { gv = firstLine(env.capture("git --version").output) }
         if gv == "" { gv = "git" }
         rep.add(sec2, "ok", "Git", gv)
     } else {
@@ -126,23 +102,17 @@ func runDoctorDiagnosticsWithOptions(env: ExecEnv, pkgs: List<Package>, skipNetw
 
     sshEd = path.join(env.homeDir, ".ssh/id_ed25519")
     sshRsa = path.join(env.homeDir, ".ssh/id_rsa")
-    if env.pathExists(sshEd) {
-        rep.add(sec2, "ok", "SSH Key", "~/.ssh/id_ed25519 present")
-    } else if env.pathExists(sshRsa) {
-        rep.add(sec2, "ok", "SSH Key", "~/.ssh/id_rsa present")
-    } else {
-        rep.add(sec2, "warn", "SSH Key", "No SSH key found in ~/.ssh")
-    }
+    if env.pathExists(sshEd) { rep.add(sec2, "ok", "SSH Key", "~/.ssh/id_ed25519 present") }
+    else if env.pathExists(sshRsa) { rep.add(sec2, "ok", "SSH Key", "~/.ssh/id_rsa present") }
+    else { rep.add(sec2, "warn", "SSH Key", "No SSH key found in ~/.ssh") }
+}
 
-    # Section 3: Terminal, Shell & Fonts
+func checkDoctorShellAndRuntimes(env: ExecEnv, sc: ShellConfigurator, probedVersions: Map<str, str>, rep: DiagnosticReport) {
     sec3 = "Terminal, Shell & Fonts"
     fontsDir = defaultFontsDir(env.homeDir, env.plat)
     fontPath = path.join(fontsDir, "MesloLGS NF Regular.ttf")
-    if env.pathExists(fontPath) {
-        rep.add(sec3, "ok", "MesloLGS NF Nerd Font", "Installed (" + fontsDir + ")")
-    } else {
-        rep.add(sec3, "warn", "MesloLGS NF Nerd Font", "Missing (Install via bun install meslo-font)")
-    }
+    if env.pathExists(fontPath) { rep.add(sec3, "ok", "MesloLGS NF Nerd Font", "Installed (" + fontsDir + ")") }
+    else { rep.add(sec3, "warn", "MesloLGS NF Nerd Font", "Missing (Install via bun install meslo-font)") }
 
     shellEnv = env.envVal("SHELL")
     if shellEnv == "" {
@@ -152,26 +122,14 @@ func runDoctorDiagnosticsWithOptions(env: ExecEnv, pkgs: List<Package>, skipNetw
 
     if env.plat != "windows" {
         omzDir = path.join(env.homeDir, ".oh-my-zsh")
-        if env.dirExists(omzDir) {
-            rep.add(sec3, "ok", "Oh My Zsh", "Installed (" + omzDir + ")")
-        } else {
-            rep.add(sec3, "warn", "Oh My Zsh", "Not installed")
-        }
-
-        if sc.hasHook("powerlevel10k") {
-            rep.add(sec3, "ok", "Powerlevel10k Theme", "Active in ~/.zshrc")
-        } else {
-            rep.add(sec3, "warn", "Powerlevel10k Theme", "Not configured in ~/.zshrc")
-        }
-
-        if sc.hasHook("zoxide init") {
-            rep.add(sec3, "ok", "Zoxide Shell Hook", "Configured in ~/.zshrc")
-        } else {
-            rep.add(sec3, "warn", "Zoxide Shell Hook", "Not configured in ~/.zshrc")
-        }
+        if env.dirExists(omzDir) { rep.add(sec3, "ok", "Oh My Zsh", "Installed (" + omzDir + ")") }
+        else { rep.add(sec3, "warn", "Oh My Zsh", "Not installed") }
+        if sc.hasHook("powerlevel10k") { rep.add(sec3, "ok", "Powerlevel10k Theme", "Active in ~/.zshrc") }
+        else { rep.add(sec3, "warn", "Powerlevel10k Theme", "Not configured in ~/.zshrc") }
+        if sc.hasHook("zoxide init") { rep.add(sec3, "ok", "Zoxide Shell Hook", "Configured in ~/.zshrc") }
+        else { rep.add(sec3, "warn", "Zoxide Shell Hook", "Not configured in ~/.zshrc") }
     }
 
-    # Section 4: Runtimes, Compilers & Editors
     sec4 = "Runtimes, Compilers & Editors"
     if env.hasBin("up") {
         uv = firstLine(env.capture("up version").output)
@@ -180,55 +138,54 @@ func runDoctorDiagnosticsWithOptions(env: ExecEnv, pkgs: List<Package>, skipNetw
     } else {
         rep.add(sec4, "warn", "up Compiler", "Not detected on PATH")
     }
-
     if env.hasBin("go") {
         goVer = findProbedBinVersion(probedVersions, "go")
         if goVer == "" { goVer = firstLine(env.capture("go version").output) }
         rep.add(sec4, "ok", "Go Compiler", goVer)
-    } else {
-        rep.add(sec4, "warn", "Go Compiler", "Not installed")
-    }
-
+    } else { rep.add(sec4, "warn", "Go Compiler", "Not installed") }
     if env.hasBin("python3") {
         pyVer = findProbedBinVersion(probedVersions, "python3")
         if pyVer == "" { pyVer = firstLine(env.capture("python3 --version").output) }
         rep.add(sec4, "ok", "Python 3", pyVer)
-    } else {
-        rep.add(sec4, "warn", "Python 3", "Not installed")
-    }
-
+    } else { rep.add(sec4, "warn", "Python 3", "Not installed") }
     if env.hasBin("node") {
         ndVer = findProbedBinVersion(probedVersions, "node")
         if ndVer == "" { ndVer = firstLine(env.capture("node --version").output) }
         rep.add(sec4, "ok", "Node.js", ndVer)
-    } else {
-        rep.add(sec4, "warn", "Node.js", "Not installed")
-    }
-
+    } else { rep.add(sec4, "warn", "Node.js", "Not installed") }
     if env.hasBin("clang") || env.hasBin("gcc") {
         ccBin = "gcc"
         if env.hasBin("clang") { ccBin = "clang" }
         ccVer = findProbedBinVersion(probedVersions, ccBin)
         if ccVer == "" { ccVer = firstLine(env.capture(ccBin + " --version").output) }
         rep.add(sec4, "ok", "C/C++ Compiler", ccVer)
-    } else {
-        rep.add(sec4, "warn", "C/C++ Compiler", "Not installed")
-    }
+    } else { rep.add(sec4, "warn", "C/C++ Compiler", "Not installed") }
 
     vimDir = path.join(env.homeDir, ".vim_runtime")
-    if env.dirExists(vimDir) {
-        rep.add(sec4, "ok", "Ultimate Vim Runtime", "Installed in ~/.vim_runtime")
-    } else {
-        rep.add(sec4, "warn", "Ultimate Vim Runtime", "Not installed")
+    if env.dirExists(vimDir) { rep.add(sec4, "ok", "Ultimate Vim Runtime", "Installed in ~/.vim_runtime") }
+    else { rep.add(sec4, "warn", "Ultimate Vim Runtime", "Not installed") }
+    if env.hasBin("code") { rep.add(sec4, "ok", "VS Code CLI (code)", "Linked in PATH") }
+    else { rep.add(sec4, "warn", "VS Code CLI (code)", "Not linked in PATH") }
+}
+
+## Runs all 5 workstation diagnostic sections with optional offline mode and returns a structured DiagnosticReport.
+func runDoctorDiagnosticsWithOptions(env: ExecEnv, pkgs: List<Package>, skipNetwork: bool) -> DiagnosticReport {
+    rep = DiagnosticReport()
+    sc = ShellConfigurator(env.homeDir)
+
+    sum = checkAllPackages(env, pkgs)
+    probedVersions = Map<str, str>()
+    for pi in range(len(pkgs)) {
+        p = pkgs[pi]
+        if p.installed && p.binaryName != "" && p.version != "" && p.version != "installed" {
+            probedVersions[p.binaryName] = p.version
+        }
     }
 
-    if env.hasBin("code") {
-        rep.add(sec4, "ok", "VS Code CLI (code)", "Linked in PATH")
-    } else {
-        rep.add(sec4, "warn", "VS Code CLI (code)", "Not linked in PATH")
-    }
+    checkDoctorSystemSection(env, skipNetwork, rep)
+    checkDoctorToolchainSection(env, probedVersions, rep)
+    checkDoctorShellAndRuntimes(env, sc, probedVersions, rep)
 
-    # Section 5: Bundle & Update Status
     sec5 = "Bundle & Update Status"
     if sum.missing == 0 {
         rep.add(sec5, "ok", "Bundled Packages", "All " + str(sum.installed) + "/" + str(sum.total) + " supported packages are installed")
@@ -243,7 +200,6 @@ func runDoctorDiagnosticsWithOptions(env: ExecEnv, pkgs: List<Package>, skipNetw
         rep.add(sec5, "warn", "Package Updates", str(sum.outdated) + " package(s) outdated (run bun upgrade --outdated)")
         rep.addRemediation("bun upgrade --outdated")
     }
-
     return rep
 }
 
@@ -252,14 +208,84 @@ func runDoctorDiagnostics(env: ExecEnv, pkgs: List<Package>) -> DiagnosticReport
     return runDoctorDiagnosticsWithOptions(env, pkgs, false)
 }
 
+## Result of running `bun doctor --fix` automated workstation repairs.
+class DoctorFixReport {
+    actions: List<str>
+    brokenSymlinksRemoved: int
+    permissionsFixed: int
+    profilesUpdated: int
+
+    func init() {
+        this.actions = List<str>()
+        this.brokenSymlinksRemoved = 0
+        this.permissionsFixed = 0
+        this.profilesUpdated = 0
+    }
+}
+
+func repairDirSymlinksAndPerms(dirPath: str, plat: str, rep: DoctorFixReport) {
+    if dirPath == "" { return }
+    if !file.isDir(dirPath) {
+        file.mkdirAll(dirPath)
+        rep.actions.push("Created directory " + dirPath)
+    }
+    if plat == "windows" { return }
+
+    # Detect and remove broken symlinks inside dirPath
+    brokenRes = process.capture("find " + shellQuote(dirPath) + " -maxdepth 1 -type l ! -exec test -e {} \\; -print 2>/dev/null")
+    blines = brokenRes.replace("\r\n", "\n").split("\n")
+    for i in range(len(blines)) {
+        bp = blines[i].trim()
+        if bp != "" {
+            process.exec("rm -f " + shellQuote(bp))
+            rep.brokenSymlinksRemoved += 1
+            rep.actions.push("Removed broken symlink " + bp)
+        }
+    }
+
+    # Repair missing executable bit on regular files in bin/shims directory
+    permRes = process.capture("find " + shellQuote(dirPath) + " -maxdepth 1 -type f ! -perm -111 -print 2>/dev/null")
+    plines = permRes.replace("\r\n", "\n").split("\n")
+    for i in range(len(plines)) {
+        fp = plines[i].trim()
+        if fp != "" {
+            process.exec("chmod +x " + shellQuote(fp))
+            rep.permissionsFixed += 1
+            rep.actions.push("Restored executable permission on " + fp)
+        }
+    }
+}
+
+## Automatically repairs PATH shell profiles, bin/shims permissions, and broken symlinks (`bun doctor --fix`).
+func applyDoctorFixes(env: ExecEnv) -> DoctorFixReport {
+    fix = DoctorFixReport()
+    if env.homeDir == "" { return fix }
+
+    localBin = path.join(env.homeDir, ".local/bin")
+    sDir = shimsDir(env.homeDir)
+    repairDirSymlinksAndPerms(localBin, env.plat, fix)
+    repairDirSymlinksAndPerms(sDir, env.plat, fix)
+
+    sc = ShellConfigurator(env.homeDir)
+    shellEnv = env.envVal("SHELL").toLower()
+    targetShell = "zsh"
+    if env.plat == "windows" { targetShell = "pwsh" }
+    else if shellEnv.contains("fish") { targetShell = "fish" }
+    else if shellEnv.contains("bash") { targetShell = "bash" }
+
+    if sc.configureShellProfile(targetShell) {
+        fix.profilesUpdated += 1
+        fix.actions.push("Ensured Coffee Bun shims & ~/.local/bin PATH block in " + targetShell + " profile")
+    }
+    return fix
+}
+
 func padRightLocal(s: str, width: int) -> str {
     n = len(s)
     if n >= width { return s }
     sb = StrBuf()
     sb.append(s)
-    for i in range(width - n) {
-        sb.append(" ")
-    }
+    for i in range(width - n) { sb.append(" ") }
     return sb.str()
 }
 
@@ -276,11 +302,8 @@ func formatDoctorReport(rep: DiagnosticReport) -> str {
             lastSec = r.section
         }
         badge = term.bold(term.green("  [OK]   "))
-        if r.status == "warn" {
-            badge = term.bold(term.yellow("  [WARN] "))
-        } else if r.status == "fail" {
-            badge = term.bold(term.red("  [FAIL] "))
-        }
+        if r.status == "warn" { badge = term.bold(term.yellow("  [WARN] ")) }
+        else if r.status == "fail" { badge = term.bold(term.red("  [FAIL] ")) }
         sb.append(badge + " " + padRightLocal(r.label, 26) + " " + term.dim(r.detail) + "\n")
     }
 

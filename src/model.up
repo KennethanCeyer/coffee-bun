@@ -22,6 +22,7 @@ const TYPE_ITERM_CONFIG = "iterm_config"
 const TYPE_VIM_RUNTIME = "vim_runtime"
 const TYPE_SCRIPT = "script"
 const TYPE_COMMAND = "command"
+const TYPE_ARTIFACT = "artifact"
 const TYPE_CUSTOM = "custom"
 
 const STATUS_PENDING = "pending"
@@ -170,7 +171,11 @@ class Package {
     checkFile: str
     installCmd: str
     updateCmd: str
+    artifactUrl: str
+    sha256: str
+    pinnedVersion: str
     dependencies: List<str>
+    conflictsWith: List<str>
     requiresSudo: bool
     sudoSnippet: str
     installed: bool
@@ -198,7 +203,11 @@ class Package {
         this.checkFile = ""
         this.installCmd = ""
         this.updateCmd = ""
+        this.artifactUrl = ""
+        this.sha256 = ""
+        this.pinnedVersion = ""
         this.dependencies = List<str>()
+        this.conflictsWith = List<str>()
         this.requiresSudo = false
         this.sudoSnippet = ""
         this.installed = false
@@ -254,8 +263,14 @@ class Package {
         cp.checkFile = this.checkFile
         cp.installCmd = this.installCmd
         cp.updateCmd = this.updateCmd
+        cp.artifactUrl = this.artifactUrl
+        cp.sha256 = this.sha256
+        cp.pinnedVersion = this.pinnedVersion
         for j in range(len(this.dependencies)) {
             cp.dependencies.push(this.dependencies[j])
+        }
+        for c in range(len(this.conflictsWith)) {
+            cp.conflictsWith.push(this.conflictsWith[c])
         }
         cp.requiresSudo = this.requiresSudo
         cp.sudoSnippet = this.sudoSnippet
@@ -306,14 +321,20 @@ class Hooks {
 
 ## Structured syntax or schema diagnostic emitted while parsing bun.yaml / bun.toml.
 class ConfigDiagnostic {
+    fileName: str
     line: int
+    col: int
+    snippet: str
     severity: str
     field: str
     message: str
     hint: str
 
     func init(line: int, severity: str, field: str, message: str, hint: str) {
+        this.fileName = ""
         this.line = line
+        this.col = 1
+        this.snippet = ""
         this.severity = severity
         this.field = field
         this.message = message
@@ -324,24 +345,39 @@ class ConfigDiagnostic {
 ## Declarative bun.yaml / bun.toml configuration overlay.
 class BunConfig {
     version: str
+    sourceFile: str
     groups: List<PackageGroup>
     packages: List<Package>
     pkgLineNumbers: List<int>
+    pins: Map<str, str>
     hooks: Hooks
     diagnostics: List<ConfigDiagnostic>
 
     func init() {
         this.version = "1.0"
+        this.sourceFile = ""
         this.groups = List<PackageGroup>()
         this.packages = List<Package>()
         this.pkgLineNumbers = List<int>()
+        this.pins = Map<str, str>()
         this.hooks = Hooks()
         this.diagnostics = List<ConfigDiagnostic>()
     }
 
     ## Records a line-numbered configuration diagnostic with an actionable fix example.
     func addDiagnostic(line: int, severity: str, field: str, message: str, hint: str) {
-        this.diagnostics.push(ConfigDiagnostic(line, severity, field, message, hint))
+        d = ConfigDiagnostic(line, severity, field, message, hint)
+        d.fileName = this.sourceFile
+        this.diagnostics.push(d)
+    }
+
+    ## Records a full diagnostic with source file, line, column, snippet, and fix example.
+    func addLocatedDiagnostic(line: int, col: int, snippet: str, severity: str, field: str, message: str, hint: str) {
+        d = ConfigDiagnostic(line, severity, field, message, hint)
+        d.fileName = this.sourceFile
+        d.col = col
+        d.snippet = snippet
+        this.diagnostics.push(d)
     }
 }
 

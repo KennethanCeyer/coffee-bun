@@ -1,0 +1,338 @@
+##! CLI argument parser, help text, typo suggestion engine, and 4-shell completion generator.
+
+import term
+import Package, normalizePlatform, subStr from model
+import renderAsciiHeader from ui
+
+## Returns the formatted CLI help and shortcuts overview.
+func formatHelpText() -> str {
+    return "\n" + renderAsciiHeader() + "\n\n" +
+        "  Cross-platform workstation setup, version pinning, lockfiles, Tree TUI, and diagnostics CLI.\n\n" +
+        "  " + term.bold(term.cyan("USAGE")) + "\n" +
+        "    bun [command] [flags]\n" +
+        "    coffee-bun [command] [flags]\n\n" +
+        "  " + term.bold(term.cyan("COMMANDS")) + "\n" +
+        "    check                      Inspect installed versions, updates, and missing tools\n" +
+        "    status                     Show workstation & Homebrew status summary (--json)\n" +
+        "    outdated                   List installed packages with available updates (--json)\n" +
+        "    install [all|domain|id..]  Install missing packages with DAG, SHA-256 & rollback\n" +
+        "    update [all|domain|id..]   Upgrade installed packages and Git plugins (alias: upgrade)\n" +
+        "    upgrade [all|domain|id..]  Alias for update (--dry-run, --outdated, --json)\n" +
+        "    remove <id..>              Uninstall packages after reverse-dependency check (--force)\n" +
+        "    pin [tool version]         Pin tool version in .tool-versions & refresh shim\n" +
+        "    unpin <tool>               Remove tool version pin from .tool-versions\n" +
+        "    lock                       Snapshot installed tools and checksums into bun.lock\n" +
+        "    sync [--frozen]            Reproduce exact team environment from bun.lock\n" +
+        "    export [path]              Export machine profile (pins, tools, lockfile) for migration\n" +
+        "    import <path>              Import machine migration profile (--dry-run)\n" +
+        "    cleanup                    Prune orphaned rollback caches, .part files & old versions\n" +
+        "    init [path]                Scaffold a starter bun.yaml manifest\n" +
+        "    list                       List all supported tools grouped by category (--json)\n" +
+        "    validate                   Validate catalog & bun.yaml/bun.toml with file:line:col\n" +
+        "    doctor [--fix]             Run 22-point workstation diagnostics and optional auto-fix\n" +
+        "    brew <subcommand>          Homebrew integration (status, formula, brewfile, sync)\n" +
+        "    completions <shell>        Generate shell completions (bash, zsh, fish, pwsh)\n" +
+        "    version                    Display Coffee Bun version and platform (--json)\n" +
+        "    help                       Show this help message\n\n" +
+        "  " + term.bold(term.cyan("FLAGS")) + "\n" +
+        "    -C, --config <path>        Path to custom bun.yaml or bun.toml configuration\n" +
+        "    --lockfile <path>          Custom path to bun.lock file\n" +
+        "    --frozen                   Fail sync if bun.lock drifts or lacks verified checksums\n" +
+        "    --fix                      Auto-repair PATH, permissions & broken symlinks in doctor\n" +
+        "    --global, -g               Target global ~/.tool-versions in pin/unpin\n" +
+        "    -c, --check                Run check overview\n" +
+        "    -a, --all                  Install all missing packages\n" +
+        "    --dry-run                  Preview planned actions without modifying the system\n" +
+        "    --json                     Emit machine-readable JSON output\n" +
+        "    --missing / --outdated     Filter check/upgrade output\n" +
+        "    --strict / --offline       Doctor CI exit gate / skip network probe\n" +
+        "    --force, -f                Force overwrite (init) or remove with reverse deps\n" +
+        "    --os <darwin|linux|windows> Override target platform\n" +
+        "    --no-color / --color       Disable or force ANSI colors (respects NO_COLOR & non-TTY)\n"
+}
+
+## Computes Levenshtein edit distance between two ASCII strings for typo suggestions.
+func editDistance(a: str, b: str) -> int {
+    la = len(a)
+    lb = len(b)
+    if la == 0 { return lb }
+    if lb == 0 { return la }
+
+    prev = List<int>()
+    curr = List<int>()
+    for j in range(lb + 1) {
+        prev.push(j)
+        curr.push(0)
+    }
+
+    for i in range(la) {
+        curr[0] = i + 1
+        ca = a.byteAt(i)
+        for j in range(lb) {
+            cost = 1
+            if ca == b.byteAt(j) { cost = 0 }
+            delCost = prev[j + 1] + 1
+            insCost = curr[j] + 1
+            subCost = prev[j] + cost
+            best = delCost
+            if insCost < best { best = insCost }
+            if subCost < best { best = subCost }
+            curr[j + 1] = best
+        }
+        for j in range(lb + 1) { prev[j] = curr[j] }
+    }
+    return prev[lb]
+}
+
+## Returns the closest candidate within `maxDist` edits of `input`, or `""` if none match closely.
+func suggestClosest(input: str, candidates: List<str>, maxDist: int) -> str {
+    low = input.toLower().trim()
+    if low == "" { return "" }
+    bestWord = ""
+    bestDist = maxDist + 1
+    for i in range(len(candidates)) {
+        cand = candidates[i]
+        d = editDistance(low, cand.toLower())
+        if d < bestDist {
+            bestDist = d
+            bestWord = cand
+        }
+    }
+    if bestDist <= maxDist { return bestWord }
+    return ""
+}
+
+## Suggests the closest Coffee Bun CLI subcommand for a mistyped command.
+func suggestCommand(unknown: str) -> str {
+    cmds = List<str>()
+    cmds.push("check")
+    cmds.push("status")
+    cmds.push("outdated")
+    cmds.push("install")
+    cmds.push("update")
+    cmds.push("upgrade")
+    cmds.push("remove")
+    cmds.push("uninstall")
+    cmds.push("pin")
+    cmds.push("unpin")
+    cmds.push("lock")
+    cmds.push("sync")
+    cmds.push("export")
+    cmds.push("import")
+    cmds.push("cleanup")
+    cmds.push("init")
+    cmds.push("list")
+    cmds.push("validate")
+    cmds.push("doctor")
+    cmds.push("brew")
+    cmds.push("completion")
+    cmds.push("completions")
+    cmds.push("version")
+    cmds.push("help")
+    lim = 2
+    if len(unknown) >= 6 { lim = 3 }
+    return suggestClosest(unknown, cmds, lim)
+}
+
+## Suggests the closest `bun brew` subcommand for a mistyped action.
+func suggestBrewAction(unknown: str) -> str {
+    acts = List<str>()
+    acts.push("status")
+    acts.push("formula")
+    acts.push("brewfile")
+    acts.push("sync")
+    return suggestClosest(unknown, acts, 2)
+}
+
+## Suggests the closest package ID or category alias for a mistyped install/upgrade target.
+func suggestPackageTarget(unknown: str, pkgs: List<Package>) -> str {
+    cands = List<str>()
+    cands.push("all")
+    cands.push("system")
+    cands.push("terminal")
+    cands.push("shell")
+    cands.push("cloud")
+    cands.push("devops")
+    cands.push("vim")
+    cands.push("languages")
+    cands.push("cli")
+    cands.push("apps")
+    for i in range(len(pkgs)) { cands.push(pkgs[i].id) }
+    lim = 2
+    if len(unknown) >= 6 { lim = 3 }
+    return suggestClosest(unknown, cands, lim)
+}
+
+## Generates a native shell completion script for bash, zsh, fish, or pwsh.
+func generateCompletionScript(shellName: str) -> str {
+    sh = shellName.toLower().trim()
+    if sh == "bash" {
+        return "# Coffee Bun bash completion — eval \"$(bun completions bash)\"\n" +
+            "_coffee_bun_completions() {\n" +
+            "  local cur prev cmds flags brew_cmds shells\n" +
+            "  cur=\"${COMP_WORDS[COMP_CWORD]}\"\n" +
+            "  prev=\"${COMP_WORDS[COMP_CWORD-1]}\"\n" +
+            "  cmds=\"check status outdated install update upgrade remove pin unpin lock sync export import cleanup init list validate doctor brew completions completion version help\"\n" +
+            "  flags=\"--config --lockfile --frozen --fix --global --dry-run --json --missing --outdated --strict --offline --force --os --no-color --color --help --version\"\n" +
+            "  brew_cmds=\"status formula brewfile sync\"\n" +
+            "  shells=\"bash zsh fish pwsh\"\n" +
+            "  if [[ \"$prev\" == \"brew\" ]]; then COMPREPLY=( $(compgen -W \"$brew_cmds\" -- \"$cur\") ); return 0; fi\n" +
+            "  if [[ \"$prev\" == \"completion\" || \"$prev\" == \"completions\" ]]; then COMPREPLY=( $(compgen -W \"$shells\" -- \"$cur\") ); return 0; fi\n" +
+            "  if [[ \"$cur\" == -* ]]; then COMPREPLY=( $(compgen -W \"$flags\" -- \"$cur\") ); return 0; fi\n" +
+            "  if [[ $COMP_CWORD -eq 1 ]]; then COMPREPLY=( $(compgen -W \"$cmds\" -- \"$cur\") ); return 0; fi\n" +
+            "  COMPREPLY=( $(compgen -W \"all system terminal cloud vim languages cli apps zoxide ripgrep fzf jq bat\" -- \"$cur\") )\n" +
+            "}\n" +
+            "complete -F _coffee_bun_completions bun coffee-bun\n"
+    }
+    if sh == "zsh" {
+        return "#compdef bun coffee-bun\n" +
+            "# Coffee Bun zsh completion — eval \"$(bun completions zsh)\"\n" +
+            "_coffee_bun() {\n" +
+            "  local -a commands brew_cmds shells\n" +
+            "  commands=(\n" +
+            "    'check:Inspect installed versions, updates, and missing tools'\n" +
+            "    'status:Show workstation and Homebrew status summary'\n" +
+            "    'outdated:List installed packages with available updates'\n" +
+            "    'install:Install missing packages with rollback protection'\n" +
+            "    'update:Upgrade installed packages and Git plugins'\n" +
+            "    'upgrade:Alias for update'\n" +
+            "    'remove:Uninstall packages with reverse-dependency check'\n" +
+            "    'pin:Pin tool version in .tool-versions and refresh shim'\n" +
+            "    'unpin:Remove tool version pin'\n" +
+            "    'lock:Generate bun.lock lockfile'\n" +
+            "    'sync:Reproduce environment from bun.lock'\n" +
+            "    'export:Export machine migration profile'\n" +
+            "    'import:Import machine migration profile'\n" +
+            "    'cleanup:Clean orphaned caches and old versions'\n" +
+            "    'init:Scaffold a starter bun.yaml manifest'\n" +
+            "    'list:List all supported tools grouped by category'\n" +
+            "    'validate:Validate catalog and bun.yaml/bun.toml syntax'\n" +
+            "    'doctor:Run 22-point workstation diagnostics'\n" +
+            "    'brew:Homebrew integration (status, formula, brewfile, sync)'\n" +
+            "    'completions:Generate shell completion script'\n" +
+            "    'version:Display Coffee Bun version and platform'\n" +
+            "    'help:Show help overview'\n" +
+            "  )\n" +
+            "  brew_cmds=('status:Inspect Homebrew' 'formula:Generate Formula' 'brewfile:Export Brewfile' 'sync:Sync missing packages')\n" +
+            "  shells=('bash' 'zsh' 'fish' 'pwsh')\n" +
+            "  _arguments -C '(-C --config)'{-C,--config}'[Config file]:file:_files' '--frozen[Strict lockfile sync]' '--fix[Auto-repair doctor issues]' '--dry-run[Preview actions]' '--json[Emit JSON]' '--no-color[Disable ANSI colors]' '1:command:->cmd' '*::arg:->args'\n" +
+            "  case $state in\n" +
+            "    cmd) _describe 'command' commands ;;\n" +
+            "    args)\n" +
+            "      case $words[1] in\n" +
+            "        brew) _describe 'brew subcommand' brew_cmds ;;\n" +
+            "        completion|completions) _values 'shell' $shells ;;\n" +
+            "      esac ;;\n" +
+            "  esac\n" +
+            "}\n" +
+            "compdef _coffee_bun bun coffee-bun\n"
+    }
+    if sh == "fish" {
+        return "# Coffee Bun fish completion — bun completions fish | source\n" +
+            "for cmd in bun coffee-bun\n" +
+            "  complete -c $cmd -f\n" +
+            "  complete -c $cmd -n '__fish_use_subcommand' -a 'check status outdated install update upgrade remove pin unpin lock sync export import cleanup init list validate doctor brew completions completion version help'\n" +
+            "  complete -c $cmd -n '__fish_seen_subcommand_from brew' -a 'status formula brewfile sync'\n" +
+            "  complete -c $cmd -n '__fish_seen_subcommand_from completion completions' -a 'bash zsh fish pwsh'\n" +
+            "  complete -c $cmd -l json -d 'Emit JSON output'\n" +
+            "  complete -c $cmd -l dry-run -d 'Preview planned actions'\n" +
+            "  complete -c $cmd -l frozen -d 'Strict lockfile verification'\n" +
+            "  complete -c $cmd -l fix -d 'Auto-repair doctor issues'\n" +
+            "  complete -c $cmd -l no-color -d 'Disable ANSI colors'\n" +
+            "end\n"
+    }
+    if sh == "pwsh" || sh == "powershell" {
+        return "# Coffee Bun PowerShell completion — bun completions pwsh | Out-String | Invoke-Expression\n" +
+            "Register-ArgumentCompleter -Native -CommandName bun,coffee-bun -ScriptBlock {\n" +
+            "  param($wordToComplete, $commandAst, $cursorPosition)\n" +
+            "  $cmds = @('check','status','outdated','install','update','upgrade','remove','pin','unpin','lock','sync','export','import','cleanup','init','list','validate','doctor','brew','completions','completion','version','help')\n" +
+            "  $flags = @('--config','--lockfile','--frozen','--fix','--global','--dry-run','--json','--missing','--outdated','--strict','--offline','--force','--os','--no-color','--color','--help')\n" +
+            "  $tokens = $commandAst.CommandElements | ForEach-Object { $_.Extent.Text }\n" +
+            "  $pool = $cmds\n" +
+            "  if ($tokens.Count -ge 2 -and $tokens[1] -eq 'brew') { $pool = @('status','formula','brewfile','sync') }\n" +
+            "  elseif ($tokens.Count -ge 2 -and ($tokens[1] -eq 'completion' -or $tokens[1] -eq 'completions')) { $pool = @('bash','zsh','fish','pwsh') }\n" +
+            "  elseif ($wordToComplete -like '-*') { $pool = $flags }\n" +
+            "  $pool | Where-Object { $_ -like \"$wordToComplete*\" } | ForEach-Object {\n" +
+            "    [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)\n" +
+            "  }\n" +
+            "}\n"
+    }
+    return ""
+}
+
+## Parsed CLI options returned by `parseCliArgs`.
+class ParsedCli {
+    subcmd: str
+    rest: List<str>
+    configPath: str
+    lockfilePath: str
+    osOverride: str
+    checkFlag: bool
+    versionFlag: bool
+    allFlag: bool
+    dryRunFlag: bool
+    jsonFlag: bool
+    missingOnlyFlag: bool
+    outdatedOnlyFlag: bool
+    strictFlag: bool
+    offlineFlag: bool
+    forceFlag: bool
+    frozenFlag: bool
+    fixFlag: bool
+    globalFlag: bool
+    helpFlag: bool
+
+    func init() {
+        this.subcmd = ""
+        this.rest = List<str>()
+        this.configPath = ""
+        this.lockfilePath = ""
+        this.osOverride = ""
+        this.checkFlag = false
+        this.versionFlag = false
+        this.allFlag = false
+        this.dryRunFlag = false
+        this.jsonFlag = false
+        this.missingOnlyFlag = false
+        this.outdatedOnlyFlag = false
+        this.strictFlag = false
+        this.offlineFlag = false
+        this.forceFlag = false
+        this.frozenFlag = false
+        this.fixFlag = false
+        this.globalFlag = false
+        this.helpFlag = false
+    }
+}
+
+## Parses raw CLI argument tokens (excluding argv[0]) into structured flags and subcommand.
+func parseCliArgs(args: List<str>) -> ParsedCli {
+    p = ParsedCli()
+    i = 0
+    while i < len(args) {
+        a = args[i]
+        if (a == "-C" || a == "--config") && i + 1 < len(args) { p.configPath = args[i + 1]; i += 2; continue }
+        if a.startsWith("--config=") { p.configPath = subStr(a, 9, len(a)); i += 1; continue }
+        if a == "--lockfile" && i + 1 < len(args) { p.lockfilePath = args[i + 1]; i += 2; continue }
+        if a.startsWith("--lockfile=") { p.lockfilePath = subStr(a, 11, len(a)); i += 1; continue }
+        if a == "--os" && i + 1 < len(args) { p.osOverride = normalizePlatform(args[i + 1]); i += 2; continue }
+        if a == "-c" || a == "--check" { p.checkFlag = true; i += 1; continue }
+        if a == "-v" || a == "--version" { p.versionFlag = true; i += 1; continue }
+        if a == "-a" || a == "--all" { p.allFlag = true; i += 1; continue }
+        if a == "--dry-run" { p.dryRunFlag = true; i += 1; continue }
+        if a == "--json" { p.jsonFlag = true; i += 1; continue }
+        if a == "--missing" { p.missingOnlyFlag = true; i += 1; continue }
+        if a == "--outdated" { p.outdatedOnlyFlag = true; i += 1; continue }
+        if a == "--strict" { p.strictFlag = true; i += 1; continue }
+        if a == "--offline" || a == "--skip-network" { p.offlineFlag = true; i += 1; continue }
+        if a == "--force" || a == "-f" { p.forceFlag = true; i += 1; continue }
+        if a == "--frozen" { p.frozenFlag = true; i += 1; continue }
+        if a == "--fix" { p.fixFlag = true; i += 1; continue }
+        if a == "--global" || a == "-g" { p.globalFlag = true; i += 1; continue }
+        if a == "-h" || a == "--help" { p.helpFlag = true; i += 1; continue }
+        if p.subcmd == "" && !a.startsWith("-") { p.subcmd = a.toLower() }
+        else { p.rest.push(a) }
+        i += 1
+    }
+    return p
+}

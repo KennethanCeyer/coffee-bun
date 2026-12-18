@@ -1,0 +1,44 @@
+##! Subcommand handler for `bun doctor [--fix] [--strict] [--offline] [--json]`.
+
+import io
+import term
+import jsonEscape from model
+import ExecEnv from exec_env
+import Catalog from registry
+import runDoctorDiagnosticsWithOptions, applyDoctorFixes, formatDoctorReport, formatDoctorReportJson from doctor
+import renderAsciiHeader from ui
+import ParsedCli from cli_args
+
+## Handles `bun doctor` including optional `--fix` automated workstation repair.
+func handleDoctorCmd(parsed: ParsedCli, env: ExecEnv, cat: Catalog) -> int {
+    if parsed.fixFlag {
+        fix = applyDoctorFixes(env)
+        if parsed.jsonFlag {
+            sb = StrBuf()
+            sb.append("{\"action\":\"doctor-fix\",\"brokenSymlinksRemoved\":" + str(fix.brokenSymlinksRemoved) + ",\"permissionsFixed\":" + str(fix.permissionsFixed) + ",\"profilesUpdated\":" + str(fix.profilesUpdated) + ",\"actions\":[")
+            for i in range(len(fix.actions)) {
+                if i > 0 { sb.append(",") }
+                sb.append("\"" + jsonEscape(fix.actions[i]) + "\"")
+            }
+            sb.append("]}\n")
+            io.print(sb.str())
+            return 0
+        }
+        io.print("\n  " + term.bold(term.cyan("[Auto-Fix Summary]")) + "\n")
+        for i in range(len(fix.actions)) {
+            io.print("  " + term.green("[FIXED]") + " " + fix.actions[i] + "\n")
+        }
+    }
+
+    rep = runDoctorDiagnosticsWithOptions(env, cat.packages, parsed.offlineFlag)
+    if parsed.jsonFlag {
+        io.print(formatDoctorReportJson(rep, env.plat))
+    } else {
+        io.print("\n" + renderAsciiHeader() + "\n\n")
+        io.print(formatDoctorReport(rep))
+    }
+    if parsed.strictFlag && rep.failed > 0 {
+        return 1
+    }
+    return 0
+}

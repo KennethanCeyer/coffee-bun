@@ -1,0 +1,471 @@
+##! Multi-version tool pinning (.tool-versions), shim PATH switching, cache cleanup, and machine export/import.
+
+import file
+import json
+import os
+import path
+import process
+import time
+import BUN_VERSION, Package, jsonEscape, shellQuote, subStr, listContainsStr from model
+import ExecEnv from exec_env
+import atomicWriteText from shell_cfg
+import removeDirRecursive from tx_rollback
+import BunLockfile, LockEntry, parseLockfile, serializeLockfile, buildLockfileFromCatalog, writeLockfile from lockfile
+
+## Single pinned tool version record.
+class ToolPin {
+    tool: str
+    version: str
+    source: str
+
+    func init(tool: str, version: str, source: str) {
+        this.tool = tool
+        this.version = version
+        this.source = source
+    }
+}
+
+## Summary produced by `bun cleanup`.
+class CleanupReport {
+    removedPaths: List<str>
+    bytesReclaimed: int
+    dryRun: bool
+
+    func init(dryRun: bool) {
+        this.removedPaths = List<str>()
+        this.bytesReclaimed = 0
+        this.dryRun = dryRun
+    }
+}
+
+## Parses asdf/mise-compatible `.tool-versions` lines (`<tool> <version>`).
+func parseToolVersions(raw: str) -> Map<str, str> {
+    pins = Map<str, str>()
+    lines = raw.replace("\r\n", "\n").split("\n")
+    for i in range(len(lines)) {
+        line = lines[i].trim()
+        if line == "" || line.startsWith("#") { continue }
+        hashIdx = line.indexOf("#")
+        if hashIdx >= 0 {
+            line = subStr(line, 0, hashIdx).trim()
+        }
+        parts = line.split(" ")
+        tool = ""
+        ver = ""
+        for pi in range(len(parts)) {
+            tok = parts[pi].trim()
+            if tok == "" { continue }
+            if tool == "" {
+                tool = tok
+            } else {
+                ver = tok
+                break
+            }
+        }
+        if tool != "" && ver != "" {
+            pins[tool] = ver
+        }
+    }
+    return pins
+}
+
+## Serializes a sorted `.tool-versions` map into deterministic lines.
+func serializeToolVersions(pins: Map<str, str>) -> str {
+    keys = pins.keys()
+    # Simple bubble sort for deterministic output
+    for i in range(len(keys)) {
+        for j in range(i + 1, len(keys)) {
+            if keys[j] < keys[i] {
+                tmp = keys[i]
+                keys[i] = keys[j]
+                keys[j] = tmp
+            }
+        }
+    }
+    sb = StrBuf()
+    for i in range(len(keys)) {
+        k = keys[i]
+        sb.append(k + " " + pins[k] + "\n")
+    }
+    return sb.str()
+}
+
+## Walks upward from `startDir` to find the nearest file named `fileName`, or `""` if none exists.
+func findUpwardFile(startDir: str, fileName: str) -> str {
+    cur = startDir
+    if cur == "" { cur = os.cwd() }
+    for step in range(32) {
+        if cur == "" { break }
+        cand = path.join(cur, fileName)
+        if file.exists(cand) && !file.isDir(cand) {
+            return cand
+        }
+        parent = path.dir(cur)
+        if parent == cur || parent == "" || parent == "." {
+            break
+        }
+        cur = parent
+    }
+    return ""
+}
+
+## Returns the Coffee Bun shims directory (`~/.local/share/coffee-bun/shims`).
+func shimsDir(homeDir: str) -> str {
+    return path.join(homeDir, ".local/share/coffee-bun/shims")
+}
+
+## Returns the versioned tool storage root (`~/.local/share/coffee-bun/versions`).
+func versionsRootDir(homeDir: str) -> str {
+    return path.join(homeDir, ".local/share/coffee-bun/versions")
+}
+
+## Loads effective tool pins merging global `~/.tool-versions`, project `.tool-versions`, and `configPins`.
+func loadEffectivePins(homeDir: str, workDir: str, configPins: Map<str, str>) -> List<ToolPin> {
+    merged = Map<str, str>()
+    sources = Map<str, str>()
+
+    if homeDir != "" {
+        globalTv = path.join(homeDir, ".tool-versions")
+        if file.exists(globalTv) && !file.isDir(globalTv) {
+            gp = parseToolVersions(file.readAll(globalTv))
+            gkeys = gp.keys()
+            for i in range(len(gkeys)) {
+                k = gkeys[i]
+                merged[k] = gp[k]
+                sources[k] = globalTv
+            }
+        }
+    }
+
+    ckeys = configPins.keys()
+    for i in range(len(ckeys)) {
+        k = ckeys[i]
+        merged[k] = configPins[k]
+        sources[k] = "bun.yaml"
+    }
+
+    projTv = findUpwardFile(workDir, ".tool-versions")
+    if projTv != "" {
+        pp = parseToolVersions(file.readAll(projTv))
+        pkeys = pp.keys()
+        for i in range(len(pkeys)) {
+            k = pkeys[i]
+            merged[k] = pp[k]
+            sources[k] = projTv
+        }
+    }
+
+    out = List<ToolPin>()
+    mkeys = merged.keys()
+    for i in range(len(mkeys)) {
+        k = mkeys[i]
+        out.push(ToolPin(k, merged[k], sources[k]))
+    }
+    return out
+}
+
+## Resolves the pinned version for `tool` in the current project/home hierarchy, or `""` if unpinned.
+func resolvePinnedVersion(tool: str, homeDir: str, workDir: str, configPins: Map<str, str>) -> str {
+    pins = loadEffectivePins(homeDir, workDir, configPins)
+    for i in range(len(pins)) {
+        if pins[i].tool == tool {
+            return pins[i].version
+        }
+    }
+    return ""
+}
+
+## Generates or updates an executable shim for `tool` that dynamically respects `.tool-versions` in `$PWD`.
+func ensureToolShim(homeDir: str, tool: str, plat: str) -> str {
+    sDir = shimsDir(homeDir)
+    file.mkdirAll(sDir)
+    if plat == "windows" {
+        shimPath = path.join(sDir, tool + ".cmd")
+        script = "@echo off\r\nrem Coffee Bun shim for " + tool + "\r\n" +
+            "set BUN_SHIM_TOOL=" + tool + "\r\n" +
+            tool + ".exe %*\r\n"
+        atomicWriteText(shimPath, script)
+        return shimPath
+    }
+
+    shimPath = path.join(sDir, tool)
+    vRoot = versionsRootDir(homeDir)
+    script = "#!/usr/bin/env sh\n" +
+        "# Coffee Bun dynamic version shim for " + tool + "\n" +
+        "TOOL=" + shellQuote(tool) + "\n" +
+        "VROOT=" + shellQuote(vRoot) + "\n" +
+        "PIN=\"\"\n" +
+        "DIR=\"$PWD\"\n" +
+        "while [ -n \"$DIR\" ]; do\n" +
+        "  if [ -f \"$DIR/.tool-versions\" ]; then\n" +
+        "    PIN=\"$(awk -v t=\"$TOOL\" '$1==t {print $2; exit}' \"$DIR/.tool-versions\" 2>/dev/null)\"\n" +
+        "    [ -n \"$PIN\" ] && break\n" +
+        "  fi\n" +
+        "  NEXT=\"$(dirname \"$DIR\")\"\n" +
+        "  [ \"$NEXT\" = \"$DIR\" ] && break\n" +
+        "  DIR=\"$NEXT\"\n" +
+        "done\n" +
+        "if [ -z \"$PIN\" ] && [ -f \"$HOME/.tool-versions\" ]; then\n" +
+        "  PIN=\"$(awk -v t=\"$TOOL\" '$1==t {print $2; exit}' \"$HOME/.tool-versions\" 2>/dev/null)\"\n" +
+        "fi\n" +
+        "if [ -n \"$PIN\" ] && [ -x \"$VROOT/$TOOL/$PIN/bin/$TOOL\" ]; then\n" +
+        "  exec \"$VROOT/$TOOL/$PIN/bin/$TOOL\" \"$@\"\n" +
+        "fi\n" +
+        "if [ -n \"$PIN\" ] && [ -x \"$VROOT/$TOOL/$PIN/$TOOL\" ]; then\n" +
+        "  exec \"$VROOT/$TOOL/$PIN/$TOOL\" \"$@\"\n" +
+        "fi\n" +
+        "CLEAN_PATH=\"$(printf '%s' \"$PATH\" | awk -v s=" + shellQuote(sDir) + " -F: '{for(i=1;i<=NF;i++) if($i!=s){if(o!=\"\") o=o\":\"; o=o $i}} END{print o}')\"\n" +
+        "REAL_BIN=\"$(PATH=\"$CLEAN_PATH\" command -v \"$TOOL\" 2>/dev/null)\"\n" +
+        "if [ -n \"$REAL_BIN\" ]; then\n" +
+        "  exec \"$REAL_BIN\" \"$@\"\n" +
+        "fi\n" +
+        "echo \"coffee-bun shim: '$TOOL' not found (pinned: ${PIN:-none})\" >&2\n" +
+        "exit 127\n"
+    atomicWriteText(shimPath, script)
+    process.exec("chmod +x " + shellQuote(shimPath))
+    return shimPath
+}
+
+## Pins `tool` to `version` in `<targetDir>/.tool-versions` (or `~/.tool-versions` when `isGlobal`) and refreshes its shim.
+func pinToolVersion(tool: str, version: str, homeDir: str, workDir: str, isGlobal: bool, plat: str) -> str {
+    tvDir = workDir
+    if isGlobal {
+        tvDir = homeDir
+    } else if tvDir == "" {
+        tvDir = os.cwd()
+    }
+    if tvDir == "" { tvDir = "." }
+    tvPath = path.join(tvDir, ".tool-versions")
+    pins = Map<str, str>()
+    if file.exists(tvPath) && !file.isDir(tvPath) {
+        pins = parseToolVersions(file.readAll(tvPath))
+    }
+    pins[tool] = version
+    atomicWriteText(tvPath, serializeToolVersions(pins))
+    if homeDir != "" {
+        ensureToolShim(homeDir, tool, plat)
+    }
+    return tvPath
+}
+
+## Unpins `tool` from `<targetDir>/.tool-versions` (or `~/.tool-versions` when `isGlobal`).
+func unpinToolVersion(tool: str, homeDir: str, workDir: str, isGlobal: bool) -> bool {
+    tvDir = workDir
+    if isGlobal {
+        tvDir = homeDir
+    } else if tvDir == "" {
+        tvDir = os.cwd()
+    }
+    if tvDir == "" { tvDir = "." }
+    tvPath = path.join(tvDir, ".tool-versions")
+    if !file.exists(tvPath) || file.isDir(tvPath) {
+        return false
+    }
+    pins = parseToolVersions(file.readAll(tvPath))
+    if !pins.has(tool) {
+        return false
+    }
+    nextPins = Map<str, str>()
+    keys = pins.keys()
+    for i in range(len(keys)) {
+        k = keys[i]
+        if k != tool {
+            nextPins[k] = pins[k]
+        }
+    }
+    atomicWriteText(tvPath, serializeToolVersions(nextPins))
+    return true
+}
+
+func computeTreeSize(target: str) -> int {
+    if !file.exists(target) { return 0 }
+    if !file.isDir(target) {
+        sz = file.size(target)
+        if sz < 0 { return 0 }
+        return sz
+    }
+    total = 0
+    entries = file.listDir(target)
+    for i in range(len(entries)) {
+        total += computeTreeSize(path.join(target, entries[i]))
+    }
+    return total
+}
+
+## Cleans orphaned rollback dirs, stale partial downloads, and unpinned cached tool versions.
+func cleanupOrphanedCaches(homeDir: str, workDir: str, configPins: Map<str, str>, plat: str, dryRun: bool) -> CleanupReport {
+    rep = CleanupReport(dryRun)
+    if homeDir == "" { return rep }
+
+    cacheRoot = path.join(homeDir, ".cache/coffee-bun")
+    if file.isDir(cacheRoot) {
+        entries = file.listDir(cacheRoot)
+        for i in range(len(entries)) {
+            name = entries[i]
+            full = path.join(cacheRoot, name)
+            if name.startsWith("rollback-") || name == "swap-bak" {
+                rep.bytesReclaimed += computeTreeSize(full)
+                rep.removedPaths.push(full)
+                if !dryRun { removeDirRecursive(full, plat) }
+            }
+        }
+        dlDir = path.join(cacheRoot, "downloads")
+        if file.isDir(dlDir) {
+            dlEntries = file.listDir(dlDir)
+            for j in range(len(dlEntries)) {
+                dn = dlEntries[j]
+                dfull = path.join(dlDir, dn)
+                if dn.endsWith(".part") || dn.startsWith("stage-") || dn == "swap-bak" {
+                    rep.bytesReclaimed += computeTreeSize(dfull)
+                    rep.removedPaths.push(dfull)
+                    if !dryRun {
+                        if file.isDir(dfull) { removeDirRecursive(dfull, plat) }
+                        else { file.remove(dfull) }
+                    }
+                }
+            }
+        }
+    }
+
+    # Prune old unpinned versions in ~/.local/share/coffee-bun/versions/<tool>/<ver>
+    activePins = loadEffectivePins(homeDir, workDir, configPins)
+    pinnedMap = Map<str, str>()
+    for pi in range(len(activePins)) {
+        pinnedMap[activePins[pi].tool] = activePins[pi].version
+    }
+    vRoot = versionsRootDir(homeDir)
+    if file.isDir(vRoot) {
+        tools = file.listDir(vRoot)
+        for ti in range(len(tools)) {
+            tName = tools[ti]
+            tDir = path.join(vRoot, tName)
+            if !file.isDir(tDir) { continue }
+            vers = file.listDir(tDir)
+            if len(vers) <= 1 { continue }
+            keepVer = ""
+            if pinnedMap.has(tName) { keepVer = pinnedMap[tName] }
+            else { keepVer = vers[len(vers) - 1] }
+            for vi in range(len(vers)) {
+                vName = vers[vi]
+                if vName != keepVer {
+                    vFull = path.join(tDir, vName)
+                    rep.bytesReclaimed += computeTreeSize(vFull)
+                    rep.removedPaths.push(vFull)
+                    if !dryRun { removeDirRecursive(vFull, plat) }
+                }
+            }
+        }
+    }
+
+    return rep
+}
+
+## Exports machine workstation state (installed packages, pins, lockfile) as portable JSON for migration.
+func exportMachineProfile(pkgs: List<Package>, env: ExecEnv, configPins: Map<str, str>) -> str {
+    pins = loadEffectivePins(env.homeDir, env.workDir, configPins)
+    lf = buildLockfileFromCatalog(pkgs, env)
+
+    sb = StrBuf()
+    sb.append("{\n" +
+        "  \"formatVersion\": \"1\",\n" +
+        "  \"bunVersion\": \"" + jsonEscape(BUN_VERSION) + "\",\n" +
+        "  \"platform\": \"" + jsonEscape(env.plat) + "\",\n" +
+        "  \"exportedAt\": \"" + str(time.nowSec()) + "\",\n" +
+        "  \"pins\": {")
+    for i in range(len(pins)) {
+        if i > 0 { sb.append(",") }
+        sb.append("\"" + jsonEscape(pins[i].tool) + "\":\"" + jsonEscape(pins[i].version) + "\"")
+    }
+    sb.append("},\n")
+    sb.append("  \"installed\": [")
+    firstInst = true
+    for i in range(len(pkgs)) {
+        if !pkgs[i].installed { continue }
+        if !firstInst { sb.append(",") }
+        sb.append("\"" + jsonEscape(pkgs[i].id) + "\"")
+        firstInst = false
+    }
+    sb.append("],\n")
+    sb.append("  \"lockfile\": " + serializeLockfile(lf).trim() + "\n")
+    sb.append("}\n")
+    return sb.str()
+}
+
+## Result of importing a machine migration bundle.
+class ImportSummary {
+    pinsImported: int
+    lockEntriesImported: int
+    packagesListed: List<str>
+    error: str
+
+    func init() {
+        this.pinsImported = 0
+        this.lockEntriesImported = 0
+        this.packagesListed = List<str>()
+        this.error = ""
+    }
+}
+
+## Imports a machine migration JSON profile, restoring `.tool-versions` pins and `bun.lock` (unless `dryRun`).
+func importMachineProfile(rawJson: str, env: ExecEnv, dryRun: bool) -> ImportSummary {
+    sum = ImportSummary()
+    doc = json.parse(rawJson.trim())
+    if !doc.isValid() || doc.kind() != "object" {
+        sum.error = "Invalid migration bundle JSON"
+        return sum
+    }
+
+    instArr = doc.get("installed")
+    if instArr.isValid() && instArr.kind() == "array" {
+        for i in range(instArr.len()) {
+            id = instArr.at(i).asStr()
+            if id != "" && !listContainsStr(sum.packagesListed, id) {
+                sum.packagesListed.push(id)
+            }
+        }
+    }
+
+    pinsObj = doc.get("pins")
+    if pinsObj.isValid() && pinsObj.kind() == "object" {
+        pkeys = pinsObj.keys()
+        for i in range(len(pkeys)) {
+            tool = pkeys[i]
+            ver = pinsObj.get(tool).asStr()
+            if tool != "" && ver != "" {
+                sum.pinsImported += 1
+                if !dryRun {
+                    pinToolVersion(tool, ver, env.homeDir, env.workDir, false, env.plat)
+                }
+            }
+        }
+    }
+
+    lfObj = doc.get("lockfile")
+    if lfObj.isValid() && lfObj.kind() == "object" {
+        lfPkgs = lfObj.get("packages")
+        if lfPkgs.isValid() && lfPkgs.kind() == "array" {
+            lf = BunLockfile(env.plat)
+            for i in range(lfPkgs.len()) {
+                it = lfPkgs.at(i)
+                id = it.get("id").asStr()
+                if id == "" { continue }
+                lf.upsert(LockEntry(
+                    id,
+                    it.get("version").asStr(),
+                    it.get("platform").asStr(),
+                    it.get("artifactUrl").asStr(),
+                    it.get("sha256").asStr(),
+                    it.get("installedAt").asStr()
+                ))
+                sum.lockEntriesImported += 1
+            }
+            if !dryRun && sum.lockEntriesImported > 0 {
+                lockTarget = "bun.lock"
+                if env.workDir != "" { lockTarget = path.join(env.workDir, "bun.lock") }
+                writeLockfile(lockTarget, lf)
+            }
+        }
+    }
+
+    return sum
+}

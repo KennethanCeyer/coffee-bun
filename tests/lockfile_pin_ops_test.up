@@ -1,0 +1,599 @@
+##! Comprehensive tests for bun.lock/--frozen, version pin/unpin, shims, cleanup, export/import, doctor --fix, 4-shell idempotency, and located diagnostics.
+
+import os
+import file
+import path
+import process
+import json
+import term
+import CAT_CLI_TOOLS, TYPE_ARTIFACT, TYPE_SCRIPT, STATUS_SUCCESS, STATUS_FAILED, Package, shellQuote from model
+import ExecEnv, runCaptureOnceLive from exec_env
+import computeFileSha256 from artifact
+import BunLockfile, LockEntry, serializeLockfile, parseLockfile, readLockfile, writeLockfile, buildLockfileFromCatalog, verifyFrozenLockfile, syncPackagesFromLockfile from lockfile
+import parseToolVersions, serializeToolVersions, findUpwardFile, loadEffectivePins, resolvePinnedVersion, ensureToolShim, pinToolVersion, unpinToolVersion, cleanupOrphanedCaches, exportMachineProfile, importMachineProfile from version_mgr
+import ShellConfigurator, shellProfilePath, MARKER_BEGIN from shell_cfg
+import applyDoctorFixes from doctor
+import parseBunYamlWithSource, parseBunTomlWithSource from config_parser
+import renderProgressLine from ui
+import cmdDispatchWithEnv from commands
+
+func makeOpsSandbox(tag: str) -> str {
+    root = path.join(file.tempDir(), "cb_ops_" + tag + "_" + str(os.pid()))
+    process.exec("rm -rf " + shellQuote(root))
+    file.mkdirAll(root)
+    return root
+}
+
+func countOccurrences(haystack: str, needle: str) -> int {
+    return len(haystack.split(needle)) - 1
+}
+
+test "bun.lock serialization, frozen verification, drift detection, and reproducible artifact sync" {
+    term.setColor(false)
+    root = makeOpsSandbox("lockfile")
+
+    # Create a real executable artifact file
+    artSrc = path.join(root, "tool-1.2.3.bin")
+    file.writeAll(artSrc, "#!/bin/sh\necho mycli 1.2.3\n")
+    process.exec("chmod +x " + shellQuote(artSrc))
+    artSha = computeFileSha256(artSrc, "linux")
+
+    lf = BunLockfile("linux")
+    lf.upsert(LockEntry("mycli", "1.2.3", "linux", "file://" + artSrc, artSha, "1700000000"))
+    lf.upsert(LockEntry("mycli", "1.2.3", "linux", "file://" + artSrc, artSha, "1700000001"))
+    assertEq(len(lf.entries), 1)
+    assertEq(lf.entries[0].installedAt, "1700000001")
+
+    lockPath = path.join(root, "bun.lock")
+    assertTrue(writeLockfile(lockPath, lf))
+    parsedLf = readLockfile(lockPath)
+    assertEq(parsedLf.lockVersion, "1")
+    assertEq(parsedLf.platform, "linux")
+    assertEq(len(parsedLf.entries), 1)
+    assertEq(parsedLf.entries[0].sha256, artSha)
+    assertEq(len(parseLockfile("invalid-json").entries), 0)
+
+    p = Package("mycli", "My CLI", "d", CAT_CLI_TOOLS, TYPE_ARTIFACT)
+    p.binaryName = "mycli"
+    p.artifactUrl = "file://" + artSrc
+    p.sha256 = artSha
+    pkgs = List<Package>()
+    pkgs.push(p)
+
+    env = ExecEnv("linux", root, root)
+
+    # Before sync, frozen verification flags missing tool
+    driftBefore = verifyFrozenLockfile(parsedLf, pkgs, env)
+    assertEq(len(driftBefore), 1)
+    assertTrue(driftBefore[0].contains("is not installed"))
+
+    # Dry-run sync previews without installing
+    dryEvs = syncPackagesFromLockfile(parsedLf, pkgs, env, true, true)
+    assertEq(len(dryEvs), 1)
+    assertTrue(dryEvs[0].message.contains("[dry-run]"))
+    assertFalse(file.exists(path.join(root, ".local/bin/mycli")))
+
+    # Real frozen sync installs exact locked artifact with SHA-256 check
+    syncEvs = syncPackagesFromLockfile(parsedLf, pkgs, env, true, false)
+    assertEq(len(syncEvs), 1)
+    assertEq(syncEvs[0].status, STATUS_SUCCESS)
+    assertTrue(p.installed)
+    assertTrue(file.exists(path.join(root, ".local/bin/mycli")))
+
+    # Post-sync frozen verification passes with 0 drift
+    driftAfter = verifyFrozenLockfile(parsedLf, pkgs, env)
+    assertEq(len(driftAfter), 0)
+
+    # Version drift & platform drift & missing sha256 caught by verifyFrozenLockfile
+    p.version = "2.0.0"
+    driftVer = verifyFrozenLockfile(parsedLf, pkgs, env)
+    assertEq(len(driftVer), 1)
+    assertTrue(driftVer[0].contains("Version drift"))
+
+    envMac = ExecEnv("darwin", root, root)
+    p.version = "1.2.3"
+    driftPlat = verifyFrozenLockfile(parsedLf, pkgs, envMac)
+    assertEq(len(driftPlat), 1)
+    assertTrue(driftPlat[0].contains("Platform drift"))
+
+    # buildLockfileFromCatalog captures installed tool + SHA-256
+    built = buildLockfileFromCatalog(pkgs, env)
+    assertEq(len(built.entries), 1)
+    assertEq(built.entries[0].id, "mycli")
+    assertEq(built.entries[0].sha256, artSha)
+
+    # Edge cases in verifyFrozenLockfile & syncPackagesFromLockfile: empty lockfile, missing catalog pkg, bad sha256, non-artifact frozen/unfrozen
+    assertEq(len(verifyFrozenLockfile(BunLockfile("linux"), pkgs, env)), 1)
+    lfEdge = BunLockfile("linux")
+    lfEdge.upsert(LockEntry("ghost-tool", "1.0.0", "linux", "", "", "1"))
+    lfEdge.upsert(LockEntry("bad-sha-tool", "1.0.0", "linux", "file://" + artSrc, "invalid", "1"))
+    lfEdge.upsert(LockEntry("plain-tool", "1.0.0", "linux", "", "", "1"))
+    pBadSha = Package("bad-sha-tool", "Bad Sha", "d", CAT_CLI_TOOLS, TYPE_ARTIFACT)
+    pPlain = Package("plain-tool", "Plain", "d", CAT_CLI_TOOLS, TYPE_SCRIPT)
+    edgePkgs = List<Package>()
+    edgePkgs.push(pBadSha)
+    edgePkgs.push(pPlain)
+    edgeDrift = verifyFrozenLockfile(lfEdge, edgePkgs, env)
+    assertGt(len(edgeDrift), 2)
+    edgeFroz = syncPackagesFromLockfile(lfEdge, edgePkgs, env, true, false)
+    assertEq(len(edgeFroz), 3)
+    assertEq(edgeFroz[0].status, STATUS_FAILED)
+    assertEq(edgeFroz[1].status, STATUS_FAILED)
+    assertEq(edgeFroz[2].status, STATUS_FAILED)
+    edgeUnfrozDry = syncPackagesFromLockfile(lfEdge, edgePkgs, env, false, true)
+    assertEq(len(edgeUnfrozDry), 3)
+    edgeUnfroz = syncPackagesFromLockfile(lfEdge, edgePkgs, env, false, false)
+    assertEq(edgeUnfroz[2].status, STATUS_FAILED)
+
+    process.exec("rm -rf " + shellQuote(root))
+}
+
+test "version pin/unpin, upward .tool-versions discovery, and dynamic shim PATH version switching" {
+    term.setColor(false)
+    root = makeOpsSandbox("pins")
+    homeDir = path.join(root, "home")
+    projDir = path.join(root, "workspace/app")
+    nestedDir = path.join(projDir, "packages/web")
+    file.mkdirAll(homeDir)
+    file.mkdirAll(nestedDir)
+
+    # Parse & serialize .tool-versions
+    tvMap = parseToolVersions("# comment\ngo 1.22.5 # inline\nup 0.4.2\n")
+    assertEq(len(tvMap), 2)
+    assertEq(tvMap["go"], "1.22.5")
+    assertEq(tvMap["up"], "0.4.2")
+    serTv = serializeToolVersions(tvMap)
+    assertTrue(serTv.contains("go 1.22.5\nup 0.4.2\n"))
+
+    # Global pin + config pin + project pin precedence
+    pinToolVersion("demo", "1.0.0", homeDir, projDir, true, "linux")
+    pinToolVersion("demo", "2.0.0", homeDir, projDir, false, "linux")
+    cfgPins = Map<str, str>()
+    cfgPins["demo"] = "1.5.0"
+    cfgPins["go"] = "1.23.0"
+
+    assertEq(findUpwardFile(nestedDir, ".tool-versions"), path.join(projDir, ".tool-versions"))
+    assertEq(resolvePinnedVersion("demo", homeDir, nestedDir, cfgPins), "2.0.0")
+    assertEq(resolvePinnedVersion("go", homeDir, nestedDir, cfgPins), "1.23.0")
+
+    # Install two real versioned binaries and verify shim switches dynamically by directory!
+    v1Bin = path.join(homeDir, ".local/share/coffee-bun/versions/demo/1.0.0/bin/demo")
+    v2Bin = path.join(homeDir, ".local/share/coffee-bun/versions/demo/2.0.0/bin/demo")
+    file.mkdirAll(path.dir(v1Bin))
+    file.mkdirAll(path.dir(v2Bin))
+    file.writeAll(v1Bin, "#!/bin/sh\necho demo-v1.0.0\n")
+    file.writeAll(v2Bin, "#!/bin/sh\necho demo-v2.0.0\n")
+    process.exec("chmod +x " + shellQuote(v1Bin) + " " + shellQuote(v2Bin))
+
+    shimPath = ensureToolShim(homeDir, "demo", "linux")
+    assertTrue(file.exists(shimPath))
+
+    # Running shim inside nestedDir picks project pin 2.0.0
+    resProj = runCaptureOnceLive("linux", "cd " + shellQuote(nestedDir) + " && HOME=" + shellQuote(homeDir) + " " + shellQuote(shimPath), 5)
+    assertEq(resProj.exitCode, 0)
+    assertEq(resProj.output, "demo-v2.0.0")
+
+    # Running shim outside projDir falls back to global ~/.tool-versions pin 1.0.0
+    otherDir = path.join(root, "other")
+    file.mkdirAll(otherDir)
+    resGlob = runCaptureOnceLive("linux", "cd " + shellQuote(otherDir) + " && HOME=" + shellQuote(homeDir) + " " + shellQuote(shimPath), 5)
+    assertEq(resGlob.exitCode, 0)
+    assertEq(resGlob.output, "demo-v1.0.0")
+
+    # Unpin project version -> falls back to global/config pin
+    assertTrue(unpinToolVersion("demo", homeDir, projDir, false))
+    assertFalse(unpinToolVersion("demo", homeDir, projDir, false))
+    assertEq(resolvePinnedVersion("demo", homeDir, nestedDir, cfgPins), "1.5.0")
+
+    process.exec("rm -rf " + shellQuote(root))
+}
+
+test "cross-shell profile idempotency (bash, zsh, fish, pwsh), cleanup, doctor --fix, and export/import CLI" {
+    term.setColor(false)
+    root = makeOpsSandbox("ops_cli")
+    homeDir = path.join(root, "home")
+    workDir = path.join(root, "proj")
+    file.mkdirAll(homeDir)
+    file.mkdirAll(workDir)
+
+    # 1. Cross-shell idempotency: call 3 times per shell -> marker block appears EXACTLY once!
+    sc = ShellConfigurator(homeDir)
+    shells = List<str>()
+    shells.push("bash")
+    shells.push("zsh")
+    shells.push("fish")
+    shells.push("pwsh")
+    for si in range(len(shells)) {
+        sh = shells[si]
+        assertTrue(sc.configureShellProfile(sh))
+        assertTrue(sc.configureShellProfile(sh))
+        assertTrue(sc.configureShellProfile(sh))
+        profPath = shellProfilePath(homeDir, sh)
+        assertTrue(file.exists(profPath))
+        body = file.readAll(profPath)
+        assertEq(countOccurrences(body, MARKER_BEGIN), 1)
+        assertTrue(body.contains("coffee-bun/shims"))
+    }
+
+    # 2. Cleanup: orphaned rollback dir, .part download, and unpinned version
+    staleRb = path.join(homeDir, ".cache/coffee-bun/rollback-999-1")
+    stalePart = path.join(homeDir, ".cache/coffee-bun/downloads/tool.tar.gz.part")
+    oldVer = path.join(homeDir, ".local/share/coffee-bun/versions/demo/0.1.0")
+    keepVer = path.join(homeDir, ".local/share/coffee-bun/versions/demo/2.0.0")
+    file.mkdirAll(staleRb)
+    file.mkdirAll(path.dir(stalePart))
+    file.mkdirAll(oldVer)
+    file.mkdirAll(keepVer)
+    file.writeAll(path.join(staleRb, "bak.txt"), "old-rollback-data")
+    file.writeAll(stalePart, "partial-bytes")
+    file.writeAll(path.join(oldVer, "bin"), "old")
+    file.writeAll(path.join(keepVer, "bin"), "new")
+    pinToolVersion("demo", "2.0.0", homeDir, workDir, false, "linux")
+
+    dryClean = cleanupOrphanedCaches(homeDir, workDir, Map<str, str>(), "linux", true)
+    assertEq(len(dryClean.removedPaths), 3)
+    assertGt(dryClean.bytesReclaimed, 0)
+    assertTrue(file.exists(stalePart))
+
+    realClean = cleanupOrphanedCaches(homeDir, workDir, Map<str, str>(), "linux", false)
+    assertEq(len(realClean.removedPaths), 3)
+    assertFalse(file.exists(staleRb))
+    assertFalse(file.exists(stalePart))
+    assertFalse(file.exists(oldVer))
+    assertTrue(file.exists(keepVer))
+
+    # 3. doctor --fix repairs broken symlink, missing +x permission, and shell profile
+    localBin = path.join(homeDir, ".local/bin")
+    file.mkdirAll(localBin)
+    brokenLink = path.join(localBin, "dangling-tool")
+    process.exec("ln -sf /nonexistent/target " + shellQuote(brokenLink))
+    noExecFile = path.join(localBin, "nonexec-tool")
+    file.writeAll(noExecFile, "#!/bin/sh\necho hi\n")
+    process.exec("chmod 644 " + shellQuote(noExecFile))
+
+    fixEnv = ExecEnv("linux", homeDir, workDir)
+    fixEnv.setMockEnv("SHELL", "/bin/bash")
+    fixRep = applyDoctorFixes(fixEnv)
+    assertEq(fixRep.brokenSymlinksRemoved, 1)
+    assertEq(fixRep.permissionsFixed, 1)
+    assertEq(fixRep.profilesUpdated, 1)
+    assertFalse(file.exists(brokenLink))
+
+    # 4. Machine export/import round-trip + CLI dispatch with --json
+    exportPath = path.join(root, "migration.json")
+    env = ExecEnv("linux", homeDir, workDir)
+    env.setMockBin("apt-get", true)
+    env.setMockBin("git", true)
+    env.setMockCmd("git --version", 0, "git version 2.45.0")
+
+    aExport = List<str>()
+    aExport.push("export")
+    aExport.push(exportPath)
+    aExport.push("--json")
+    assertEq(cmdDispatchWithEnv(aExport, env, false), 0)
+    assertTrue(file.exists(exportPath))
+    expDoc = json.parse(file.readAll(exportPath))
+    assertTrue(expDoc.isValid())
+    assertEq(expDoc.get("pins").get("demo").asStr(), "2.0.0")
+
+    # Import into fresh destination workdir
+    dstWork = path.join(root, "dst-machine")
+    file.mkdirAll(dstWork)
+    dstEnv = ExecEnv("linux", homeDir, dstWork)
+    impDry = importMachineProfile(file.readAll(exportPath), dstEnv, true)
+    assertEq(impDry.error, "")
+    assertEq(impDry.pinsImported, 1)
+    assertFalse(file.exists(path.join(dstWork, ".tool-versions")))
+
+    aImport = List<str>()
+    aImport.push("import")
+    aImport.push(exportPath)
+    aImport.push("--json")
+    assertEq(cmdDispatchWithEnv(aImport, dstEnv, false), 0)
+    assertTrue(file.exists(path.join(dstWork, ".tool-versions")))
+    assertTrue(file.exists(path.join(dstWork, "bun.lock")))
+
+    # CLI dispatch for pin, unpin, lock, sync, cleanup, doctor --fix, completions, progress line
+    aPinList = List<str>()
+    aPinList.push("pin")
+    aPinList.push("--json")
+    assertEq(cmdDispatchWithEnv(aPinList, dstEnv, false), 0)
+
+    aPinSet = List<str>()
+    aPinSet.push("pin")
+    aPinSet.push("up")
+    aPinSet.push("0.4.2")
+    aPinSet.push("--json")
+    assertEq(cmdDispatchWithEnv(aPinSet, dstEnv, false), 0)
+
+    aUnpin = List<str>()
+    aUnpin.push("unpin")
+    aUnpin.push("up")
+    aUnpin.push("--json")
+    assertEq(cmdDispatchWithEnv(aUnpin, dstEnv, false), 0)
+
+    aLock = List<str>()
+    aLock.push("lock")
+    aLock.push("--json")
+    assertEq(cmdDispatchWithEnv(aLock, env, false), 0)
+
+    aClean = List<str>()
+    aClean.push("cleanup")
+    aClean.push("--json")
+    assertEq(cmdDispatchWithEnv(aClean, env, false), 0)
+
+    aDocFix = List<str>()
+    aDocFix.push("doctor")
+    aDocFix.push("--fix")
+    aDocFix.push("--offline")
+    aDocFix.push("--json")
+    assertEq(cmdDispatchWithEnv(aDocFix, env, false), 0)
+
+    aCompPlural = List<str>()
+    aCompPlural.push("completions")
+    aCompPlural.push("zsh")
+    assertEq(cmdDispatchWithEnv(aCompPlural, env, false), 0)
+
+    # Progress line formatting (non-TTY plain vs TTY bar)
+    plainProg = renderProgressLine(2, 4, "zoxide", "downloading", false)
+    assertEq(plainProg, "  [2/4] zoxide: downloading\n")
+    ttyProg = renderProgressLine(2, 4, "zoxide", "downloading", true)
+    assertTrue(ttyProg.contains("[########--------]"))
+
+    # Adversarial parser file:line:col + snippet + pins/depends_on/conflicts_with checks
+    advYaml = "version: \"1.0\"\n" +
+        "pins:\n" +
+        "  up: \"0.4.2\"\n" +
+        "packages:\n" +
+        "  - id: bad-indent\n" +
+        "   name: \"Broken Indent\"\n" +
+        "    depends_on: [git]\n" +
+        "    conflicts_with: [other]\n"
+    cfgAdv = parseBunYamlWithSource(advYaml, homeDir, "team.yaml")
+    assertEq(cfgAdv.pins["up"], "0.4.2")
+    assertEq(cfgAdv.packages[0].dependencies[0], "git")
+    assertEq(cfgAdv.packages[0].conflictsWith[0], "other")
+    assertGt(len(cfgAdv.diagnostics), 0)
+    assertEq(cfgAdv.diagnostics[0].fileName, "team.yaml")
+    assertEq(cfgAdv.diagnostics[0].line, 6)
+    assertGt(cfgAdv.diagnostics[0].col, 0)
+    assertTrue(cfgAdv.diagnostics[0].snippet.contains("Broken Indent"))
+
+    advToml = "version = \"1.0\"\n[pins]\nup = \"0.4.2\"\n[[packages]]\nid = \"t1\"\ndepends_on = [\"git\"]\nconflicts_with = [\"t2\"]\n"
+    cfgToml = parseBunTomlWithSource(advToml, homeDir, "team.toml")
+    assertEq(len(cfgToml.diagnostics), 0)
+    assertEq(cfgToml.pins["up"], "0.4.2")
+    assertEq(cfgToml.packages[0].dependencies[0], "git")
+    assertEq(cfgToml.packages[0].conflictsWith[0], "t2")
+
+    process.exec("rm -rf " + shellQuote(root))
+}
+
+test "CLI subcommand text, JSON, and error branches for install/upgrade/remove/lock/sync/pin/export/import/cleanup/doctor-fix" {
+    term.setColor(false)
+    root = makeOpsSandbox("cli_branches")
+    homeDir = path.join(root, "home")
+    workDir = path.join(root, "work")
+    file.mkdirAll(homeDir)
+    file.mkdirAll(workDir)
+
+    # Create real artifact file and a YAML config with conflicts_with, depends_on, and artifact package
+    artSrc = path.join(root, "demo-1.0.bin")
+    file.writeAll(artSrc, "#!/bin/sh\necho demo-art 1.0.0\n")
+    process.exec("chmod +x " + shellQuote(artSrc))
+    artSha = computeFileSha256(artSrc, "linux")
+
+    baseOk = path.join(homeDir, "base.ok")
+    childOk = path.join(homeDir, "child.ok")
+    caOk = path.join(homeDir, "ca.ok")
+    cbOk = path.join(homeDir, "cb.ok")
+    cfgPath = path.join(workDir, "bun.yaml")
+    cfgYaml = "version: \"1.0\"\n" +
+        "packages:\n" +
+        "  - id: base-dep\n" +
+        "    name: \"Base Dep\"\n" +
+        "    description: \"Base\"\n" +
+        "    category: \"Modern CLI Utilities\"\n" +
+        "    type: \"script\"\n" +
+        "    check_file: \"" + baseOk + "\"\n" +
+        "    install_cmd: \"echo ok > " + baseOk + "\"\n" +
+        "  - id: child-app\n" +
+        "    name: \"Child App\"\n" +
+        "    description: \"Child\"\n" +
+        "    category: \"Modern CLI Utilities\"\n" +
+        "    type: \"script\"\n" +
+        "    check_file: \"" + childOk + "\"\n" +
+        "    install_cmd: \"echo ok > " + childOk + "\"\n" +
+        "    depends_on: [base-dep]\n" +
+        "  - id: clash-a\n" +
+        "    name: \"Clash A\"\n" +
+        "    description: \"A\"\n" +
+        "    category: \"Modern CLI Utilities\"\n" +
+        "    type: \"script\"\n" +
+        "    check_file: \"" + caOk + "\"\n" +
+        "    install_cmd: \"echo ok > " + caOk + "\"\n" +
+        "    conflicts_with: [clash-b]\n" +
+        "  - id: clash-b\n" +
+        "    name: \"Clash B\"\n" +
+        "    description: \"B\"\n" +
+        "    category: \"Modern CLI Utilities\"\n" +
+        "    type: \"script\"\n" +
+        "    check_file: \"" + cbOk + "\"\n" +
+        "    install_cmd: \"echo ok > " + cbOk + "\"\n" +
+        "  - id: demo-art\n" +
+        "    name: \"Demo Art\"\n" +
+        "    description: \"Verified artifact\"\n" +
+        "    category: \"Modern CLI Utilities\"\n" +
+        "    type: \"artifact\"\n" +
+        "    binary_name: \"demo-art\"\n" +
+        "    artifact_url: \"file://" + artSrc + "\"\n" +
+        "    sha256: \"" + artSha + "\"\n" +
+        "    version: \"1.0.0\"\n"
+    file.writeAll(cfgPath, cfgYaml)
+
+    env = ExecEnv("linux", homeDir, workDir)
+
+    # 1. install conflict detection (text + json)
+    aConf = List<str>()
+    aConf.push("-C"); aConf.push(cfgPath); aConf.push("install"); aConf.push("clash-a"); aConf.push("clash-b")
+    assertEq(cmdDispatchWithEnv(aConf, env, false), 1)
+    aConf.push("--json")
+    assertEq(cmdDispatchWithEnv(aConf, env, false), 1)
+
+    # Unknown target in JSON mode
+    aUnkJ = List<str>()
+    aUnkJ.push("-C"); aUnkJ.push(cfgPath); aUnkJ.push("install"); aUnkJ.push("zoxid"); aUnkJ.push("--json")
+    assertEq(cmdDispatchWithEnv(aUnkJ, env, false), 1)
+
+    # Dry-run install JSON + real install JSON + idempotent already-installed JSON
+    aDryJ = List<str>()
+    aDryJ.push("-C"); aDryJ.push(cfgPath); aDryJ.push("install"); aDryJ.push("child-app"); aDryJ.push("demo-art"); aDryJ.push("--dry-run"); aDryJ.push("--json")
+    assertEq(cmdDispatchWithEnv(aDryJ, env, false), 0)
+
+    aInstJ = List<str>()
+    aInstJ.push("-C"); aInstJ.push(cfgPath); aInstJ.push("install"); aInstJ.push("child-app"); aInstJ.push("demo-art"); aInstJ.push("--json")
+    assertEq(cmdDispatchWithEnv(aInstJ, env, false), 0)
+    assertTrue(file.exists(path.join(homeDir, "base.ok")))
+    assertTrue(file.exists(path.join(homeDir, "child.ok")))
+    assertTrue(file.exists(path.join(homeDir, ".local/bin/demo-art")))
+    assertEq(cmdDispatchWithEnv(aInstJ, env, false), 0)
+
+    # Upgrade JSON + dry-run JSON + up-to-date JSON
+    aUpdDryJ = List<str>()
+    aUpdDryJ.push("-C"); aUpdDryJ.push(cfgPath); aUpdDryJ.push("upgrade"); aUpdDryJ.push("demo-art"); aUpdDryJ.push("--dry-run"); aUpdDryJ.push("--json")
+    assertEq(cmdDispatchWithEnv(aUpdDryJ, env, false), 0)
+
+    aUpdJ = List<str>()
+    aUpdJ.push("-C"); aUpdJ.push(cfgPath); aUpdJ.push("upgrade"); aUpdJ.push("demo-art"); aUpdJ.push("--json")
+    assertEq(cmdDispatchWithEnv(aUpdJ, env, false), 0)
+
+    aUpdOutJ = List<str>()
+    aUpdOutJ.push("-C"); aUpdOutJ.push(cfgPath); aUpdOutJ.push("upgrade"); aUpdOutJ.push("--outdated"); aUpdOutJ.push("base-dep"); aUpdOutJ.push("--json")
+    assertEq(cmdDispatchWithEnv(aUpdOutJ, env, false), 0)
+
+    # 2. lock & sync (missing lockfile text/json, lock text, sync --frozen text/json)
+    lockFile = path.join(workDir, "custom.lock")
+    aSyncMiss = List<str>()
+    aSyncMiss.push("-C"); aSyncMiss.push(cfgPath); aSyncMiss.push("--lockfile"); aSyncMiss.push(lockFile); aSyncMiss.push("sync")
+    assertEq(cmdDispatchWithEnv(aSyncMiss, env, false), 1)
+    aSyncMiss.push("--json")
+    assertEq(cmdDispatchWithEnv(aSyncMiss, env, false), 1)
+
+    aLockTxt = List<str>()
+    aLockTxt.push("-C"); aLockTxt.push(cfgPath); aLockTxt.push("--lockfile=" + lockFile); aLockTxt.push("lock")
+    assertEq(cmdDispatchWithEnv(aLockTxt, env, false), 0)
+    assertTrue(file.exists(lockFile))
+
+    # Remove demo-art binary, then sync --frozen reproduces it from bun.lock!
+    file.remove(path.join(homeDir, ".local/bin/demo-art"))
+    aSyncFroz = List<str>()
+    aSyncFroz.push("-C"); aSyncFroz.push(cfgPath); aSyncFroz.push("--lockfile"); aSyncFroz.push(lockFile); aSyncFroz.push("sync"); aSyncFroz.push("--frozen")
+    # Note: base-dep/child-app are still present, demo-art gets restored!
+    assertEq(cmdDispatchWithEnv(aSyncFroz, env, false), 0)
+    assertTrue(file.exists(path.join(homeDir, ".local/bin/demo-art")))
+
+    aSyncFrozJ = List<str>()
+    aSyncFrozJ.push("-C"); aSyncFrozJ.push(cfgPath); aSyncFrozJ.push("--lockfile"); aSyncFrozJ.push(lockFile); aSyncFrozJ.push("sync"); aSyncFrozJ.push("--frozen"); aSyncFrozJ.push("--json")
+    assertEq(cmdDispatchWithEnv(aSyncFrozJ, env, false), 0)
+
+    # 3. remove (missing arg, unknown, refused due to reverse-dep, forced removal text + json)
+    aRemEmpty = List<str>()
+    aRemEmpty.push("remove")
+    assertEq(cmdDispatchWithEnv(aRemEmpty, env, false), 1)
+    aRemEmpty.push("--json")
+    assertEq(cmdDispatchWithEnv(aRemEmpty, env, false), 1)
+
+    aRemUnk = List<str>()
+    aRemUnk.push("-C"); aRemUnk.push(cfgPath); aRemUnk.push("remove"); aRemUnk.push("nonexistent-pkg")
+    assertEq(cmdDispatchWithEnv(aRemUnk, env, false), 1)
+
+    aRemRefuse = List<str>()
+    aRemRefuse.push("-C"); aRemRefuse.push(cfgPath); aRemRefuse.push("remove"); aRemRefuse.push("base-dep")
+    assertEq(cmdDispatchWithEnv(aRemRefuse, env, false), 1)
+
+    aRemForce = List<str>()
+    aRemForce.push("-C"); aRemForce.push(cfgPath); aRemForce.push("remove"); aRemForce.push("base-dep"); aRemForce.push("--force"); aRemForce.push("--json")
+    assertEq(cmdDispatchWithEnv(aRemForce, env, false), 0)
+    assertFalse(file.exists(path.join(homeDir, "base.ok")))
+
+    # 4. pin/unpin text + error paths, export stdout/text, import error/dry-run/text, init json, cleanup text, doctor --fix text
+    aPinEmpty = List<str>()
+    aPinEmpty.push("pin")
+    assertEq(cmdDispatchWithEnv(aPinEmpty, env, false), 0)
+
+    aPinBad = List<str>()
+    aPinBad.push("pin"); aPinBad.push("only-one-arg")
+    assertEq(cmdDispatchWithEnv(aPinBad, env, false), 1)
+    aPinBad.push("--json")
+    assertEq(cmdDispatchWithEnv(aPinBad, env, false), 1)
+
+    aPinTxt = List<str>()
+    aPinTxt.push("pin"); aPinTxt.push("up"); aPinTxt.push("0.4.2")
+    assertEq(cmdDispatchWithEnv(aPinTxt, env, false), 0)
+    assertEq(cmdDispatchWithEnv(aPinEmpty, env, false), 0)
+
+    aUnpinEmpty = List<str>()
+    aUnpinEmpty.push("unpin")
+    assertEq(cmdDispatchWithEnv(aUnpinEmpty, env, false), 1)
+    aUnpinEmpty.push("--json")
+    assertEq(cmdDispatchWithEnv(aUnpinEmpty, env, false), 1)
+
+    aUnpinTxt = List<str>()
+    aUnpinTxt.push("unpin"); aUnpinTxt.push("up")
+    assertEq(cmdDispatchWithEnv(aUnpinTxt, env, false), 0)
+    assertEq(cmdDispatchWithEnv(aUnpinTxt, env, false), 1)
+
+    aExpStd = List<str>()
+    aExpStd.push("-C"); aExpStd.push(cfgPath); aExpStd.push("export")
+    assertEq(cmdDispatchWithEnv(aExpStd, env, false), 0)
+
+    expFile = path.join(root, "exp.json")
+    aExpFile = List<str>()
+    aExpFile.push("-C"); aExpFile.push(cfgPath); aExpFile.push("export"); aExpFile.push(expFile)
+    assertEq(cmdDispatchWithEnv(aExpFile, env, false), 0)
+
+    aImpEmpty = List<str>()
+    aImpEmpty.push("import")
+    assertEq(cmdDispatchWithEnv(aImpEmpty, env, false), 1)
+    aImpEmpty.push("--json")
+    assertEq(cmdDispatchWithEnv(aImpEmpty, env, false), 1)
+
+    aImpMiss = List<str>()
+    aImpMiss.push("import"); aImpMiss.push(path.join(root, "missing.json"))
+    assertEq(cmdDispatchWithEnv(aImpMiss, env, false), 1)
+    aImpMiss.push("--json")
+    assertEq(cmdDispatchWithEnv(aImpMiss, env, false), 1)
+
+    badJsonPath = path.join(root, "bad.json")
+    file.writeAll(badJsonPath, "{not-valid")
+    aImpBad = List<str>()
+    aImpBad.push("import"); aImpBad.push(badJsonPath)
+    assertEq(cmdDispatchWithEnv(aImpBad, env, false), 1)
+    aImpBad.push("--json")
+    assertEq(cmdDispatchWithEnv(aImpBad, env, false), 1)
+
+    aImpOk = List<str>()
+    aImpOk.push("import"); aImpOk.push(expFile); aImpOk.push("--dry-run")
+    assertEq(cmdDispatchWithEnv(aImpOk, env, false), 0)
+
+    aInitJ = List<str>()
+    aInitJ.push("init"); aInitJ.push(path.join(root, "init-test.yaml")); aInitJ.push("--dry-run"); aInitJ.push("--json")
+    assertEq(cmdDispatchWithEnv(aInitJ, env, false), 0)
+    aInitJ2 = List<str>()
+    aInitJ2.push("init"); aInitJ2.push(path.join(root, "init-test.yaml")); aInitJ2.push("--json")
+    assertEq(cmdDispatchWithEnv(aInitJ2, env, false), 0)
+    assertEq(cmdDispatchWithEnv(aInitJ2, env, false), 1)
+
+    staleClean = path.join(homeDir, ".cache/coffee-bun/rollback-1-1")
+    file.mkdirAll(staleClean)
+    file.writeAll(path.join(staleClean, "x"), "123")
+    aCleanTxt = List<str>()
+    aCleanTxt.push("cleanup")
+    assertEq(cmdDispatchWithEnv(aCleanTxt, env, false), 0)
+
+    aDocFixTxt = List<str>()
+    aDocFixTxt.push("doctor"); aDocFixTxt.push("--fix"); aDocFixTxt.push("--offline")
+    assertEq(cmdDispatchWithEnv(aDocFixTxt, env, false), 0)
+
+    process.exec("rm -rf " + shellQuote(root))
+}

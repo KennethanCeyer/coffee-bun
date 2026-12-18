@@ -1,0 +1,96 @@
+##! Declarative bun.yaml starter generator and catalog YAML serializer.
+
+import Package, PackageGroup, jsonEscape from model
+
+## Generates a clean, ready-to-customize starter bun.yaml manifest for `bun init`.
+func buildStarterBunYaml() -> str {
+    return "# Coffee Bun declarative workstation manifest (bun.yaml)\n" +
+        "# Validate with: bun -C ./bun.yaml validate\n" +
+        "# Preview install: bun -C ./bun.yaml --dry-run install\n\n" +
+        "version: \"1.0\"\n\n" +
+        "hooks:\n" +
+        "  pre_install: \"echo '[bun] preparing workstation...'\"\n" +
+        "  post_install: \"echo '[bun] workstation setup complete!'\"\n\n" +
+        "groups:\n" +
+        "  - category: \"Team Custom Tools\"\n" +
+        "    title: \"Team Custom Tools\"\n" +
+        "    description: \"Project-specific CLI tools and dotfiles managed via bun.yaml\"\n" +
+        "    icon: \"[team]\"\n" +
+        "    packages: [lazygit]\n\n" +
+        "packages:\n" +
+        "  - id: lazygit\n" +
+        "    name: \"Lazygit\"\n" +
+        "    description: \"Simple terminal UI for git commands\"\n" +
+        "    category: \"Team Custom Tools\"\n" +
+        "    type: \"brew_formula\"\n" +
+        "    brew_name: \"lazygit\"\n" +
+        "    apt_name: \"lazygit\"\n" +
+        "    winget_id: \"JesseDuffield.lazygit\"\n" +
+        "    choco_name: \"lazygit\"\n" +
+        "    binary_name: \"lazygit\"\n"
+}
+
+func formatYamlInlineList(items: List<str>) -> str {
+    sb = StrBuf()
+    sb.append("[")
+    for i in range(len(items)) {
+        if i > 0 { sb.append(", ") }
+        sb.append(items[i])
+    }
+    sb.append("]")
+    return sb.str()
+}
+
+## Serializes groups and packages into a canonical declarative bun.yaml catalog representation.
+func serializeCatalogYaml(groups: List<PackageGroup>, pkgs: List<Package>) -> str {
+    sb = StrBuf()
+    sb.append("# Coffee Bun canonical catalog declaration\n" +
+        "# Verified in tests/CI against built-in catalog builders.\n\n" +
+        "version: \"1.0\"\n\n" +
+        "groups:\n")
+    for gi in range(len(groups)) {
+        g = groups[gi]
+        sb.append("  - category: \"" + jsonEscape(g.category) + "\"\n" +
+            "    title: \"" + jsonEscape(g.title) + "\"\n" +
+            "    description: \"" + jsonEscape(g.description) + "\"\n" +
+            "    icon: \"" + jsonEscape(g.icon) + "\"\n" +
+            "    packages: " + formatYamlInlineList(g.packageIds) + "\n")
+    }
+    sb.append("\npackages:\n")
+    for pi in range(len(pkgs)) {
+        p = pkgs[pi]
+        sb.append("  - id: " + p.id + "\n" +
+            "    name: \"" + jsonEscape(p.name) + "\"\n" +
+            "    description: \"" + jsonEscape(p.description) + "\"\n" +
+            "    category: \"" + jsonEscape(p.category) + "\"\n" +
+            "    type: \"" + jsonEscape(p.pkgType) + "\"\n")
+        if len(p.supportedOs) > 0 {
+            sb.append("    supported_os: " + formatYamlInlineList(p.supportedOs) + "\n")
+        }
+        if p.brewName != "" { sb.append("    brew_name: \"" + jsonEscape(p.brewName) + "\"\n") }
+        if p.aptName != "" { sb.append("    apt_name: \"" + jsonEscape(p.aptName) + "\"\n") }
+        if p.wingetId != "" { sb.append("    winget_id: \"" + jsonEscape(p.wingetId) + "\"\n") }
+        if p.chocoName != "" { sb.append("    choco_name: \"" + jsonEscape(p.chocoName) + "\"\n") }
+        if p.isCask { sb.append("    is_cask: true\n") }
+        if p.binaryName != "" { sb.append("    binary_name: \"" + jsonEscape(p.binaryName) + "\"\n") }
+        if p.appPath != "" { sb.append("    app_path: \"" + jsonEscape(p.appPath) + "\"\n") }
+        if p.gitUrl != "" { sb.append("    git_url: \"" + jsonEscape(p.gitUrl) + "\"\n") }
+        if p.installPath != "" { sb.append("    install_path: \"" + jsonEscape(p.installPath) + "\"\n") }
+        if p.checkCmd != "" { sb.append("    check_cmd: \"" + jsonEscape(p.checkCmd) + "\"\n") }
+        if p.checkFile != "" { sb.append("    check_file: \"" + jsonEscape(p.checkFile) + "\"\n") }
+        if p.installCmd != "" { sb.append("    install_cmd: \"" + jsonEscape(p.installCmd) + "\"\n") }
+        if p.updateCmd != "" { sb.append("    update_cmd: \"" + jsonEscape(p.updateCmd) + "\"\n") }
+        if p.artifactUrl != "" { sb.append("    artifact_url: \"" + jsonEscape(p.artifactUrl) + "\"\n") }
+        if p.sha256 != "" { sb.append("    sha256: \"" + jsonEscape(p.sha256) + "\"\n") }
+        if p.pinnedVersion != "" { sb.append("    version: \"" + jsonEscape(p.pinnedVersion) + "\"\n") }
+        if len(p.dependencies) > 0 {
+            sb.append("    depends_on: " + formatYamlInlineList(p.dependencies) + "\n")
+        }
+        if len(p.conflictsWith) > 0 {
+            sb.append("    conflicts_with: " + formatYamlInlineList(p.conflictsWith) + "\n")
+        }
+        if p.requiresSudo { sb.append("    requires_sudo: true\n") }
+        if p.sudoSnippet != "" { sb.append("    sudo_snippet: \"" + jsonEscape(p.sudoSnippet) + "\"\n") }
+    }
+    return sb.str()
+}

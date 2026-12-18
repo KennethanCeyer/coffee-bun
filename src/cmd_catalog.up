@@ -1,0 +1,81 @@
+##! Subcommand handlers for catalog inspection: validate, list, check, status, and outdated.
+
+import file
+import io
+import term
+import ExecEnv from exec_env
+import Catalog from registry
+import loadUnfilteredCatalog from yaml_config
+import validateCatalog, validateBunConfigOverlay, formatValidationReport, formatValidationReportJson, renderCatalogList, renderCatalogListJson from catalog_validator
+import checkAllPackages from checker
+import inspectBrewEnvironment, formatBrewStatus from brew_tools
+import renderCheckTable, renderCheckJson, renderStatusJson, renderOutdatedJson, filterCheckPackages from ui
+import ParsedCli from cli_args
+
+## Handles `bun validate [--config <path>] [--json]`.
+func handleValidateCmd(parsed: ParsedCli, env: ExecEnv) -> int {
+    if parsed.configPath != "" && (!file.exists(parsed.configPath) || file.isDir(parsed.configPath)) {
+        io.print("  " + term.red("[FAIL]") + " Config file not found: " + parsed.configPath + "\n")
+        return 1
+    }
+    fullCat = loadUnfilteredCatalog(parsed.configPath, env.homeDir, env.workDir, env.plat)
+    vRep = validateCatalog(fullCat.groups, fullCat.packages)
+    validateBunConfigOverlay(fullCat.config, vRep)
+    if parsed.jsonFlag {
+        io.print(formatValidationReportJson(vRep, fullCat.configPath))
+    } else {
+        io.print("\n" + formatValidationReport(vRep, fullCat.configPath) + "\n")
+    }
+    if !vRep.isValid() { return 1 }
+    return 0
+}
+
+## Handles `bun list [--json]`.
+func handleListCmd(parsed: ParsedCli, env: ExecEnv, cat: Catalog) -> int {
+    if parsed.jsonFlag {
+        io.print(renderCatalogListJson(cat.groups, cat.packages, env.plat, cat.configPath))
+    } else {
+        io.print("\n" + renderCatalogList(cat.groups, cat.packages, env.plat, cat.configPath) + "\n")
+    }
+    return 0
+}
+
+## Handles `bun check [--missing] [--outdated] [--json]`.
+func handleCheckCmd(parsed: ParsedCli, env: ExecEnv, cat: Catalog) -> int {
+    sum = checkAllPackages(env, cat.packages)
+    shown = filterCheckPackages(cat.packages, parsed.missingOnlyFlag, parsed.outdatedOnlyFlag)
+    if parsed.jsonFlag {
+        io.print(renderCheckJson(shown, sum, env.plat, cat.configPath))
+    } else {
+        io.print(renderCheckTable(shown, sum, cat.configPath))
+    }
+    return 0
+}
+
+## Handles `bun status [--json]`.
+func handleStatusCmd(parsed: ParsedCli, env: ExecEnv, cat: Catalog) -> int {
+    sum = checkAllPackages(env, cat.packages)
+    brewSt = inspectBrewEnvironment(env)
+    if parsed.jsonFlag {
+        io.print(renderStatusJson(cat.packages, sum, env.plat, cat.configPath, brewSt.installed, brewSt.version, brewSt.prefix))
+    } else {
+        io.print(renderCheckTable(cat.packages, sum, cat.configPath))
+        io.print(formatBrewStatus(brewSt))
+    }
+    return 0
+}
+
+## Handles `bun outdated [--json]`.
+func handleOutdatedCmd(parsed: ParsedCli, env: ExecEnv, cat: Catalog) -> int {
+    sum = checkAllPackages(env, cat.packages)
+    outdatedPkgs = filterCheckPackages(cat.packages, false, true)
+    if parsed.jsonFlag {
+        io.print(renderOutdatedJson(outdatedPkgs, env.plat, cat.configPath))
+    } else if len(outdatedPkgs) == 0 {
+        io.print("\n  " + term.green("[OK]") + " All installed packages are up to date (0 outdated).\n\n")
+    } else {
+        io.print(renderCheckTable(outdatedPkgs, sum, cat.configPath))
+        io.print("  " + term.dim("Run `bun upgrade --outdated` to upgrade all outdated packages.") + "\n\n")
+    }
+    return 0
+}

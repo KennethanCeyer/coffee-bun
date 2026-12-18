@@ -1,0 +1,267 @@
+##! Reproducible bun.lock lockfile generation, parsing, frozen verification, and environment sync.
+
+import file
+import json
+import path
+import time
+import Package, InstallEvent, STATUS_SUCCESS, STATUS_FAILED, STATUS_INSTALLING, jsonEscape from model
+import ExecEnv from exec_env
+import atomicWriteText from shell_cfg
+import computeFileSha256, isValidSha256Hex, installArtifactPackage from artifact
+
+const LOCKFILE_SCHEMA_VERSION = "1"
+
+## Locked tool entry recording exact version, platform, artifact URL, SHA-256 checksum, and install timestamp.
+class LockEntry {
+    id: str
+    version: str
+    platform: str
+    artifactUrl: str
+    sha256: str
+    installedAt: str
+
+    func init(id: str, version: str, platform: str, artifactUrl: str, sha256: str, installedAt: str) {
+        this.id = id
+        this.version = version
+        this.platform = platform
+        this.artifactUrl = artifactUrl
+        this.sha256 = sha256
+        this.installedAt = installedAt
+    }
+}
+
+## Reproducible lockfile state serialized to `bun.lock`.
+class BunLockfile {
+    lockVersion: str
+    platform: str
+    generatedAt: str
+    entries: List<LockEntry>
+
+    func init(plat: str) {
+        this.lockVersion = LOCKFILE_SCHEMA_VERSION
+        this.platform = plat
+        this.generatedAt = str(time.nowSec())
+        this.entries = List<LockEntry>()
+    }
+
+    ## Looks up a LockEntry by package ID, returning index or -1.
+    func findIndex(id: str) -> int {
+        for i in range(len(this.entries)) {
+            if this.entries[i].id == id {
+                return i
+            }
+        }
+        return -1
+    }
+
+    ## Inserts or updates a LockEntry keyed by ID.
+    func upsert(entry: LockEntry) {
+        idx = this.findIndex(entry.id)
+        if idx >= 0 {
+            this.entries[idx] = entry
+        } else {
+            this.entries.push(entry)
+        }
+    }
+}
+
+## Serializes a BunLockfile to canonical deterministic JSON.
+func serializeLockfile(lf: BunLockfile) -> str {
+    sb = StrBuf()
+    sb.append("{\n" +
+        "  \"lockVersion\": \"" + jsonEscape(lf.lockVersion) + "\",\n" +
+        "  \"platform\": \"" + jsonEscape(lf.platform) + "\",\n" +
+        "  \"generatedAt\": \"" + jsonEscape(lf.generatedAt) + "\",\n" +
+        "  \"packages\": [\n")
+    for i in range(len(lf.entries)) {
+        e = lf.entries[i]
+        comma = ","
+        if i + 1 == len(lf.entries) { comma = "" }
+        sb.append("    {\n" +
+            "      \"id\": \"" + jsonEscape(e.id) + "\",\n" +
+            "      \"version\": \"" + jsonEscape(e.version) + "\",\n" +
+            "      \"platform\": \"" + jsonEscape(e.platform) + "\",\n" +
+            "      \"artifactUrl\": \"" + jsonEscape(e.artifactUrl) + "\",\n" +
+            "      \"sha256\": \"" + jsonEscape(e.sha256) + "\",\n" +
+            "      \"installedAt\": \"" + jsonEscape(e.installedAt) + "\"\n" +
+            "    }" + comma + "\n")
+    }
+    sb.append("  ]\n}\n")
+    return sb.str()
+}
+
+## Parses JSON content from a `bun.lock` file into a BunLockfile.
+func parseLockfile(raw: str) -> BunLockfile {
+    lf = BunLockfile("")
+    t = raw.trim()
+    if t == "" || !t.startsWith("{") {
+        return lf
+    }
+    doc = json.parse(t)
+    if !doc.isValid() || doc.kind() != "object" {
+        return lf
+    }
+    lv = doc.get("lockVersion").asStr()
+    if lv != "" { lf.lockVersion = lv }
+    lf.platform = doc.get("platform").asStr()
+    lf.generatedAt = doc.get("generatedAt").asStr()
+
+    pkgs = doc.get("packages")
+    if pkgs.isValid() && pkgs.kind() == "array" {
+        for i in range(pkgs.len()) {
+            it = pkgs.at(i)
+            id = it.get("id").asStr()
+            if id == "" { continue }
+            e = LockEntry(
+                id,
+                it.get("version").asStr(),
+                it.get("platform").asStr(),
+                it.get("artifactUrl").asStr(),
+                it.get("sha256").asStr(),
+                it.get("installedAt").asStr()
+            )
+            lf.upsert(e)
+        }
+    }
+    return lf
+}
+
+## Reads a `bun.lock` file from disk.
+func readLockfile(lockPath: str) -> BunLockfile {
+    if lockPath == "" || !file.exists(lockPath) {
+        return BunLockfile("")
+    }
+    return parseLockfile(file.readAll(lockPath))
+}
+
+## Atomically writes a BunLockfile to `lockPath`.
+func writeLockfile(lockPath: str, lf: BunLockfile) -> bool {
+    return atomicWriteText(lockPath, serializeLockfile(lf))
+}
+
+## Resolves the default `bun.lock` path inside `workDir` (or `./bun.lock`).
+func defaultLockfilePath(workDir: str) -> str {
+    if workDir != "" {
+        return path.join(workDir, "bun.lock")
+    }
+    return "bun.lock"
+}
+
+## Builds a BunLockfile snapshot from all currently installed (or artifact-configured) packages.
+func buildLockfileFromCatalog(pkgs: List<Package>, env: ExecEnv) -> BunLockfile {
+    lf = BunLockfile(env.plat)
+    nowTs = str(time.nowSec())
+    for i in range(len(pkgs)) {
+        p = pkgs[i]
+        if !p.installed && p.pinnedVersion == "" {
+            continue
+        }
+        ver = p.version
+        if p.pinnedVersion != "" { ver = p.pinnedVersion }
+        if ver == "" { ver = "installed" }
+
+        sha = p.sha256
+        if sha == "" && p.binaryName != "" && env.homeDir != "" {
+            localBin = path.join(env.homeDir, ".local/bin/" + p.binaryName)
+            if file.exists(localBin) && !file.isDir(localBin) {
+                sha = computeFileSha256(localBin, env.plat)
+            }
+        }
+        lf.upsert(LockEntry(p.id, ver, env.plat, p.artifactUrl, sha, nowTs))
+    }
+    return lf
+}
+
+## Verifies that the installed catalog state matches every entry in `lf` without drift.
+func verifyFrozenLockfile(lf: BunLockfile, pkgs: List<Package>, env: ExecEnv) -> List<str> {
+    errors = List<str>()
+    if len(lf.entries) == 0 {
+        errors.push("Lockfile contains zero package entries")
+        return errors
+    }
+
+    pkgMap = Map<str, int>()
+    for i in range(len(pkgs)) {
+        pkgMap[pkgs[i].id] = i
+    }
+
+    for i in range(len(lf.entries)) {
+        e = lf.entries[i]
+        if !pkgMap.has(e.id) {
+            errors.push("Locked package '" + e.id + "' is not defined in the active catalog")
+            continue
+        }
+        p = pkgs[pkgMap[e.id]]
+        if e.platform != "" && e.platform != env.plat {
+            errors.push("Platform drift for '" + e.id + "': lockfile has '" + e.platform + "', host is '" + env.plat + "'")
+        }
+        if e.artifactUrl != "" && !isValidSha256Hex(e.sha256) {
+            errors.push("Frozen lockfile entry '" + e.id + "' has artifactUrl without valid sha256")
+        }
+        if !p.installed {
+            errors.push("Locked package '" + e.id + "' (" + e.version + ") is not installed")
+            continue
+        }
+        if e.version != "" && e.version != "installed" && p.version != "" && !p.version.contains(e.version) {
+            errors.push("Version drift for '" + e.id + "': locked '" + e.version + "', installed '" + p.version + "'")
+        }
+    }
+    return errors
+}
+
+## Synchronizes locked packages from `lf` (reproducing pinned artifacts with SHA-256 verification).
+func syncPackagesFromLockfile(lf: BunLockfile, pkgs: List<Package>, env: ExecEnv, frozen: bool, dryRun: bool) -> List<InstallEvent> {
+    events = List<InstallEvent>()
+    pkgMap = Map<str, int>()
+    for i in range(len(pkgs)) {
+        pkgMap[pkgs[i].id] = i
+    }
+
+    for i in range(len(lf.entries)) {
+        e = lf.entries[i]
+        if !pkgMap.has(e.id) {
+            events.push(InstallEvent(e.id, e.id, STATUS_FAILED, "Locked package not found in catalog", ""))
+            continue
+        }
+        p = pkgs[pkgMap[e.id]]
+        needSync = !p.installed
+        if !needSync && e.version != "" && e.version != "installed" && p.version != "" && !p.version.contains(e.version) {
+            needSync = true
+        }
+        if !needSync {
+            events.push(InstallEvent(p.id, p.name, STATUS_SUCCESS, "Matches lockfile (" + e.version + ")", ""))
+            continue
+        }
+
+        if e.artifactUrl != "" {
+            if !isValidSha256Hex(e.sha256) {
+                events.push(InstallEvent(p.id, p.name, STATUS_FAILED, "Lockfile entry missing valid sha256 for " + e.artifactUrl, ""))
+                continue
+            }
+            if dryRun {
+                events.push(InstallEvent(p.id, p.name, STATUS_INSTALLING, "[dry-run] sync locked artifact " + e.version + " (" + e.artifactUrl + ")", ""))
+                continue
+            }
+            clonePkg = p.clone()
+            clonePkg.artifactUrl = e.artifactUrl
+            clonePkg.sha256 = e.sha256
+            clonePkg.pinnedVersion = e.version
+            ev = installArtifactPackage(env, clonePkg, "")
+            if ev.status == STATUS_SUCCESS {
+                p.installed = true
+                p.version = e.version
+                p.pinnedVersion = e.version
+            }
+            events.push(ev)
+        } else if frozen {
+            events.push(InstallEvent(p.id, p.name, STATUS_FAILED, "Frozen sync cannot reproduce non-artifact missing package '" + p.id + "' without artifactUrl + sha256", ""))
+        } else {
+            if dryRun {
+                events.push(InstallEvent(p.id, p.name, STATUS_INSTALLING, "[dry-run] sync locked package " + e.id + " @" + e.version, ""))
+            } else {
+                events.push(InstallEvent(p.id, p.name, STATUS_FAILED, "Package '" + p.id + "' requires `bun install " + p.id + "` (no artifactUrl in lockfile)", ""))
+            }
+        }
+    }
+    return events
+}

@@ -1,0 +1,360 @@
+##! Adversarial tests for Dependency DAG, conflicts_with, reverse deps, Tar/Zip-Slip defense, SHA-256 artifacts, and catalog parity.
+
+import os
+import file
+import path
+import process
+import term
+import CAT_CLI_TOOLS, TYPE_SCRIPT, TYPE_ARTIFACT, STATUS_SUCCESS, STATUS_FAILED, STATUS_INSTALLING, STATUS_SKIPPED, Package, PackageGroup, Hooks, shellQuote from model
+import allDefaultGroups, allDefaultPackages from registry
+import parseBunYamlWithSource from config_parser
+import serializeCatalogYaml from config_serialize
+import validateCatalog from catalog_validator
+import resolveDependencyDag, findReverseDependencies from dag
+import isValidSha256Hex, computeFileSha256, verifyFileSha256, validateArchiveEntryPath, validateArchiveListing, inspectArchiveSafety, downloadArtifactFile, downloadArtifactsParallel, installArtifactPackage from artifact
+import ExecEnv from exec_env
+import installPackages, removePackage from installer
+
+func makeSecSandbox(tag: str) -> str {
+    root = path.join(file.tempDir(), "cb_sec_" + tag + "_" + str(os.pid()))
+    process.exec("rm -rf " + shellQuote(root))
+    file.mkdirAll(root)
+    return root
+}
+
+test "dependency DAG topological ordering, cycle path detection, conflicts_with, and reverse dependency removal" {
+    term.setColor(false)
+    root = makeSecSandbox("dag")
+
+    # Diamond DAG: app -> [lib-a, lib-b], lib-a -> [core], lib-b -> [core]
+    pCore = Package("core", "Core", "d", CAT_CLI_TOOLS, TYPE_SCRIPT)
+    pCore.checkFile = path.join(root, "core.ok")
+    pCore.installCmd = "echo ok"
+
+    pLibA = Package("lib-a", "Lib A", "d", CAT_CLI_TOOLS, TYPE_SCRIPT)
+    pLibA.dependencies.push("core")
+    pLibA.checkFile = path.join(root, "liba.ok")
+    pLibA.installCmd = "echo ok"
+
+    pLibB = Package("lib-b", "Lib B", "d", CAT_CLI_TOOLS, TYPE_SCRIPT)
+    pLibB.dependencies.push("core")
+    pLibB.checkFile = path.join(root, "libb.ok")
+    pLibB.installCmd = "echo ok"
+
+    pApp = Package("app", "App", "d", CAT_CLI_TOOLS, TYPE_SCRIPT)
+    pApp.dependencies.push("lib-a")
+    pApp.dependencies.push("lib-b")
+    pApp.checkFile = path.join(root, "app.ok")
+    pApp.installCmd = "echo ok"
+
+    allPkgs = List<Package>()
+    allPkgs.push(pApp)
+    allPkgs.push(pLibB)
+    allPkgs.push(pLibA)
+    allPkgs.push(pCore)
+
+    sel = List<Package>()
+    sel.push(pApp)
+    dag = resolveDependencyDag(allPkgs, sel, true)
+    assertTrue(dag.isOk())
+    assertEq(len(dag.ordered), 4)
+    assertEq(dag.ordered[0].id, "core")
+    assertEq(dag.ordered[3].id, "app")
+
+    # 3-node cycle detection: x -> y -> z -> x
+    px = Package("x", "X", "d", CAT_CLI_TOOLS, TYPE_SCRIPT)
+    py = Package("y", "Y", "d", CAT_CLI_TOOLS, TYPE_SCRIPT)
+    pz = Package("z", "Z", "d", CAT_CLI_TOOLS, TYPE_SCRIPT)
+    px.dependencies.push("y")
+    py.dependencies.push("z")
+    pz.dependencies.push("x")
+    cycPkgs = List<Package>()
+    cycPkgs.push(px)
+    cycPkgs.push(py)
+    cycPkgs.push(pz)
+    selCyc = List<Package>()
+    selCyc.push(px)
+    dagCyc = resolveDependencyDag(cycPkgs, selCyc, true)
+    assertFalse(dagCyc.isOk())
+    assertGt(len(dagCyc.errors), 0)
+    assertTrue(dagCyc.errors[0].contains("Circular dependency"))
+    assertEq(len(dagCyc.cyclePath), 4)
+
+    # Unknown dependency error
+    pMissing = Package("orphan", "Orphan", "d", CAT_CLI_TOOLS, TYPE_SCRIPT)
+    pMissing.dependencies.push("ghost-pkg")
+    unkPkgs = List<Package>()
+    unkPkgs.push(pMissing)
+    dagUnk = resolveDependencyDag(unkPkgs, unkPkgs, true)
+    assertFalse(dagUnk.isOk())
+    assertTrue(dagUnk.errors[0].contains("unknown package 'ghost-pkg'"))
+
+    # Co-selected conflict and incoming conflict against already-installed package
+    pVim = Package("vim-alt", "Vim Alt", "d", CAT_CLI_TOOLS, TYPE_SCRIPT)
+    pVim.conflictsWith.push("nvim-alt")
+    pNvim = Package("nvim-alt", "Neovim Alt", "d", CAT_CLI_TOOLS, TYPE_SCRIPT)
+    confAll = List<Package>()
+    confAll.push(pVim)
+    confAll.push(pNvim)
+    dagConf = resolveDependencyDag(confAll, confAll, true)
+    assertFalse(dagConf.isOk())
+    assertGt(len(dagConf.conflicts), 0)
+    assertTrue(dagConf.conflicts[0].contains("conflicts with"))
+
+    pVim.installed = true
+    selNvim = List<Package>()
+    selNvim.push(pNvim)
+    dagIncoming = resolveDependencyDag(confAll, selNvim, true)
+    assertFalse(dagIncoming.isOk())
+    assertTrue(dagIncoming.conflicts[0].contains("installed 'vim-alt' conflicts with 'nvim-alt'"))
+
+    # Self-conflict rejected by validateCatalog
+    pSelf = Package("self-conf", "Self", "d", CAT_CLI_TOOLS, TYPE_SCRIPT)
+    pSelf.conflictsWith.push("self-conf")
+    pSelf.checkFile = "/tmp/x"
+    pSelf.installCmd = "echo ok"
+    sg = PackageGroup(CAT_CLI_TOOLS, "CLI", "d", "[cli]")
+    sg.packageIds.push("self-conf")
+    sgl = List<PackageGroup>()
+    sgl.push(sg)
+    spl = List<Package>()
+    spl.push(pSelf)
+    vRep = validateCatalog(sgl, spl)
+    assertFalse(vRep.isValid())
+
+    # Reverse dependencies & safe removePackage
+    pCore.installed = true
+    pLibA.installed = true
+    pLibB.installed = false
+    file.writeAll(pCore.checkFile, "installed")
+    revAll = findReverseDependencies(allPkgs, "core", false)
+    assertEq(len(revAll), 2)
+    revInst = findReverseDependencies(allPkgs, "core", true)
+    assertEq(len(revInst), 1)
+    assertEq(revInst[0], "lib-a")
+
+    env = ExecEnv("linux", root, root)
+    evRefused = removePackage(env, allPkgs, pCore, false, false)
+    assertEq(evRefused.status, STATUS_FAILED)
+    assertTrue(evRefused.message.contains("required by installed package(s): lib-a"))
+    assertTrue(file.exists(pCore.checkFile))
+
+    evDry = removePackage(env, allPkgs, pCore, true, true)
+    assertEq(evDry.status, STATUS_INSTALLING)
+    assertTrue(file.exists(pCore.checkFile))
+
+    evForced = removePackage(env, allPkgs, pCore, true, false)
+    assertEq(evForced.status, STATUS_SUCCESS)
+    assertFalse(file.exists(pCore.checkFile))
+    assertFalse(pCore.installed)
+
+    evNothing = removePackage(env, allPkgs, pLibB, true, false)
+    assertEq(evNothing.status, STATUS_SKIPPED)
+
+    process.exec("rm -rf " + shellQuote(root))
+}
+
+test "Tar-Slip and Zip-Slip path traversal defense blocks malicious archives and allows safe archives" {
+    term.setColor(false)
+    root = makeSecSandbox("archives")
+
+    # Unit path traversal checks
+    assertEq(validateArchiveEntryPath("bin/mytool"), "")
+    assertEq(validateArchiveEntryPath("./mytool-1.0/bin/mytool"), "")
+    assertTrue(validateArchiveEntryPath("../etc/passwd").contains("Parent directory traversal"))
+    assertTrue(validateArchiveEntryPath("a/b/../../escape").contains("Parent directory traversal"))
+    assertTrue(validateArchiveEntryPath("/etc/shadow").contains("Absolute path traversal"))
+    assertTrue(validateArchiveEntryPath("C:\\Windows\\system32\\evil.dll").contains("Drive-letter"))
+    assertTrue(validateArchiveEntryPath("link -> ../../etc/passwd").contains("Unsafe symlink target"))
+
+    badList = List<str>()
+    badList.push("safe/file.txt")
+    badList.push("safe/../../pwn.txt")
+    assertTrue(validateArchiveListing(badList).contains("Parent directory traversal"))
+
+    # Create real malicious tar.gz (Tar-Slip), malicious symlink tar.gz, malicious zip (Zip-Slip), and safe tar.gz/zip via python3
+    badTar = path.join(root, "evil-tarslip.tar.gz")
+    badSymTar = path.join(root, "evil-symlink.tar.gz")
+    goodTar = path.join(root, "safe-tool.tar.gz")
+    badZip = path.join(root, "evil-zipslip.zip")
+    goodZip = path.join(root, "safe-tool.zip")
+
+    pyScript = "import io, tarfile, zipfile, sys\n" +
+        "r = sys.argv[1]\n" +
+        "with tarfile.open(r + '/evil-tarslip.tar.gz', 'w:gz') as tf:\n" +
+        "    ti = tarfile.TarInfo('../escape.txt'); b = b'evil'; ti.size = len(b); tf.addfile(ti, io.BytesIO(b))\n" +
+        "with tarfile.open(r + '/evil-symlink.tar.gz', 'w:gz') as tf:\n" +
+        "    ti = tarfile.TarInfo('badlink'); ti.type = tarfile.SYMTYPE; ti.linkname = '../../etc/passwd'; tf.addfile(ti)\n" +
+        "with tarfile.open(r + '/safe-tool.tar.gz', 'w:gz') as tf:\n" +
+        "    b = b'#!/bin/sh\\necho safe-tar 1.0.0\\n'\n" +
+        "    ti = tarfile.TarInfo('bin/safetool'); ti.size = len(b); ti.mode = 0o755; tf.addfile(ti, io.BytesIO(b))\n" +
+        "with zipfile.ZipFile(r + '/evil-zipslip.zip', 'w') as zf:\n" +
+        "    zf.writestr('../../pwned.txt', 'evil')\n" +
+        "with zipfile.ZipFile(r + '/safe-tool.zip', 'w') as zf:\n" +
+        "    zf.writestr('bin/zippedtool', '#!/bin/sh\\necho zipped 1.0.0\\n')\n"
+    pyPath = path.join(root, "make_archives.py")
+    file.writeAll(pyPath, pyScript)
+    assertEq(process.exec("python3 " + shellQuote(pyPath) + " " + shellQuote(root)), 0)
+
+    assertTrue(inspectArchiveSafety(badTar, "linux").contains("Parent directory traversal"))
+    assertTrue(inspectArchiveSafety(badSymTar, "linux").contains("Unsafe symlink target"))
+    assertTrue(inspectArchiveSafety(badZip, "linux").contains("Parent directory traversal"))
+    assertEq(inspectArchiveSafety(goodTar, "linux"), "")
+    assertEq(inspectArchiveSafety(goodZip, "linux"), "")
+
+    # SHA-256 verification on binary archives + transactional installArtifactPackage
+    goodSha = computeFileSha256(goodTar, "linux")
+    assertTrue(isValidSha256Hex(goodSha))
+    assertFalse(isValidSha256Hex("short-hex"))
+    assertFalse(isValidSha256Hex("zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"))
+    assertTrue(verifyFileSha256(goodTar, goodSha, "linux"))
+    assertFalse(verifyFileSha256(goodTar, "0000000000000000000000000000000000000000000000000000000000000000", "linux"))
+
+    env = ExecEnv("linux", root, root)
+
+    # Reject missing SHA-256
+    pNoSha = Package("safetool", "Safe Tool", "d", CAT_CLI_TOOLS, TYPE_ARTIFACT)
+    pNoSha.binaryName = "safetool"
+    pNoSha.artifactUrl = "file://" + goodTar
+    evNoSha = installArtifactPackage(env, pNoSha, "")
+    assertEq(evNoSha.status, STATUS_FAILED)
+    assertTrue(evNoSha.message.contains("Mandatory SHA-256"))
+
+    # Reject wrong SHA-256
+    pBadSha = pNoSha.clone()
+    pBadSha.sha256 = "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    evBadSha = installArtifactPackage(env, pBadSha, "")
+    assertEq(evBadSha.status, STATUS_FAILED)
+    assertTrue(evBadSha.message.contains("SHA-256 mismatch"))
+
+    # Reject Tar-Slip archive even when its SHA-256 matches!
+    badTarSha = computeFileSha256(badTar, "linux")
+    pSlip = Package("sliptool", "Slip Tool", "d", CAT_CLI_TOOLS, TYPE_ARTIFACT)
+    pSlip.binaryName = "sliptool"
+    pSlip.artifactUrl = "file://" + badTar
+    pSlip.sha256 = badTarSha
+    evSlip = installArtifactPackage(env, pSlip, "")
+    assertEq(evSlip.status, STATUS_FAILED)
+    assertTrue(evSlip.message.contains("Parent directory traversal"))
+
+    # Succeed on valid tar.gz with matching SHA-256
+    pGood = pNoSha.clone()
+    pGood.sha256 = goodSha
+    evGood = installArtifactPackage(env, pGood, "")
+    assertEq(evGood.status, STATUS_SUCCESS)
+    assertTrue(pGood.installed)
+    instBin = path.join(root, ".local/bin/safetool")
+    assertTrue(file.exists(instBin))
+    assertTrue(file.readAll(instBin).contains("safe-tar 1.0.0"))
+
+    # Upgrade failure triggers atomic rollback restoring v1 binary!
+    zipSha = computeFileSha256(goodZip, "linux")
+    pFailUpd = Package("safetool", "Safe Tool", "d", CAT_CLI_TOOLS, TYPE_ARTIFACT)
+    pFailUpd.binaryName = "zippedtool"
+    pFailUpd.installPath = instBin
+    pFailUpd.artifactUrl = "file://" + goodZip
+    pFailUpd.sha256 = zipSha
+    pFailUpd.installCmd = "exit 9"
+    evRoll = installArtifactPackage(env, pFailUpd, "")
+    assertEq(evRoll.status, STATUS_FAILED)
+    assertTrue(evRoll.message.contains("rolled back"))
+    assertTrue(file.readAll(instBin).contains("safe-tar 1.0.0"))
+
+    # Parallel artifact download worker pool via UpFlow
+    urls = List<str>()
+    urls.push("file://" + goodTar)
+    urls.push("file://" + goodZip)
+    dests = List<str>()
+    dests.push(path.join(root, "par-1.tar.gz"))
+    dests.push(path.join(root, "par-2.zip"))
+    parErrs = downloadArtifactsParallel(urls, dests, "linux")
+    assertEq(len(parErrs), 2)
+    assertEq(parErrs[0], "")
+    assertEq(parErrs[1], "")
+    assertTrue(file.exists(dests[0]))
+    assertTrue(file.exists(dests[1]))
+    assertTrue(downloadArtifactFile("file://" + path.join(root, "missing.bin"), path.join(root, "x"), "linux").contains("not found"))
+
+    # Parallel artifact batch via installPackages
+    pZip = Package("zippedtool", "Zipped Tool", "d", CAT_CLI_TOOLS, TYPE_ARTIFACT)
+    pZip.binaryName = "zippedtool"
+    pZip.artifactUrl = "file://" + goodZip
+    pZip.sha256 = zipSha
+    batch = List<Package>()
+    batch.push(pGood.clone())
+    batch.push(pZip)
+    evsBatch = installPackages(env, batch, Hooks())
+    assertEq(len(evsBatch), 2)
+    assertEq(evsBatch[0].status, STATUS_SUCCESS)
+    assertEq(evsBatch[1].status, STATUS_SUCCESS)
+    assertTrue(file.exists(path.join(root, ".local/bin/zippedtool")))
+
+    # Archive missing expected binary inside tarball triggers rollback cleanly
+    pMissingBin = Package("wrongbin", "Wrong Bin", "d", CAT_CLI_TOOLS, TYPE_ARTIFACT)
+    pMissingBin.binaryName = "does-not-exist-inside-tar"
+    pMissingBin.artifactUrl = "file://" + goodTar
+    pMissingBin.sha256 = goodSha
+    evMissBin = installArtifactPackage(env, pMissingBin, "")
+    assertEq(evMissBin.status, STATUS_FAILED)
+    assertTrue(evMissBin.message.contains("not found inside archive"))
+
+    # Empty artifactUrl & corrupt archive inspection & unreachable HTTP error paths
+    pNoUrl = Package("nourl", "No URL", "d", CAT_CLI_TOOLS, TYPE_ARTIFACT)
+    assertEq(installArtifactPackage(env, pNoUrl, "").status, STATUS_FAILED)
+    corruptTar = path.join(root, "corrupt.tar.gz")
+    file.writeAll(corruptTar, "not-a-tarball")
+    assertTrue(inspectArchiveSafety(corruptTar, "linux").contains("Failed to inspect tar"))
+    corruptZip = path.join(root, "corrupt.zip")
+    file.writeAll(corruptZip, "not-a-zip")
+    assertTrue(inspectArchiveSafety(corruptZip, "linux").contains("Failed to inspect zip"))
+    assertEq(computeFileSha256(path.join(root, "nope.bin"), "linux"), "")
+    assertTrue(downloadArtifactFile("http://127.0.0.1:1/unreachable.bin", path.join(root, "u.bin"), "linux").contains("Download failed"))
+
+    # Real local HTTP server artifact download + resume + SHA-256 verification
+    httpPortFile = path.join(root, "http.port")
+    httpPidFile = path.join(root, "http.pid")
+    srvPy = "import http.server, socketserver, os, sys\n" +
+        "os.chdir(sys.argv[1])\n" +
+        "h = http.server.SimpleHTTPRequestHandler\n" +
+        "httpd = socketserver.TCPServer(('127.0.0.1', 0), h)\n" +
+        "open(sys.argv[2], 'w').write(str(httpd.server_address[1]))\n" +
+        "httpd.handle_request()\n"
+    srvPath = path.join(root, "one_shot_http.py")
+    file.writeAll(srvPath, srvPy)
+    process.exec("python3 " + shellQuote(srvPath) + " " + shellQuote(root) + " " + shellQuote(httpPortFile) + " >/dev/null 2>&1 & echo $! > " + shellQuote(httpPidFile))
+    process.exec("for i in 1 2 3 4 5 6 7 8 9 10; do [ -s " + shellQuote(httpPortFile) + " ] && break; sleep 0.1; done")
+    if file.exists(httpPortFile) {
+        portStr = file.readAll(httpPortFile).trim()
+        if portStr != "" {
+            httpDest = path.join(root, "http-dl.tar.gz")
+            httpErr = downloadArtifactFile("http://127.0.0.1:" + portStr + "/safe-tool.tar.gz", httpDest, "linux")
+            assertEq(httpErr, "")
+            assertTrue(verifyFileSha256(httpDest, goodSha, "linux"))
+        }
+    }
+
+    process.exec("rm -rf " + shellQuote(root))
+}
+
+test "external catalog/default-catalog.yaml parses with zero diagnostics and matches built-in catalog 100%" {
+    term.setColor(false)
+    assertTrue(file.exists("catalog/default-catalog.yaml"))
+    raw = file.readAll("catalog/default-catalog.yaml")
+    cfg = parseBunYamlWithSource(raw, "~", "catalog/default-catalog.yaml")
+    assertEq(len(cfg.diagnostics), 0)
+
+    defGroups = allDefaultGroups()
+    defPkgs = allDefaultPackages("~", "darwin")
+    assertEq(len(cfg.groups), len(defGroups))
+    assertEq(len(cfg.packages), len(defPkgs))
+
+    for i in range(len(defPkgs)) {
+        assertEq(cfg.packages[i].id, defPkgs[i].id)
+        assertEq(cfg.packages[i].category, defPkgs[i].category)
+        assertEq(cfg.packages[i].pkgType, defPkgs[i].pkgType)
+    }
+
+    # Verify canonical serializer reproduces catalog/default-catalog.yaml identically
+    regen = serializeCatalogYaml(defGroups, defPkgs)
+    assertEq(regen, raw)
+}

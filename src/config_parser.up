@@ -1,0 +1,436 @@
+##! Modular YAML and TOML parsers for Coffee Bun configs with file:line:col and snippet diagnostics.
+
+import Package, PackageGroup, BunConfig, expandHome, subStr from model
+import countIndent, findLeadingTabCol, stripQuotes, stripInlineComment, parseInlineList, splitKeyValue, splitTomlKeyValue, hasUnclosedQuote, hasUnclosedInlineList, isKnownGroupField, formatSourceSnippet, valueColumn, validatePackageFieldSyntax, applyPackageField from config_lexer
+
+## Mutable parser state shared across YAML section handlers.
+class YamlParseState {
+    cfg: BunConfig
+    section: str
+    subListField: str
+    blockTarget: str
+    blockIndent: int
+    blockBuf: StrBuf
+    hasCurGroup: bool
+    curGroup: PackageGroup
+    hasCurPkg: bool
+    curPkg: Package
+    curPkgLine: int
+    expectedPkgIndent: int
+
+    func init(sourceFile: str) {
+        this.cfg = BunConfig()
+        this.cfg.sourceFile = sourceFile
+        this.section = ""
+        this.subListField = ""
+        this.blockTarget = ""
+        this.blockIndent = -1
+        this.blockBuf = StrBuf()
+        this.hasCurGroup = false
+        this.curGroup = PackageGroup("", "", "", "")
+        this.hasCurPkg = false
+        this.curPkg = Package("", "", "", "", "")
+        this.curPkgLine = 0
+        this.expectedPkgIndent = -1
+    }
+
+    func flushBlock() {
+        if this.blockTarget == "" { return }
+        blockVal = this.blockBuf.str().trim()
+        if this.blockTarget == "pre_install" { this.cfg.hooks.preInstall = blockVal }
+        else if this.blockTarget == "post_install" { this.cfg.hooks.postInstall = blockVal }
+        else if this.blockTarget == "install_cmd" && this.hasCurPkg { this.curPkg.installCmd = blockVal }
+        else if this.blockTarget == "update_cmd" && this.hasCurPkg { this.curPkg.updateCmd = blockVal }
+        this.blockTarget = ""
+        this.blockIndent = -1
+        this.blockBuf = StrBuf()
+    }
+
+    func flushPendingEntities() {
+        if this.hasCurGroup {
+            this.cfg.groups.push(this.curGroup)
+            this.hasCurGroup = false
+        }
+        if this.hasCurPkg {
+            this.cfg.packages.push(this.curPkg)
+            this.cfg.pkgLineNumbers.push(this.curPkgLine)
+            this.hasCurPkg = false
+        }
+    }
+}
+
+func expandConfigPaths(cfg: BunConfig, homeDir: str) {
+    if homeDir == "" { return }
+    for pi in range(len(cfg.packages)) {
+        p = cfg.packages[pi]
+        p.installPath = expandHome(p.installPath, homeDir)
+        p.checkFile = expandHome(p.checkFile, homeDir)
+        p.appPath = expandHome(p.appPath, homeDir)
+    }
+}
+
+func parseYamlTopLevel(st: YamlParseState, lineNum: int, line: str, trimmed: str) {
+    st.flushPendingEntities()
+    st.subListField = ""
+    st.expectedPkgIndent = -1
+    snip = formatSourceSnippet(line)
+    kv = splitKeyValue(trimmed)
+    if len(kv) != 2 {
+        if trimmed.contains("=") || trimmed.startsWith("[") {
+            st.cfg.addLocatedDiagnostic(lineNum, 1, snip, "error", "syntax", "TOML-style syntax found inside YAML config: " + trimmed, "Use YAML 'key: value' syntax (e.g. version: \"1.0\") or use a bun.toml file")
+        } else {
+            st.cfg.addLocatedDiagnostic(lineNum, 1, snip, "error", "syntax", "Expected 'key: value' mapping at top level: " + trimmed, "Example: version: \"1.0\" or packages:")
+        }
+        return
+    }
+    k = kv[0]
+    v = kv[1]
+    if k == "version" {
+        if hasUnclosedQuote(v) {
+            st.cfg.addLocatedDiagnostic(lineNum, valueColumn(line, false), snip, "error", "version", "Unclosed string quote in 'version'", "Example: version: \"1.0\"")
+        }
+        st.cfg.version = stripQuotes(v)
+        st.section = ""
+    } else if k == "hooks" || k == "groups" || k == "packages" || k == "pins" {
+        st.section = k
+    } else {
+        st.cfg.addLocatedDiagnostic(lineNum, 1, snip, "error", k, "Unknown top-level key '" + k + "'", "Supported top-level keys: version, hooks, pins, groups, packages")
+        st.section = ""
+    }
+}
+
+func parseYamlHookLine(st: YamlParseState, lineNum: int, line: str, trimmed: str) {
+    snip = formatSourceSnippet(line)
+    kv = splitKeyValue(trimmed)
+    if len(kv) != 2 {
+        st.cfg.addLocatedDiagnostic(lineNum, countIndent(line) + 1, snip, "error", "hooks", "Expected 'key: value' inside hooks section: " + trimmed, "Example:   post_install: \"echo done\"")
+        return
+    }
+    hk = kv[0]
+    hv = kv[1]
+    if hk != "pre_install" && hk != "post_install" {
+        st.cfg.addLocatedDiagnostic(lineNum, countIndent(line) + 1, snip, "error", "hooks." + hk, "Unknown hook '" + hk + "'", "Supported hooks: pre_install, post_install (e.g. post_install: \"echo done\")")
+    } else if hv == "|" || hv == "|-" || hv == ">" {
+        st.blockTarget = hk
+        st.blockIndent = -1
+        st.blockBuf = StrBuf()
+    } else {
+        if hasUnclosedQuote(hv) {
+            st.cfg.addLocatedDiagnostic(lineNum, valueColumn(line, false), snip, "error", "hooks." + hk, "Unclosed string quote in hook '" + hk + "'", "Example:   " + hk + ": \"echo ok\"")
+        }
+        if hk == "pre_install" { st.cfg.hooks.preInstall = stripQuotes(hv) }
+        else { st.cfg.hooks.postInstall = stripQuotes(hv) }
+    }
+}
+
+func parseYamlPinsLine(st: YamlParseState, lineNum: int, line: str, trimmed: str) {
+    snip = formatSourceSnippet(line)
+    kv = splitKeyValue(trimmed)
+    if len(kv) != 2 || kv[0] == "" {
+        st.cfg.addLocatedDiagnostic(lineNum, countIndent(line) + 1, snip, "error", "pins", "Expected '<tool>: <version>' inside pins section: " + trimmed, "Example:   up: \"0.4.2\"")
+        return
+    }
+    if hasUnclosedQuote(kv[1]) {
+        st.cfg.addLocatedDiagnostic(lineNum, valueColumn(line, false), snip, "error", "pins." + kv[0], "Unclosed string quote in pin '" + kv[0] + "'", "Example:   " + kv[0] + ": \"0.4.2\"")
+    }
+    st.cfg.pins[kv[0]] = stripQuotes(kv[1])
+}
+
+func parseYamlGroupLine(st: YamlParseState, lineNum: int, indent: int, line: str, trimmed: str) {
+    snip = formatSourceSnippet(line)
+    if trimmed.startsWith("- ") && indent <= 4 {
+        if st.hasCurGroup { st.cfg.groups.push(st.curGroup) }
+        st.curGroup = PackageGroup("", "", "", "")
+        st.hasCurGroup = true
+        st.subListField = ""
+        rest = subStr(trimmed, 2, len(trimmed)).trim()
+        kv = splitKeyValue(rest)
+        if len(kv) != 2 {
+            st.cfg.addLocatedDiagnostic(lineNum, indent + 1, snip, "error", "groups", "Expected group key/value after '-': " + trimmed, "Example:   - category: \"Team Tools\"")
+            return
+        }
+        gk = kv[0]
+        gvRaw = kv[1]
+        if !isKnownGroupField(gk) {
+            st.cfg.addLocatedDiagnostic(lineNum, indent + 3, snip, "error", "groups." + gk, "Unknown group field '" + gk + "'", "Supported group fields: category, title, description, icon, packages")
+            return
+        }
+        if hasUnclosedQuote(gvRaw) {
+            st.cfg.addLocatedDiagnostic(lineNum, valueColumn(line, false), snip, "error", "groups." + gk, "Unclosed string quote in group field '" + gk + "'", "Example:   - category: \"Team Tools\"")
+        }
+        gv = stripQuotes(gvRaw)
+        if gk == "category" { st.curGroup.category = gv }
+        else if gk == "title" { st.curGroup.title = gv }
+        else if gk == "description" { st.curGroup.description = gv }
+        else if gk == "icon" { st.curGroup.icon = gv }
+        return
+    }
+
+    if trimmed.startsWith("- ") && st.subListField == "packages" && st.hasCurGroup {
+        pid = stripQuotes(subStr(trimmed, 2, len(trimmed)))
+        if pid != "" { st.curGroup.packageIds.push(pid) }
+        return
+    }
+
+    if !st.hasCurGroup { return }
+    kv = splitKeyValue(trimmed)
+    if len(kv) != 2 {
+        st.cfg.addLocatedDiagnostic(lineNum, indent + 1, snip, "error", "groups", "Expected 'key: value' in group definition: " + trimmed, "Example:     title: \"Team Tools\"")
+        return
+    }
+    gk = kv[0]
+    gv = kv[1]
+    if !isKnownGroupField(gk) {
+        st.cfg.addLocatedDiagnostic(lineNum, indent + 1, snip, "error", "groups." + gk, "Unknown group field '" + gk + "'", "Supported group fields: category, title, description, icon, packages")
+    } else if gk == "packages" {
+        st.subListField = "packages"
+        if hasUnclosedInlineList(gv) {
+            st.cfg.addLocatedDiagnostic(lineNum, valueColumn(line, false), snip, "error", "groups.packages", "Unclosed inline list '[' in group packages", "Example:     packages: [lazygit, zoxide]")
+        }
+        inlineIds = parseInlineList(gv)
+        for j in range(len(inlineIds)) { st.curGroup.packageIds.push(inlineIds[j]) }
+    } else {
+        st.subListField = ""
+        if hasUnclosedQuote(gv) {
+            st.cfg.addLocatedDiagnostic(lineNum, valueColumn(line, false), snip, "error", "groups." + gk, "Unclosed string quote in group field '" + gk + "'", "Example:     " + gk + ": \"Team Tools\"")
+        }
+        val = stripQuotes(gv)
+        if gk == "category" { st.curGroup.category = val }
+        else if gk == "title" { st.curGroup.title = val }
+        else if gk == "description" { st.curGroup.description = val }
+        else if gk == "icon" { st.curGroup.icon = val }
+    }
+}
+
+func parseYamlPkgLine(st: YamlParseState, lineNum: int, indent: int, line: str, trimmed: str) {
+    snip = formatSourceSnippet(line)
+    if trimmed.startsWith("- ") && indent <= 4 {
+        if st.hasCurPkg {
+            st.cfg.packages.push(st.curPkg)
+            st.cfg.pkgLineNumbers.push(st.curPkgLine)
+        }
+        st.curPkg = Package("", "", "", "", "")
+        st.hasCurPkg = true
+        st.curPkgLine = lineNum
+        st.subListField = ""
+        st.expectedPkgIndent = indent + 2
+        rest = subStr(trimmed, 2, len(trimmed)).trim()
+        kv = splitKeyValue(rest)
+        if len(kv) == 2 {
+            validatePackageFieldSyntax(st.cfg, lineNum, line, kv[0], kv[1], false)
+            applyPackageField(st.curPkg, kv[0], kv[1])
+        } else {
+            st.cfg.addLocatedDiagnostic(lineNum, indent + 1, snip, "error", "packages", "Expected package key/value after '-': " + trimmed, "Example:   - id: lazygit")
+        }
+        return
+    }
+
+    if trimmed.startsWith("- ") && st.hasCurPkg {
+        item = stripQuotes(subStr(trimmed, 2, len(trimmed)))
+        if item != "" {
+            if st.subListField == "supported_os" { st.curPkg.supportedOs.push(item) }
+            else if st.subListField == "dependencies" || st.subListField == "depends_on" { st.curPkg.dependencies.push(item) }
+            else if st.subListField == "conflicts_with" { st.curPkg.conflictsWith.push(item) }
+        }
+        return
+    }
+
+    if !st.hasCurPkg { return }
+    if st.expectedPkgIndent > 0 && indent < st.expectedPkgIndent {
+        st.cfg.addLocatedDiagnostic(lineNum, indent + 1, snip, "error", "indent", "Inconsistent indentation (" + str(indent) + " spaces, expected " + str(st.expectedPkgIndent) + ")", "Align package fields with the first key after '- ', e.g. 4 spaces")
+    }
+    kv = splitKeyValue(trimmed)
+    if len(kv) != 2 {
+        st.cfg.addLocatedDiagnostic(lineNum, indent + 1, snip, "error", "packages", "Expected 'key: value' in package definition: " + trimmed, "Example:     name: \"Lazygit\"")
+        return
+    }
+    pk = kv[0]
+    pv = kv[1]
+    if pv == "|" || pv == "|-" || pv == ">" {
+        if pk != "install_cmd" && pk != "update_cmd" {
+            validatePackageFieldSyntax(st.cfg, lineNum, line, pk, pv, false)
+        }
+        st.blockTarget = pk
+        st.blockIndent = -1
+        st.blockBuf = StrBuf()
+        st.subListField = ""
+    } else {
+        validatePackageFieldSyntax(st.cfg, lineNum, line, pk, pv, false)
+        if pk == "supported_os" || pk == "dependencies" || pk == "depends_on" || pk == "conflicts_with" {
+            st.subListField = pk
+        } else {
+            st.subListField = ""
+        }
+        applyPackageField(st.curPkg, pk, pv)
+    }
+}
+
+## Parses declarative bun.yaml content into a structured BunConfig with file:line:col + snippet diagnostics.
+func parseBunYamlWithSource(raw: str, homeDir: str, sourceFile: str) -> BunConfig {
+    st = YamlParseState(sourceFile)
+    lines = raw.replace("\r\n", "\n").split("\n")
+
+    for i in range(len(lines)) {
+        line = lines[i]
+        lineNum = i + 1
+        indent = countIndent(line)
+        trimmed = line.trim()
+
+        if st.blockTarget != "" {
+            if trimmed == "" {
+                st.blockBuf.append("\n")
+                continue
+            }
+            if st.blockIndent < 0 { st.blockIndent = indent }
+            if indent >= st.blockIndent {
+                st.blockBuf.append(subStr(line, st.blockIndent, len(line)) + "\n")
+                continue
+            }
+            st.flushBlock()
+        }
+
+        if trimmed == "" || trimmed.startsWith("#") { continue }
+
+        tabCol = findLeadingTabCol(line)
+        if tabCol > 0 {
+            st.cfg.addLocatedDiagnostic(lineNum, tabCol, formatSourceSnippet(line), "error", "indent", "Tab indentation is not allowed in YAML", "Replace leading tabs with 2 spaces, e.g. '  - id: lazygit'")
+            continue
+        }
+
+        if indent == 0 {
+            parseYamlTopLevel(st, lineNum, line, trimmed)
+        } else if st.section == "hooks" {
+            parseYamlHookLine(st, lineNum, line, trimmed)
+        } else if st.section == "pins" {
+            parseYamlPinsLine(st, lineNum, line, trimmed)
+        } else if st.section == "groups" {
+            parseYamlGroupLine(st, lineNum, indent, line, trimmed)
+        } else if st.section == "packages" {
+            parseYamlPkgLine(st, lineNum, indent, line, trimmed)
+        }
+    }
+
+    st.flushBlock()
+    st.flushPendingEntities()
+    expandConfigPaths(st.cfg, homeDir)
+    return st.cfg
+}
+
+func parseTomlSectionHeader(st: YamlParseState, lineNum: int, line: str, trimmed: str) {
+    snip = formatSourceSnippet(line)
+    if trimmed.startsWith("[[") {
+        if !trimmed.endsWith("]]") {
+            st.cfg.addLocatedDiagnostic(lineNum, 1, snip, "error", "toml", "Unclosed TOML array-of-tables header: " + trimmed, "Example: [[packages]] or [[groups]]")
+            return
+        }
+        secName = subStr(trimmed, 2, len(trimmed) - 2).trim()
+        st.flushPendingEntities()
+        if secName == "packages" {
+            st.section = "packages"
+            st.curPkg = Package("", "", "", "", "")
+            st.hasCurPkg = true
+            st.curPkgLine = lineNum
+        } else if secName == "groups" {
+            st.section = "groups"
+            st.curGroup = PackageGroup("", "", "", "")
+            st.hasCurGroup = true
+        } else {
+            st.cfg.addLocatedDiagnostic(lineNum, 3, snip, "error", "toml", "Unknown TOML table array '[[" + secName + "]]'", "Use [[packages]] or [[groups]]")
+            st.section = ""
+        }
+        return
+    }
+
+    if !trimmed.endsWith("]") {
+        st.cfg.addLocatedDiagnostic(lineNum, 1, snip, "error", "toml", "Unclosed TOML table header: " + trimmed, "Example: [hooks]")
+        return
+    }
+    secName = subStr(trimmed, 1, len(trimmed) - 1).trim()
+    st.flushPendingEntities()
+    if secName == "hooks" || secName == "pins" {
+        st.section = secName
+    } else {
+        st.cfg.addLocatedDiagnostic(lineNum, 2, snip, "error", "toml", "Unknown TOML section '[" + secName + "]'", "Supported sections: [hooks], [pins], [[groups]], [[packages]]")
+        st.section = ""
+    }
+}
+
+func parseTomlAssignment(st: YamlParseState, lineNum: int, line: str, k: str, v: str) {
+    snip = formatSourceSnippet(line)
+    col = valueColumn(line, true)
+    if st.section == "" {
+        if k == "version" {
+            if hasUnclosedQuote(v) {
+                st.cfg.addLocatedDiagnostic(lineNum, col, snip, "error", "version", "Unclosed string quote in 'version'", "Example: version = \"1.0\"")
+            }
+            st.cfg.version = stripQuotes(v)
+        } else {
+            st.cfg.addLocatedDiagnostic(lineNum, 1, snip, "error", k, "Unknown top-level TOML key '" + k + "'", "Set version = \"1.0\" at top level, or place fields under [hooks], [pins], [[groups]], or [[packages]]")
+        }
+    } else if st.section == "hooks" {
+        if k != "pre_install" && k != "post_install" {
+            st.cfg.addLocatedDiagnostic(lineNum, 1, snip, "error", "hooks." + k, "Unknown hook '" + k + "'", "Supported hooks: pre_install, post_install (e.g. post_install = \"echo done\")")
+        } else {
+            if hasUnclosedQuote(v) {
+                st.cfg.addLocatedDiagnostic(lineNum, col, snip, "error", "hooks." + k, "Unclosed string quote in hook '" + k + "'", "Example: " + k + " = \"echo ok\"")
+            }
+            if k == "pre_install" { st.cfg.hooks.preInstall = stripQuotes(v) }
+            else { st.cfg.hooks.postInstall = stripQuotes(v) }
+        }
+    } else if st.section == "pins" {
+        if hasUnclosedQuote(v) {
+            st.cfg.addLocatedDiagnostic(lineNum, col, snip, "error", "pins." + k, "Unclosed string quote in pin '" + k + "'", "Example: " + k + " = \"0.4.2\"")
+        }
+        st.cfg.pins[k] = stripQuotes(v)
+    } else if st.section == "groups" && st.hasCurGroup {
+        if !isKnownGroupField(k) {
+            st.cfg.addLocatedDiagnostic(lineNum, 1, snip, "error", "groups." + k, "Unknown group field '" + k + "'", "Supported group fields: category, title, description, icon, packages")
+        } else if k == "packages" {
+            if hasUnclosedInlineList(v) {
+                st.cfg.addLocatedDiagnostic(lineNum, col, snip, "error", "groups.packages", "Unclosed TOML array '[' in group packages", "Example: packages = [\"lazygit\"]")
+            }
+            inlineIds = parseInlineList(v)
+            for j in range(len(inlineIds)) { st.curGroup.packageIds.push(inlineIds[j]) }
+        } else {
+            if hasUnclosedQuote(v) {
+                st.cfg.addLocatedDiagnostic(lineNum, col, snip, "error", "groups." + k, "Unclosed string quote in group field '" + k + "'", "Example: " + k + " = \"Team Tools\"")
+            }
+            val = stripQuotes(v)
+            if k == "category" { st.curGroup.category = val }
+            else if k == "title" { st.curGroup.title = val }
+            else if k == "description" { st.curGroup.description = val }
+            else if k == "icon" { st.curGroup.icon = val }
+        }
+    } else if st.section == "packages" && st.hasCurPkg {
+        validatePackageFieldSyntax(st.cfg, lineNum, line, k, v, true)
+        applyPackageField(st.curPkg, k, v)
+    }
+}
+
+## Parses declarative bun.toml content into a structured BunConfig with file:line:col + snippet diagnostics.
+func parseBunTomlWithSource(raw: str, homeDir: str, sourceFile: str) -> BunConfig {
+    st = YamlParseState(sourceFile)
+    lines = raw.replace("\r\n", "\n").split("\n")
+
+    for i in range(len(lines)) {
+        line = lines[i]
+        lineNum = i + 1
+        trimmed = stripInlineComment(line)
+        if trimmed == "" || trimmed.startsWith("#") { continue }
+
+        if trimmed.startsWith("[") {
+            parseTomlSectionHeader(st, lineNum, line, trimmed)
+            continue
+        }
+        kv = splitTomlKeyValue(trimmed)
+        if len(kv) != 2 {
+            st.cfg.addLocatedDiagnostic(lineNum, 1, formatSourceSnippet(line), "error", "toml", "Expected 'key = value' assignment in TOML: " + trimmed, "Example: id = \"lazygit\"")
+            continue
+        }
+        parseTomlAssignment(st, lineNum, line, kv[0], kv[1])
+    }
+
+    st.flushPendingEntities()
+    expandConfigPaths(st.cfg, homeDir)
+    return st.cfg
+}

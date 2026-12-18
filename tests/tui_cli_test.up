@@ -8,8 +8,10 @@ import term
 import CAT_SYSTEM, CAT_CLI_TOOLS, TYPE_BREW_FORMULA, STATUS_SUCCESS, STATUS_FAILED, STATUS_WAITING_ACTION, STATUS_INSTALLING, Package, PackageGroup, CheckSummary, InstallEvent, shellQuote from model
 import allDefaultGroups, allDefaultPackages, filterCatalogForOs from registry
 import ExecEnv from exec_env
-import asciiHeaderRaw, renderAsciiHeader, uiTruncate, uiPadRight, renderCheckTable, formatInstallEvents, TreeTuiModel from ui
-import formatHelpText, parseCliArgs, cmdDispatchWithEnv from commands
+import asciiHeaderRaw, renderAsciiHeader, uiTruncate, uiPadRight, renderCheckTable, formatInstallEvents from ui
+import TreeTuiModel from tui
+import formatHelpText, parseCliArgs from cli_args
+import cmdDispatchWithEnv from commands
 
 func makeCliSandbox(tag: str) -> str {
     root = path.join(file.tempDir(), "cb_tc_" + tag + "_" + str(os.pid()))

@@ -1,10 +1,28 @@
-##! Declarative bun.yaml configuration discovery, YAML parser, and catalog merging.
+##! Configuration discovery, upward project manifest resolution, loading, and catalog merging.
 
 import os
 import file
 import path
-import Package, PackageGroup, BunConfig, expandHome, listContainsStr, subStr from model
+import Package, PackageGroup, BunConfig, listContainsStr from model
 import Catalog, allDefaultGroups, allDefaultPackages, filterCatalogForOs from registry
+import parseBunYamlWithSource, parseBunTomlWithSource from config_parser
+import buildStarterBunYaml from config_serialize
+import findUpwardFile, loadEffectivePins from version_mgr
+
+## Backwards-compatible wrapper parsing bun.yaml text into a BunConfig.
+func parseBunYaml(raw: str, homeDir: str) -> BunConfig {
+    return parseBunYamlWithSource(raw, homeDir, "bun.yaml")
+}
+
+## Backwards-compatible wrapper parsing bun.toml text into a BunConfig.
+func parseBunToml(raw: str, homeDir: str) -> BunConfig {
+    return parseBunTomlWithSource(raw, homeDir, "bun.toml")
+}
+
+## Generates a clean starter bun.yaml manifest.
+func generateStarterBunYaml() -> str {
+    return buildStarterBunYaml()
+}
 
 ## Returns the ordered list of standard bun.yaml discovery paths (lowest to highest priority).
 func defaultConfigCandidates(homeDir: str) -> List<str> {
@@ -23,7 +41,7 @@ func defaultConfigCandidates(homeDir: str) -> List<str> {
     return cands
 }
 
-## Resolves the highest-priority existing configuration file path, or `""` if none exist.
+## Resolves the highest-priority existing configuration file path (including upward project discovery), or `""`.
 func findConfigFile(explicitPath: str, homeDir: str, workDir: str) -> str {
     if explicitPath != "" {
         if file.exists(explicitPath) && !file.isDir(explicitPath) {
@@ -37,21 +55,37 @@ func findConfigFile(explicitPath: str, homeDir: str, workDir: str) -> str {
         return envPath
     }
 
-    cands = List<str>()
+    # Check explicit workDir (or upward from workDir) for project-scoped configs
     if workDir != "" {
-        cands.push(path.join(workDir, "bun.yaml"))
-        cands.push(path.join(workDir, ".bun.yaml"))
-        cands.push(path.join(workDir, "coffee-bun.yaml"))
-        cands.push(path.join(workDir, "bun.toml"))
-        cands.push(path.join(workDir, ".bun.toml"))
+        projNames = List<str>()
+        projNames.push("bun.yaml")
+        projNames.push(".bun.yaml")
+        projNames.push("coffee-bun.yaml")
+        projNames.push("bun.toml")
+        projNames.push(".bun.toml")
+        for i in range(len(projNames)) {
+            p = path.join(workDir, projNames[i])
+            if file.exists(p) && !file.isDir(p) { return p }
+        }
+        upYaml = findUpwardFile(workDir, ".bun.yaml")
+        if upYaml != "" && upYaml != path.join(homeDir, ".bun.yaml") {
+            return upYaml
+        }
     } else {
-        cands.push("./bun.yaml")
-        cands.push("./.bun.yaml")
-        cands.push("./coffee-bun.yaml")
-        cands.push("./bun.toml")
-        cands.push("./.bun.toml")
+        candsLocal = List<str>()
+        candsLocal.push("./bun.yaml")
+        candsLocal.push("./.bun.yaml")
+        candsLocal.push("./coffee-bun.yaml")
+        candsLocal.push("./bun.toml")
+        candsLocal.push("./.bun.toml")
+        for i in range(len(candsLocal)) {
+            if file.exists(candsLocal[i]) && !file.isDir(candsLocal[i]) {
+                return candsLocal[i]
+            }
+        }
     }
 
+    cands = List<str>()
     if homeDir != "" {
         cands.push(path.join(homeDir, ".config/coffee-bun/bun.yaml"))
         cands.push(path.join(homeDir, ".config/coffee-bun/config.yaml"))
@@ -60,7 +94,6 @@ func findConfigFile(explicitPath: str, homeDir: str, workDir: str) -> str {
         cands.push(path.join(homeDir, ".coffee-bun.yaml"))
         cands.push(path.join(homeDir, ".bun.toml"))
     }
-
     cands.push("/etc/coffee-bun/bun.yaml")
     cands.push("/etc/coffee-bun/config.yaml")
     cands.push("/etc/coffee-bun/bun.toml")
@@ -74,629 +107,16 @@ func findConfigFile(explicitPath: str, homeDir: str, workDir: str) -> str {
     return ""
 }
 
-func countIndent(line: str) -> int {
-    n = len(line)
-    idx = 0
-    while idx < n && line.byteAt(idx) == 32 {
-        idx += 1
-    }
-    return idx
-}
-
-func stripQuotes(raw: str) -> str {
-    t = raw.trim()
-    if len(t) >= 2 {
-        first = t.byteAt(0)
-        last = t.byteAt(len(t) - 1)
-        if (first == 34 && last == 34) || (first == 39 && last == 39) {
-            return t.slice(1, len(t) - 1)
-        }
-    }
-    return t
-}
-
-func stripInlineComment(raw: str) -> str {
-    t = raw.trim()
-    if len(t) == 0 { return "" }
-    inSingle = false
-    inDouble = false
-    for i in range(len(t)) {
-        b = t.byteAt(i)
-        if b == 39 && !inDouble {
-            inSingle = !inSingle
-        } else if b == 34 && !inSingle {
-            inDouble = !inDouble
-        } else if b == 35 && !inSingle && !inDouble {
-            if i == 0 || t.byteAt(i - 1) == 32 || t.byteAt(i - 1) == 9 {
-                return subStr(t, 0, i).trim()
-            }
-        }
-    }
-    return t
-}
-
-func parseYamlBool(val: str) -> bool {
-    v = stripQuotes(val).toLower()
-    return v == "true" || v == "yes" || v == "1"
-}
-
-func parseInlineList(val: str) -> List<str> {
-    out = List<str>()
-    t = val.trim()
-    if len(t) >= 2 && t.startsWith("[") && t.endsWith("]") {
-        inner = t.slice(1, len(t) - 1).trim()
-        if inner == "" { return out }
-        parts = inner.split(",")
-        for i in range(len(parts)) {
-            item = stripQuotes(parts[i])
-            if item != "" {
-                out.push(item)
-            }
-        }
-    }
-    return out
-}
-
-func splitKeyValue(trimmed: str) -> List<str> {
-    res = List<str>()
-    colonIdx = trimmed.indexOf(":")
-    if colonIdx < 0 {
-        return res
-    }
-    k = trimmed.slice(0, colonIdx).trim()
-    v = trimmed.slice(colonIdx + 1, len(trimmed)).trim()
-    res.push(k)
-    res.push(stripInlineComment(v))
-    return res
-}
-
-func applyPackageField(p: Package, k: str, v: str) {
-    val = stripQuotes(v)
-    if k == "id" { p.id = val }
-    else if k == "name" { p.name = val }
-    else if k == "description" { p.description = val }
-    else if k == "category" { p.category = val }
-    else if k == "type" { p.pkgType = val }
-    else if k == "brew_name" { p.brewName = val }
-    else if k == "apt_name" { p.aptName = val }
-    else if k == "winget_id" { p.wingetId = val }
-    else if k == "choco_name" { p.chocoName = val }
-    else if k == "is_cask" { p.isCask = parseYamlBool(val) }
-    else if k == "binary_name" { p.binaryName = val }
-    else if k == "app_path" { p.appPath = val }
-    else if k == "git_url" { p.gitUrl = val }
-    else if k == "install_path" { p.installPath = val }
-    else if k == "check_cmd" { p.checkCmd = val }
-    else if k == "check_file" { p.checkFile = val }
-    else if k == "install_cmd" { p.installCmd = val }
-    else if k == "update_cmd" { p.updateCmd = val }
-    else if k == "requires_sudo" { p.requiresSudo = parseYamlBool(val) }
-    else if k == "sudo_snippet" { p.sudoSnippet = val }
-    else if k == "supported_os" {
-        items = parseInlineList(v)
-        for i in range(len(items)) { p.supportedOs.push(items[i]) }
-    } else if k == "dependencies" {
-        items = parseInlineList(v)
-        for i in range(len(items)) { p.dependencies.push(items[i]) }
-    }
-}
-
-func hasLeadingTab(line: str) -> bool {
-    n = len(line)
-    for i in range(n) {
-        b = line.byteAt(i)
-        if b == 9 { return true }
-        if b != 32 { return false }
-    }
-    return false
-}
-
-func hasUnclosedQuote(raw: str) -> bool {
-    t = raw.trim()
-    if len(t) == 0 { return false }
-    first = t.byteAt(0)
-    if first != 34 && first != 39 { return false }
-    if len(t) < 2 { return true }
-    return t.byteAt(len(t) - 1) != first
-}
-
-func hasUnclosedInlineList(raw: str) -> bool {
-    t = raw.trim()
-    if !t.startsWith("[") { return false }
-    return !t.endsWith("]")
-}
-
-func isValidBoolToken(val: str) -> bool {
-    v = stripQuotes(val).toLower()
-    return v == "true" || v == "false" || v == "yes" || v == "no" || v == "1" || v == "0"
-}
-
-func isKnownPackageField(k: str) -> bool {
-    return k == "id" || k == "name" || k == "description" || k == "category" || k == "type" ||
-        k == "brew_name" || k == "apt_name" || k == "winget_id" || k == "choco_name" || k == "is_cask" ||
-        k == "binary_name" || k == "app_path" || k == "git_url" || k == "install_path" || k == "check_cmd" ||
-        k == "check_file" || k == "install_cmd" || k == "update_cmd" || k == "requires_sudo" ||
-        k == "sudo_snippet" || k == "supported_os" || k == "dependencies"
-}
-
-func isKnownGroupField(k: str) -> bool {
-    return k == "category" || k == "title" || k == "description" || k == "icon" || k == "packages"
-}
-
-func validatePackageFieldSyntax(cfg: BunConfig, lineNum: int, k: str, v: str, isToml: bool) {
-    sep = ": "
-    if isToml { sep = " = " }
-    if !isKnownPackageField(k) {
-        cfg.addDiagnostic(lineNum, "error", "packages." + k, "Unknown package field '" + k + "'", "Supported fields: id, name, description, category, type, brew_name, apt_name, binary_name, install_cmd")
-        return
-    }
-    if hasUnclosedQuote(v) {
-        cfg.addDiagnostic(lineNum, "error", "packages." + k, "Unclosed string quote in '" + k + "'", "Example: " + k + sep + "\"lazygit\"")
-    }
-    if (k == "supported_os" || k == "dependencies") && hasUnclosedInlineList(v) {
-        cfg.addDiagnostic(lineNum, "error", "packages." + k, "Unclosed inline list '[' in '" + k + "'", "Example: " + k + sep + "[\"darwin\", \"linux\"]")
-    }
-    if (k == "is_cask" || k == "requires_sudo") && !isValidBoolToken(v) {
-        cfg.addDiagnostic(lineNum, "error", "packages." + k, "Invalid boolean value '" + stripQuotes(v) + "' for '" + k + "'", "Example: " + k + sep + "true")
-    }
-}
-
-func splitTomlKeyValue(trimmed: str) -> List<str> {
-    res = List<str>()
-    eqIdx = trimmed.indexOf("=")
-    if eqIdx < 0 {
-        return res
-    }
-    k = trimmed.slice(0, eqIdx).trim()
-    v = trimmed.slice(eqIdx + 1, len(trimmed)).trim()
-    res.push(k)
-    res.push(stripInlineComment(v))
-    return res
-}
-
-## Parses declarative bun.yaml content into a structured BunConfig with line-numbered diagnostics.
-func parseBunYaml(raw: str, homeDir: str) -> BunConfig {
-    cfg = BunConfig()
-    normalized = raw.replace("\r\n", "\n")
-    lines = normalized.split("\n")
-
-    section = ""
-    subListField = ""
-    blockTarget = ""
-    blockIndent = -1
-    blockBuf = StrBuf()
-
-    hasCurGroup = false
-    curGroup = PackageGroup("", "", "", "")
-    hasCurPkg = false
-    curPkg = Package("", "", "", "", "")
-    curPkgLine = 0
-
-    i = 0
-    while i < len(lines) {
-        line = lines[i]
-        lineNum = i + 1
-        indent = countIndent(line)
-        trimmed = line.trim()
-
-        if blockTarget != "" {
-            if trimmed == "" {
-                blockBuf.append("\n")
-                i += 1
-                continue
-            }
-            if blockIndent < 0 {
-                blockIndent = indent
-            }
-            if indent >= blockIndent {
-                blockBuf.append(subStr(line, blockIndent, len(line)) + "\n")
-                i += 1
-                continue
-            }
-            blockVal = blockBuf.str().trim()
-            if blockTarget == "pre_install" { cfg.hooks.preInstall = blockVal }
-            else if blockTarget == "post_install" { cfg.hooks.postInstall = blockVal }
-            else if blockTarget == "install_cmd" && hasCurPkg { curPkg.installCmd = blockVal }
-            else if blockTarget == "update_cmd" && hasCurPkg { curPkg.updateCmd = blockVal }
-            blockTarget = ""
-            blockIndent = -1
-            blockBuf = StrBuf()
-        }
-
-        if trimmed == "" || trimmed.startsWith("#") {
-            i += 1
-            continue
-        }
-
-        if hasLeadingTab(line) {
-            cfg.addDiagnostic(lineNum, "error", "indent", "Tab indentation is not allowed in YAML", "Replace leading tabs with 2 spaces, e.g. '  - id: lazygit'")
-            i += 1
-            continue
-        }
-
-        if indent == 0 {
-            if hasCurGroup {
-                cfg.groups.push(curGroup)
-                hasCurGroup = false
-            }
-            if hasCurPkg {
-                cfg.packages.push(curPkg)
-                cfg.pkgLineNumbers.push(curPkgLine)
-                hasCurPkg = false
-            }
-            subListField = ""
-            kv = splitKeyValue(trimmed)
-            if len(kv) != 2 {
-                if trimmed.contains("=") || trimmed.startsWith("[") {
-                    cfg.addDiagnostic(lineNum, "error", "syntax", "TOML-style syntax found inside YAML config: " + trimmed, "Use YAML 'key: value' syntax (e.g. version: \"1.0\") or use a bun.toml file")
-                } else {
-                    cfg.addDiagnostic(lineNum, "error", "syntax", "Expected 'key: value' mapping at top level: " + trimmed, "Example: version: \"1.0\" or packages:")
-                }
-                i += 1
-                continue
-            }
-            k = kv[0]
-            v = kv[1]
-            if k == "version" {
-                if hasUnclosedQuote(v) {
-                    cfg.addDiagnostic(lineNum, "error", "version", "Unclosed string quote in 'version'", "Example: version: \"1.0\"")
-                }
-                cfg.version = stripQuotes(v)
-                section = ""
-            } else if k == "hooks" {
-                section = "hooks"
-            } else if k == "groups" {
-                section = "groups"
-            } else if k == "packages" {
-                section = "packages"
-            } else {
-                cfg.addDiagnostic(lineNum, "error", k, "Unknown top-level key '" + k + "'", "Supported top-level keys: version, hooks, groups, packages")
-                section = ""
-            }
-            i += 1
-            continue
-        }
-
-        if section == "hooks" {
-            kv = splitKeyValue(trimmed)
-            if len(kv) != 2 {
-                cfg.addDiagnostic(lineNum, "error", "hooks", "Expected 'key: value' inside hooks section: " + trimmed, "Example:   post_install: \"echo done\"")
-                i += 1
-                continue
-            }
-            hk = kv[0]
-            hv = kv[1]
-            if hk != "pre_install" && hk != "post_install" {
-                cfg.addDiagnostic(lineNum, "error", "hooks." + hk, "Unknown hook '" + hk + "'", "Supported hooks: pre_install, post_install (e.g. post_install: \"echo done\")")
-            } else if hv == "|" || hv == "|-" || hv == ">" {
-                blockTarget = hk
-                blockIndent = -1
-                blockBuf = StrBuf()
-            } else {
-                if hasUnclosedQuote(hv) {
-                    cfg.addDiagnostic(lineNum, "error", "hooks." + hk, "Unclosed string quote in hook '" + hk + "'", "Example:   " + hk + ": \"echo ok\"")
-                }
-                if hk == "pre_install" {
-                    cfg.hooks.preInstall = stripQuotes(hv)
-                } else {
-                    cfg.hooks.postInstall = stripQuotes(hv)
-                }
-            }
-            i += 1
-            continue
-        }
-
-        if section == "groups" {
-            if trimmed.startsWith("- ") && indent <= 4 {
-                if hasCurGroup {
-                    cfg.groups.push(curGroup)
-                }
-                curGroup = PackageGroup("", "", "", "")
-                hasCurGroup = true
-                subListField = ""
-                rest = subStr(trimmed, 2, len(trimmed)).trim()
-                kv = splitKeyValue(rest)
-                if len(kv) == 2 {
-                    gk = kv[0]
-                    gvRaw = kv[1]
-                    if !isKnownGroupField(gk) {
-                        cfg.addDiagnostic(lineNum, "error", "groups." + gk, "Unknown group field '" + gk + "'", "Supported group fields: category, title, description, icon, packages")
-                    } else {
-                        if hasUnclosedQuote(gvRaw) {
-                            cfg.addDiagnostic(lineNum, "error", "groups." + gk, "Unclosed string quote in group field '" + gk + "'", "Example:   - category: \"Team Tools\"")
-                        }
-                        gv = stripQuotes(gvRaw)
-                        if gk == "category" { curGroup.category = gv }
-                        else if gk == "title" { curGroup.title = gv }
-                        else if gk == "description" { curGroup.description = gv }
-                        else if gk == "icon" { curGroup.icon = gv }
-                    }
-                } else {
-                    cfg.addDiagnostic(lineNum, "error", "groups", "Expected group key/value after '-': " + trimmed, "Example:   - category: \"Team Tools\"")
-                }
-            } else if trimmed.startsWith("- ") && subListField == "packages" && hasCurGroup {
-                pid = stripQuotes(subStr(trimmed, 2, len(trimmed)))
-                if pid != "" {
-                    curGroup.packageIds.push(pid)
-                }
-            } else if hasCurGroup {
-                kv = splitKeyValue(trimmed)
-                if len(kv) != 2 {
-                    cfg.addDiagnostic(lineNum, "error", "groups", "Expected 'key: value' in group definition: " + trimmed, "Example:     title: \"Team Tools\"")
-                } else {
-                    gk = kv[0]
-                    gv = kv[1]
-                    if !isKnownGroupField(gk) {
-                        cfg.addDiagnostic(lineNum, "error", "groups." + gk, "Unknown group field '" + gk + "'", "Supported group fields: category, title, description, icon, packages")
-                    } else if gk == "packages" {
-                        subListField = "packages"
-                        if hasUnclosedInlineList(gv) {
-                            cfg.addDiagnostic(lineNum, "error", "groups.packages", "Unclosed inline list '[' in group packages", "Example:     packages: [lazygit, zoxide]")
-                        }
-                        inlineIds = parseInlineList(gv)
-                        for j in range(len(inlineIds)) {
-                            curGroup.packageIds.push(inlineIds[j])
-                        }
-                    } else {
-                        subListField = ""
-                        if hasUnclosedQuote(gv) {
-                            cfg.addDiagnostic(lineNum, "error", "groups." + gk, "Unclosed string quote in group field '" + gk + "'", "Example:     " + gk + ": \"Team Tools\"")
-                        }
-                        val = stripQuotes(gv)
-                        if gk == "category" { curGroup.category = val }
-                        else if gk == "title" { curGroup.title = val }
-                        else if gk == "description" { curGroup.description = val }
-                        else if gk == "icon" { curGroup.icon = val }
-                    }
-                }
-            }
-            i += 1
-            continue
-        }
-
-        if section == "packages" {
-            if trimmed.startsWith("- ") && indent <= 4 {
-                if hasCurPkg {
-                    cfg.packages.push(curPkg)
-                    cfg.pkgLineNumbers.push(curPkgLine)
-                }
-                curPkg = Package("", "", "", "", "")
-                hasCurPkg = true
-                curPkgLine = lineNum
-                subListField = ""
-                rest = subStr(trimmed, 2, len(trimmed)).trim()
-                kv = splitKeyValue(rest)
-                if len(kv) == 2 {
-                    validatePackageFieldSyntax(cfg, lineNum, kv[0], kv[1], false)
-                    applyPackageField(curPkg, kv[0], kv[1])
-                } else {
-                    cfg.addDiagnostic(lineNum, "error", "packages", "Expected package key/value after '-': " + trimmed, "Example:   - id: lazygit")
-                }
-            } else if trimmed.startsWith("- ") && hasCurPkg {
-                item = stripQuotes(subStr(trimmed, 2, len(trimmed)))
-                if item != "" {
-                    if subListField == "supported_os" { curPkg.supportedOs.push(item) }
-                    else if subListField == "dependencies" { curPkg.dependencies.push(item) }
-                }
-            } else if hasCurPkg {
-                kv = splitKeyValue(trimmed)
-                if len(kv) != 2 {
-                    cfg.addDiagnostic(lineNum, "error", "packages", "Expected 'key: value' in package definition: " + trimmed, "Example:     name: \"Lazygit\"")
-                } else {
-                    pk = kv[0]
-                    pv = kv[1]
-                    if pv == "|" || pv == "|-" || pv == ">" {
-                        if pk != "install_cmd" && pk != "update_cmd" {
-                            validatePackageFieldSyntax(cfg, lineNum, pk, pv, false)
-                        }
-                        blockTarget = pk
-                        blockIndent = -1
-                        blockBuf = StrBuf()
-                        subListField = ""
-                    } else {
-                        validatePackageFieldSyntax(cfg, lineNum, pk, pv, false)
-                        if pk == "supported_os" || pk == "dependencies" {
-                            subListField = pk
-                        } else {
-                            subListField = ""
-                        }
-                        applyPackageField(curPkg, pk, pv)
-                    }
-                }
-            }
-            i += 1
-            continue
-        }
-
-        i += 1
-    }
-
-    if blockTarget != "" {
-        blockVal = blockBuf.str().trim()
-        if blockTarget == "pre_install" { cfg.hooks.preInstall = blockVal }
-        else if blockTarget == "post_install" { cfg.hooks.postInstall = blockVal }
-        else if blockTarget == "install_cmd" && hasCurPkg { curPkg.installCmd = blockVal }
-        else if blockTarget == "update_cmd" && hasCurPkg { curPkg.updateCmd = blockVal }
-    }
-    if hasCurGroup {
-        cfg.groups.push(curGroup)
-    }
-    if hasCurPkg {
-        cfg.packages.push(curPkg)
-        cfg.pkgLineNumbers.push(curPkgLine)
-    }
-
-    if homeDir != "" {
-        for pi in range(len(cfg.packages)) {
-            p = cfg.packages[pi]
-            p.installPath = expandHome(p.installPath, homeDir)
-            p.checkFile = expandHome(p.checkFile, homeDir)
-            p.appPath = expandHome(p.appPath, homeDir)
-        }
-    }
-
-    return cfg
-}
-
-## Parses declarative bun.toml content into a structured BunConfig with line-numbered diagnostics.
-func parseBunToml(raw: str, homeDir: str) -> BunConfig {
-    cfg = BunConfig()
-    normalized = raw.replace("\r\n", "\n")
-    lines = normalized.split("\n")
-
-    section = ""
-    hasCurGroup = false
-    curGroup = PackageGroup("", "", "", "")
-    hasCurPkg = false
-    curPkg = Package("", "", "", "", "")
-    curPkgLine = 0
-
-    for i in range(len(lines)) {
-        lineNum = i + 1
-        trimmed = stripInlineComment(lines[i])
-        if trimmed == "" || trimmed.startsWith("#") {
-            continue
-        }
-
-        if trimmed.startsWith("[") {
-            if trimmed.startsWith("[[") {
-                if !trimmed.endsWith("]]") {
-                    cfg.addDiagnostic(lineNum, "error", "toml", "Unclosed TOML array-of-tables header: " + trimmed, "Example: [[packages]] or [[groups]]")
-                    continue
-                }
-                secName = subStr(trimmed, 2, len(trimmed) - 2).trim()
-                if hasCurGroup {
-                    cfg.groups.push(curGroup)
-                    hasCurGroup = false
-                }
-                if hasCurPkg {
-                    cfg.packages.push(curPkg)
-                    cfg.pkgLineNumbers.push(curPkgLine)
-                    hasCurPkg = false
-                }
-                if secName == "packages" {
-                    section = "packages"
-                    curPkg = Package("", "", "", "", "")
-                    hasCurPkg = true
-                    curPkgLine = lineNum
-                } else if secName == "groups" {
-                    section = "groups"
-                    curGroup = PackageGroup("", "", "", "")
-                    hasCurGroup = true
-                } else {
-                    cfg.addDiagnostic(lineNum, "error", "toml", "Unknown TOML table array '[[" + secName + "]]'", "Use [[packages]] or [[groups]]")
-                    section = ""
-                }
-                continue
-            }
-
-            if !trimmed.endsWith("]") {
-                cfg.addDiagnostic(lineNum, "error", "toml", "Unclosed TOML table header: " + trimmed, "Example: [hooks]")
-                continue
-            }
-            secName = subStr(trimmed, 1, len(trimmed) - 1).trim()
-            if hasCurGroup {
-                cfg.groups.push(curGroup)
-                hasCurGroup = false
-            }
-            if hasCurPkg {
-                cfg.packages.push(curPkg)
-                cfg.pkgLineNumbers.push(curPkgLine)
-                hasCurPkg = false
-            }
-            if secName == "hooks" {
-                section = "hooks"
-            } else {
-                cfg.addDiagnostic(lineNum, "error", "toml", "Unknown TOML section '[" + secName + "]'", "Supported sections: [hooks], [[groups]], [[packages]]")
-                section = ""
-            }
-            continue
-        }
-
-        kv = splitTomlKeyValue(trimmed)
-        if len(kv) != 2 {
-            cfg.addDiagnostic(lineNum, "error", "toml", "Expected 'key = value' assignment in TOML: " + trimmed, "Example: id = \"lazygit\"")
-            continue
-        }
-        k = kv[0]
-        v = kv[1]
-
-        if section == "" {
-            if k == "version" {
-                if hasUnclosedQuote(v) {
-                    cfg.addDiagnostic(lineNum, "error", "version", "Unclosed string quote in 'version'", "Example: version = \"1.0\"")
-                }
-                cfg.version = stripQuotes(v)
-            } else {
-                cfg.addDiagnostic(lineNum, "error", k, "Unknown top-level TOML key '" + k + "'", "Set version = \"1.0\" at top level, or place fields under [hooks], [[groups]], or [[packages]]")
-            }
-        } else if section == "hooks" {
-            if k != "pre_install" && k != "post_install" {
-                cfg.addDiagnostic(lineNum, "error", "hooks." + k, "Unknown hook '" + k + "'", "Supported hooks: pre_install, post_install (e.g. post_install = \"echo done\")")
-            } else {
-                if hasUnclosedQuote(v) {
-                    cfg.addDiagnostic(lineNum, "error", "hooks." + k, "Unclosed string quote in hook '" + k + "'", "Example: " + k + " = \"echo ok\"")
-                }
-                if k == "pre_install" { cfg.hooks.preInstall = stripQuotes(v) }
-                else { cfg.hooks.postInstall = stripQuotes(v) }
-            }
-        } else if section == "groups" && hasCurGroup {
-            if !isKnownGroupField(k) {
-                cfg.addDiagnostic(lineNum, "error", "groups." + k, "Unknown group field '" + k + "'", "Supported group fields: category, title, description, icon, packages")
-            } else if k == "packages" {
-                if hasUnclosedInlineList(v) {
-                    cfg.addDiagnostic(lineNum, "error", "groups.packages", "Unclosed TOML array '[' in group packages", "Example: packages = [\"lazygit\"]")
-                }
-                inlineIds = parseInlineList(v)
-                for j in range(len(inlineIds)) {
-                    curGroup.packageIds.push(inlineIds[j])
-                }
-            } else {
-                if hasUnclosedQuote(v) {
-                    cfg.addDiagnostic(lineNum, "error", "groups." + k, "Unclosed string quote in group field '" + k + "'", "Example: " + k + " = \"Team Tools\"")
-                }
-                val = stripQuotes(v)
-                if k == "category" { curGroup.category = val }
-                else if k == "title" { curGroup.title = val }
-                else if k == "description" { curGroup.description = val }
-                else if k == "icon" { curGroup.icon = val }
-            }
-        } else if section == "packages" && hasCurPkg {
-            validatePackageFieldSyntax(cfg, lineNum, k, v, true)
-            applyPackageField(curPkg, k, v)
-        }
-    }
-
-    if hasCurGroup {
-        cfg.groups.push(curGroup)
-    }
-    if hasCurPkg {
-        cfg.packages.push(curPkg)
-        cfg.pkgLineNumbers.push(curPkgLine)
-    }
-
-    if homeDir != "" {
-        for pi in range(len(cfg.packages)) {
-            p = cfg.packages[pi]
-            p.installPath = expandHome(p.installPath, homeDir)
-            p.checkFile = expandHome(p.checkFile, homeDir)
-            p.appPath = expandHome(p.appPath, homeDir)
-        }
-    }
-
-    return cfg
-}
-
-## Loads and parses a bun.yaml or bun.toml file from disk.
+## Loads and parses a bun.yaml or bun.toml file from disk, preserving its source filename for diagnostics.
 func loadConfigFile(filePath: str, homeDir: str) -> BunConfig {
     if filePath == "" || !file.exists(filePath) {
         return BunConfig()
     }
     raw = file.readAll(filePath)
     if filePath.toLower().endsWith(".toml") {
-        return parseBunToml(raw, homeDir)
+        return parseBunTomlWithSource(raw, homeDir, filePath)
     }
-    return parseBunYaml(raw, homeDir)
+    return parseBunYamlWithSource(raw, homeDir, filePath)
 }
 
 ## Applies non-empty fields from `ov` onto a clone of `base`.
@@ -723,9 +143,16 @@ func overridePackage(base: Package, ov: Package) -> Package {
     if ov.checkFile != "" { out.checkFile = ov.checkFile }
     if ov.installCmd != "" { out.installCmd = ov.installCmd }
     if ov.updateCmd != "" { out.updateCmd = ov.updateCmd }
+    if ov.artifactUrl != "" { out.artifactUrl = ov.artifactUrl }
+    if ov.sha256 != "" { out.sha256 = ov.sha256 }
+    if ov.pinnedVersion != "" { out.pinnedVersion = ov.pinnedVersion }
     if len(ov.dependencies) > 0 {
         out.dependencies = List<str>()
         for j in range(len(ov.dependencies)) { out.dependencies.push(ov.dependencies[j]) }
+    }
+    if len(ov.conflictsWith) > 0 {
+        out.conflictsWith = List<str>()
+        for c in range(len(ov.conflictsWith)) { out.conflictsWith.push(ov.conflictsWith[c]) }
     }
     if ov.requiresSudo { out.requiresSudo = true }
     if ov.sudoSnippet != "" { out.sudoSnippet = ov.sudoSnippet }
@@ -766,12 +193,8 @@ func mergeWithDefaults(defaultGroups: List<PackageGroup>, defaultPkgs: List<Pack
             mergedPkgs[idx] = overridePackage(mergedPkgs[idx], cp)
         } else {
             added = cp.clone()
-            if added.category == "" {
-                added.category = "Company & Custom Tools"
-            }
-            if added.name == "" {
-                added.name = added.id
-            }
+            if added.category == "" { added.category = "Company & Custom Tools" }
+            if added.name == "" { added.name = added.id }
             pkgIdxMap[added.id] = len(mergedPkgs)
             mergedPkgs.push(added)
         }
@@ -814,8 +237,7 @@ func mergeWithDefaults(defaultGroups: List<PackageGroup>, defaultPkgs: List<Pack
                 mergedPkgs[pIdx].category = tCat
             }
             if groupIdxMap.has(tCat) {
-                gIdx = groupIdxMap[tCat]
-                mergedGroups[gIdx].packageIds.push(cid)
+                mergedGroups[groupIdxMap[tCat]].packageIds.push(cid)
             } else {
                 ng = PackageGroup(tCat, tCat, "Organization-specific or project-defined developer tools", "[custom]")
                 ng.packageIds.push(cid)
@@ -829,50 +251,42 @@ func mergeWithDefaults(defaultGroups: List<PackageGroup>, defaultPkgs: List<Pack
     return Catalog(mergedGroups, mergedPkgs, "", cfg)
 }
 
-## Generates a clean, ready-to-customize starter bun.yaml manifest for `bun init`.
-func generateStarterBunYaml() -> str {
-    return "# Coffee Bun declarative workstation manifest (bun.yaml)\n" +
-        "# Validate with: bun -C ./bun.yaml validate\n" +
-        "# Preview install: bun -C ./bun.yaml --dry-run install\n\n" +
-        "version: \"1.0\"\n\n" +
-        "hooks:\n" +
-        "  pre_install: \"echo '[bun] preparing workstation...'\"\n" +
-        "  post_install: \"echo '[bun] workstation setup complete!'\"\n\n" +
-        "groups:\n" +
-        "  - category: \"Team Custom Tools\"\n" +
-        "    title: \"Team Custom Tools\"\n" +
-        "    description: \"Project-specific CLI tools and dotfiles managed via bun.yaml\"\n" +
-        "    icon: \"[team]\"\n" +
-        "    packages: [lazygit]\n\n" +
-        "packages:\n" +
-        "  - id: lazygit\n" +
-        "    name: \"Lazygit\"\n" +
-        "    description: \"Simple terminal UI for git commands\"\n" +
-        "    category: \"Team Custom Tools\"\n" +
-        "    type: \"brew_formula\"\n" +
-        "    brew_name: \"lazygit\"\n" +
-        "    apt_name: \"lazygit\"\n" +
-        "    winget_id: \"JesseDuffield.lazygit\"\n" +
-        "    choco_name: \"lazygit\"\n" +
-        "    binary_name: \"lazygit\"\n"
+func applyProjectPinsToCatalog(cat: Catalog, homeDir: str, workDir: str) {
+    pins = loadEffectivePins(homeDir, workDir, cat.config.pins)
+    if len(pins) == 0 { return }
+    pinMap = Map<str, str>()
+    for i in range(len(pins)) {
+        pinMap[pins[i].tool] = pins[i].version
+    }
+    for i in range(len(cat.packages)) {
+        p = cat.packages[i]
+        if pinMap.has(p.id) {
+            p.pinnedVersion = pinMap[p.id]
+        } else if p.binaryName != "" && pinMap.has(p.binaryName) {
+            p.pinnedVersion = pinMap[p.binaryName]
+        }
+    }
 }
 
-## Loads the unfiltered catalog merged with any discovered bun.yaml file (used by `bun validate`).
+## Loads the unfiltered catalog merged with any discovered bun.yaml/bun.toml file (used by `bun validate`).
 func loadUnfilteredCatalog(explicitConfigPath: str, homeDir: str, workDir: str, plat: str) -> Catalog {
     defGroups = allDefaultGroups()
     defPkgs = allDefaultPackages(homeDir, plat)
     cfgPath = findConfigFile(explicitConfigPath, homeDir, workDir)
     if cfgPath == "" {
-        return Catalog(defGroups, defPkgs, "", BunConfig())
+        cat = Catalog(defGroups, defPkgs, "", BunConfig())
+        applyProjectPinsToCatalog(cat, homeDir, workDir)
+        return cat
     }
     cfg = loadConfigFile(cfgPath, homeDir)
     merged = mergeWithDefaults(defGroups, defPkgs, cfg)
     merged.configPath = cfgPath
     merged.config = cfg
+    applyProjectPinsToCatalog(merged, homeDir, workDir)
     return merged
 }
 
-## Loads the effective OS-filtered catalog merged with any discovered bun.yaml file.
+## Loads the effective OS-filtered catalog merged with any discovered bun.yaml/bun.toml and `.tool-versions` pins.
 func loadEffectiveCatalog(explicitConfigPath: str, homeDir: str, workDir: str, plat: str) -> Catalog {
     defGroups = allDefaultGroups()
     defPkgs = allDefaultPackages(homeDir, plat)
@@ -880,6 +294,7 @@ func loadEffectiveCatalog(explicitConfigPath: str, homeDir: str, workDir: str, p
     if cfgPath == "" {
         cat = filterCatalogForOs(defGroups, defPkgs, plat)
         cat.configPath = ""
+        applyProjectPinsToCatalog(cat, homeDir, workDir)
         return cat
     }
     cfg = loadConfigFile(cfgPath, homeDir)
@@ -887,5 +302,6 @@ func loadEffectiveCatalog(explicitConfigPath: str, homeDir: str, workDir: str, p
     filtered = filterCatalogForOs(merged.groups, merged.packages, plat)
     filtered.configPath = cfgPath
     filtered.config = cfg
+    applyProjectPinsToCatalog(filtered, homeDir, workDir)
     return filtered
 }

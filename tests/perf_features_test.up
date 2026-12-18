@@ -15,7 +15,8 @@ import planDryRunInstallAnnotated, planDryRunUpdate from installer
 import runDoctorDiagnosticsWithOptions, formatDoctorReport, formatDoctorReportJson from doctor
 import validateCatalog, formatValidationReportJson, renderCatalogListJson from catalog_validator
 import filterCheckPackages, renderCheckJson from ui
-import parseCliArgs, cmdDispatchWithEnv from commands
+import parseCliArgs from cli_args
+import cmdDispatchWithEnv from commands
 
 func makePerfSandbox(tag: str) -> str {
     root = path.join(file.tempDir(), "cb_pf_" + tag + "_" + str(os.pid()))

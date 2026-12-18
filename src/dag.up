@@ -1,0 +1,164 @@
+##! Dependency DAG resolver: topological ordering, cycle path diagnostics, conflict detection, and reverse-dependency queries.
+
+import Package, listContainsStr from model
+
+## Result of resolving a dependency graph and conflict set for a batch of packages.
+class DagResult {
+    ordered: List<Package>
+    errors: List<str>
+    cyclePath: List<str>
+    conflicts: List<str>
+
+    func init() {
+        this.ordered = List<Package>()
+        this.errors = List<str>()
+        this.cyclePath = List<str>()
+        this.conflicts = List<str>()
+    }
+
+    ## Returns true when zero cycle, missing-dependency, or conflict errors occurred.
+    func isOk() -> bool {
+        return len(this.errors) == 0 && len(this.conflicts) == 0
+    }
+}
+
+func buildPkgMap(pkgs: List<Package>) -> Map<str, int> {
+    m = Map<str, int>()
+    for i in range(len(pkgs)) {
+        m[pkgs[i].id] = i
+    }
+    return m
+}
+
+func dfsVisit(
+    pkgs: List<Package>,
+    idToIdx: Map<str, int>,
+    curId: str,
+    state: Map<str, int>,
+    stack: List<str>,
+    onlyMissing: bool,
+    res: DagResult
+) {
+    if !idToIdx.has(curId) {
+        return
+    }
+    curState = 0
+    if state.has(curId) { curState = state[curId] }
+    if curState == 2 {
+        return
+    }
+    if curState == 1 {
+        cycle = List<str>()
+        started = false
+        for si in range(len(stack)) {
+            if stack[si] == curId { started = true }
+            if started { cycle.push(stack[si]) }
+        }
+        cycle.push(curId)
+        res.cyclePath = cycle
+        msg = "Circular dependency detected: " + cycle.join(" -> ")
+        if !listContainsStr(res.errors, msg) {
+            res.errors.push(msg)
+        }
+        return
+    }
+
+    state[curId] = 1
+    stack.push(curId)
+
+    pkg = pkgs[idToIdx[curId]]
+    for di in range(len(pkg.dependencies)) {
+        depId = pkg.dependencies[di]
+        if !idToIdx.has(depId) {
+            errMsg = "Package '" + curId + "' depends on unknown package '" + depId + "'"
+            if !listContainsStr(res.errors, errMsg) {
+                res.errors.push(errMsg)
+            }
+            continue
+        }
+        depPkg = pkgs[idToIdx[depId]]
+        if !onlyMissing || !depPkg.installed {
+            dfsVisit(pkgs, idToIdx, depId, state, stack, onlyMissing, res)
+        }
+    }
+
+    stack.pop()
+    state[curId] = 2
+    if !onlyMissing || !pkg.installed {
+        res.ordered.push(pkg)
+    }
+}
+
+## Checks mutual and asymmetric `conflicts_with` declarations between `planned` and already-installed packages.
+func detectPackageConflicts(pkgs: List<Package>, planned: List<Package>, res: DagResult) {
+    activeIds = Map<str, bool>()
+    for i in range(len(pkgs)) {
+        if pkgs[i].installed {
+            activeIds[pkgs[i].id] = true
+        }
+    }
+    plannedIds = Map<str, bool>()
+    for i in range(len(planned)) {
+        plannedIds[planned[i].id] = true
+        activeIds[planned[i].id] = true
+    }
+
+    # Check outgoing conflicts from every planned package
+    for i in range(len(planned)) {
+        p = planned[i]
+        for ci in range(len(p.conflictsWith)) {
+            cid = p.conflictsWith[ci]
+            if cid == "" || cid == p.id { continue }
+            if activeIds.has(cid) {
+                msg = "Conflict: '" + p.id + "' conflicts with '" + cid + "'"
+                if !listContainsStr(res.conflicts, msg) {
+                    res.conflicts.push(msg)
+                }
+            }
+        }
+    }
+
+    # Check incoming conflicts from already-installed packages toward planned packages
+    for i in range(len(pkgs)) {
+        inst = pkgs[i]
+        if !inst.installed || plannedIds.has(inst.id) { continue }
+        for ci in range(len(inst.conflictsWith)) {
+            cid = inst.conflictsWith[ci]
+            if plannedIds.has(cid) {
+                msg = "Conflict: installed '" + inst.id + "' conflicts with '" + cid + "'"
+                if !listContainsStr(res.conflicts, msg) {
+                    res.conflicts.push(msg)
+                }
+            }
+        }
+    }
+}
+
+## Resolves dependencies in topological install order, detecting cycles and conflicts.
+func resolveDependencyDag(pkgs: List<Package>, selected: List<Package>, onlyMissing: bool) -> DagResult {
+    res = DagResult()
+    idToIdx = buildPkgMap(pkgs)
+    state = Map<str, int>()
+    stack = List<str>()
+
+    for i in range(len(selected)) {
+        dfsVisit(pkgs, idToIdx, selected[i].id, state, stack, onlyMissing, res)
+    }
+
+    detectPackageConflicts(pkgs, res.ordered, res)
+    return res
+}
+
+## Returns IDs of packages in `pkgs` that depend on `targetId` (optionally limited to installed dependents).
+func findReverseDependencies(pkgs: List<Package>, targetId: str, onlyInstalled: bool) -> List<str> {
+    dependents = List<str>()
+    for i in range(len(pkgs)) {
+        p = pkgs[i]
+        if p.id == targetId { continue }
+        if onlyInstalled && !p.installed { continue }
+        if listContainsStr(p.dependencies, targetId) {
+            dependents.push(p.id)
+        }
+    }
+    return dependents
+}

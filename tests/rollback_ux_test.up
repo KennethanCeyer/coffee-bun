@@ -11,10 +11,12 @@ import allDefaultGroups, allDefaultPackages from registry
 import parseBunYaml, parseBunToml, loadConfigFile, findConfigFile from yaml_config
 import validateCatalog, validateBunConfigOverlay, formatValidationReport, formatValidationReportJson from catalog_validator
 import ExecEnv from exec_env
-import atomicCopyFile, atomicSwapBinary, SnapshotTransaction, installPackage, installPackages, updatePackages from installer
+import atomicCopyFile, atomicSwapBinary, SnapshotTransaction from tx_rollback
+import installPackage, installPackages, updatePackages from installer
 import atomicWriteText from shell_cfg
 import resolveColorPreference, isInteractiveTerminal, renderStatusJson, renderOutdatedJson from ui
-import editDistance, suggestCommand, suggestBrewAction, suggestPackageTarget, generateCompletionScript, cmdDispatchWithEnv from commands
+import editDistance, suggestCommand, suggestBrewAction, suggestPackageTarget, generateCompletionScript from cli_args
+import cmdDispatchWithEnv from commands
 
 func makeUxSandbox(tag: str) -> str {
     root = path.join(file.tempDir(), "cb_ux_" + tag + "_" + str(os.pid()))

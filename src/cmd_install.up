@@ -1,0 +1,262 @@
+##! Subcommand handlers for install, upgrade/update, remove, lock, sync, and cleanup.
+
+import file
+import io
+import term
+import Package, InstallEvent, STATUS_FAILED, jsonEscape from model
+import ExecEnv from exec_env
+import Catalog, findUnknownTargets, selectCandidatePackagesForCheck, selectInstallTargets, selectOutdatedUpdateTargets from registry
+import checkAllPackages from checker
+import resolveDependencyDag from dag
+import installPackages, updatePackages, removePackage, countFailedEvents, planDryRunInstallAnnotated, planDryRunUpdate from installer
+import defaultLockfilePath, buildLockfileFromCatalog, readLockfile, writeLockfile, verifyFrozenLockfile, syncPackagesFromLockfile from lockfile
+import cleanupOrphanedCaches from version_mgr
+import ParsedCli, suggestPackageTarget from cli_args
+import renderAsciiHeader, formatInstallEvents, formatInstallEventsJson from ui
+
+func printUnknownTargetError(unknown: List<str>, pkgs: List<Package>, jsonMode: bool) {
+    sugg = suggestPackageTarget(unknown[0], pkgs)
+    if jsonMode {
+        io.print("{\"ok\":false,\"error\":\"Unknown package or category: " + jsonEscape(unknown.join(", ")) + "\",\"suggestion\":\"" + jsonEscape(sugg) + "\"}\n")
+        return
+    }
+    if sugg != "" {
+        io.print("  " + term.red("[FAIL]") + " Unknown package or category: " + unknown.join(", ") + ". Did you mean '" + sugg + "'? (run bun list)\n")
+    } else {
+        io.print("  " + term.red("[FAIL]") + " Unknown package or category: " + unknown.join(", ") + " (run bun list)\n")
+    }
+}
+
+## Handles `bun install [all|domain|id..]` with DAG cycle/conflict validation, SHA-256 verification, and rollback.
+func handleInstallCmd(parsed: ParsedCli, env: ExecEnv, cat: Catalog) -> int {
+    if !parsed.allFlag && len(parsed.rest) > 0 {
+        unknown = findUnknownTargets(cat.packages, parsed.rest)
+        if len(unknown) > 0 {
+            printUnknownTargetError(unknown, cat.packages, parsed.jsonFlag)
+            return 1
+        }
+    }
+
+    candidates = selectCandidatePackagesForCheck(cat.packages, parsed.rest, parsed.allFlag)
+    checkAllPackages(env, candidates)
+    targets = selectInstallTargets(candidates, parsed.rest, parsed.allFlag)
+
+    # Validate DAG cycles and conflicts across the full catalog before mutating anything
+    dag = resolveDependencyDag(cat.packages, targets, true)
+    if !dag.isOk() {
+        if parsed.jsonFlag {
+            io.print("{\"action\":\"install\",\"ok\":false,\"errors\":[\"" + jsonEscape(dag.errors.join("; ")) + "\"],\"conflicts\":[\"" + jsonEscape(dag.conflicts.join("; ")) + "\"]}\n")
+        } else {
+            for ei in range(len(dag.errors)) { io.print("  " + term.red("[FAIL]") + " " + dag.errors[ei] + "\n") }
+            for ci in range(len(dag.conflicts)) { io.print("  " + term.red("[FAIL]") + " " + dag.conflicts[ci] + "\n") }
+        }
+        return 1
+    }
+
+    if len(targets) == 0 {
+        if parsed.jsonFlag {
+            io.print(formatInstallEventsJson("install", List<InstallEvent>(), parsed.dryRunFlag))
+        } else {
+            io.print("\n  " + term.green("[OK]") + " Everything is already installed! No action needed.\n\n")
+        }
+        return 0
+    }
+
+    if parsed.dryRunFlag {
+        dryEvents = planDryRunInstallAnnotated(env, targets, parsed.rest, cat.config.hooks)
+        if parsed.jsonFlag {
+            io.print(formatInstallEventsJson("install", dryEvents, true))
+        } else {
+            io.print("\n  [dry-run] Planned install for " + str(len(targets)) + " package(s) on " + env.plat + ":\n\n")
+            io.print(formatInstallEvents(dryEvents))
+            io.print("\n  " + term.cyan("[INFO]") + " Dry run complete — " + str(len(dryEvents)) + " planned step(s), no changes were made.\n\n")
+        }
+        return 0
+    }
+
+    if !parsed.jsonFlag {
+        io.print("\n  Installing " + str(len(targets)) + " missing package(s)...\n\n")
+    }
+    events = installPackages(env, targets, cat.config.hooks)
+    fails = countFailedEvents(events)
+    if parsed.jsonFlag {
+        io.print(formatInstallEventsJson("install", events, false))
+    } else {
+        io.print(formatInstallEvents(events))
+        if fails > 0 {
+            io.print("\n  " + term.red("[FAIL]") + " Installation finished with " + str(fails) + " failure(s).\n\n")
+        } else {
+            io.print("\n  " + term.green("[OK]") + " Installation finished!\n\n")
+        }
+    }
+    if fails > 0 { return 1 }
+    return 0
+}
+
+## Handles `bun update` / `bun upgrade` with --dry-run, --outdated, and --json support.
+func handleUpgradeCmd(parsed: ParsedCli, env: ExecEnv, cat: Catalog) -> int {
+    if len(parsed.rest) > 0 {
+        unknownUpd = findUnknownTargets(cat.packages, parsed.rest)
+        if len(unknownUpd) > 0 {
+            printUnknownTargetError(unknownUpd, cat.packages, parsed.jsonFlag)
+            return 1
+        }
+    }
+    if !parsed.jsonFlag {
+        io.print("\n" + renderAsciiHeader() + "\n\n")
+        io.print("  Checking for updates and running maintenance...\n\n")
+    }
+    updCandidates = selectCandidatePackagesForCheck(cat.packages, parsed.rest, len(parsed.rest) == 0)
+    checkAllPackages(env, updCandidates)
+    updTargets = selectOutdatedUpdateTargets(updCandidates, parsed.rest, parsed.outdatedOnlyFlag)
+    if len(updTargets) == 0 {
+        if parsed.jsonFlag {
+            io.print(formatInstallEventsJson("upgrade", List<InstallEvent>(), parsed.dryRunFlag))
+        } else {
+            io.print("  " + term.green("[OK]") + " All targeted packages are already up to date!\n\n")
+        }
+        return 0
+    }
+    if parsed.dryRunFlag {
+        dryUpd = planDryRunUpdate(env, updTargets)
+        if parsed.jsonFlag {
+            io.print(formatInstallEventsJson("upgrade", dryUpd, true))
+        } else {
+            io.print(formatInstallEvents(dryUpd))
+            io.print("\n  " + term.cyan("[INFO]") + " Dry run complete — " + str(len(dryUpd)) + " planned step(s), no changes were made.\n\n")
+        }
+        return 0
+    }
+    events = updatePackages(env, updTargets)
+    fails = countFailedEvents(events)
+    if parsed.jsonFlag {
+        io.print(formatInstallEventsJson("upgrade", events, false))
+    } else {
+        io.print(formatInstallEvents(events))
+        if fails > 0 {
+            io.print("\n  " + term.red("[FAIL]") + " Update finished with " + str(fails) + " failure(s).\n\n")
+        } else {
+            io.print("\n  " + term.green("[OK]") + " Update process completed!\n\n")
+        }
+    }
+    if fails > 0 { return 1 }
+    return 0
+}
+
+## Handles `bun remove <id..>` / `bun uninstall <id..>` with reverse-dependency safety check.
+func handleRemoveCmd(parsed: ParsedCli, env: ExecEnv, cat: Catalog) -> int {
+    if len(parsed.rest) == 0 {
+        if parsed.jsonFlag { io.print("{\"action\":\"remove\",\"ok\":false,\"error\":\"Missing package id\"}\n") }
+        else { io.print("  " + term.red("[FAIL]") + " Usage: bun remove <package-id..> [--force] [--dry-run]\n") }
+        return 1
+    }
+    unknown = findUnknownTargets(cat.packages, parsed.rest)
+    if len(unknown) > 0 {
+        printUnknownTargetError(unknown, cat.packages, parsed.jsonFlag)
+        return 1
+    }
+    checkAllPackages(env, cat.packages)
+    events = List<InstallEvent>()
+    for ai in range(len(parsed.rest)) {
+        tok = parsed.rest[ai].toLower().trim()
+        for pi in range(len(cat.packages)) {
+            if cat.packages[pi].id.toLower() == tok {
+                events.push(removePackage(env, cat.packages, cat.packages[pi], parsed.forceFlag, parsed.dryRunFlag))
+                break
+            }
+        }
+    }
+    fails = countFailedEvents(events)
+    if parsed.jsonFlag {
+        io.print(formatInstallEventsJson("remove", events, parsed.dryRunFlag))
+    } else {
+        io.print("\n" + formatInstallEvents(events) + "\n")
+    }
+    if fails > 0 { return 1 }
+    return 0
+}
+
+## Handles `bun lock [--lockfile <path>] [--json]` generating a reproducible `bun.lock`.
+func handleLockCmd(parsed: ParsedCli, env: ExecEnv, cat: Catalog) -> int {
+    lockPath = parsed.lockfilePath
+    if lockPath == "" { lockPath = defaultLockfilePath(env.workDir) }
+    checkAllPackages(env, cat.packages)
+    lf = buildLockfileFromCatalog(cat.packages, env)
+    if !parsed.dryRunFlag {
+        writeLockfile(lockPath, lf)
+    }
+    if parsed.jsonFlag {
+        io.print("{\"action\":\"lock\",\"ok\":true,\"lockfile\":\"" + jsonEscape(lockPath) + "\",\"entries\":" + str(len(lf.entries)) + "}\n")
+    } else {
+        io.print("  " + term.green("[OK]") + " Locked " + str(len(lf.entries)) + " package(s) -> " + lockPath + "\n")
+    }
+    return 0
+}
+
+## Handles `bun sync [--frozen] [--lockfile <path>] [--dry-run] [--json]`.
+func handleSyncCmd(parsed: ParsedCli, env: ExecEnv, cat: Catalog) -> int {
+    lockPath = parsed.lockfilePath
+    if lockPath == "" { lockPath = defaultLockfilePath(env.workDir) }
+    if !file.exists(lockPath) {
+        if parsed.jsonFlag {
+            io.print("{\"action\":\"sync\",\"ok\":false,\"error\":\"Lockfile not found: " + jsonEscape(lockPath) + "\"}\n")
+        } else {
+            io.print("  " + term.red("[FAIL]") + " Lockfile not found: " + lockPath + " (run `bun lock` first)\n")
+        }
+        return 1
+    }
+
+    lf = readLockfile(lockPath)
+    checkAllPackages(env, cat.packages)
+    events = syncPackagesFromLockfile(lf, cat.packages, env, parsed.frozenFlag, parsed.dryRunFlag)
+    fails = countFailedEvents(events)
+
+    # Re-verify strict frozen guarantees after sync when not in dry-run
+    driftErrors = List<str>()
+    if parsed.frozenFlag && !parsed.dryRunFlag && fails == 0 {
+        checkAllPackages(env, cat.packages)
+        driftErrors = verifyFrozenLockfile(lf, cat.packages, env)
+        for di in range(len(driftErrors)) {
+            events.push(InstallEvent("lockfile", "Frozen Lockfile", STATUS_FAILED, driftErrors[di], ""))
+        }
+        fails = countFailedEvents(events)
+    }
+
+    if parsed.jsonFlag {
+        io.print(formatInstallEventsJson("sync", events, parsed.dryRunFlag))
+    } else {
+        io.print("\n" + formatInstallEvents(events) + "\n")
+        if fails > 0 {
+            io.print("  " + term.red("[FAIL]") + " Sync finished with " + str(fails) + " error(s).\n")
+        } else {
+            io.print("  " + term.green("[OK]") + " Environment synced with " + lockPath + "\n")
+        }
+    }
+    if fails > 0 { return 1 }
+    return 0
+}
+
+## Handles `bun cleanup [--dry-run] [--json]` pruning orphaned caches and unpinned old tool versions.
+func handleCleanupCmd(parsed: ParsedCli, env: ExecEnv, cat: Catalog) -> int {
+    rep = cleanupOrphanedCaches(env.homeDir, env.workDir, cat.config.pins, env.plat, parsed.dryRunFlag)
+    if parsed.jsonFlag {
+        dryStr = "false"
+        if rep.dryRun { dryStr = "true" }
+        sb = StrBuf()
+        sb.append("{\"action\":\"cleanup\",\"dryRun\":" + dryStr + ",\"removedCount\":" + str(len(rep.removedPaths)) + ",\"bytesReclaimed\":" + str(rep.bytesReclaimed) + ",\"paths\":[")
+        for i in range(len(rep.removedPaths)) {
+            if i > 0 { sb.append(",") }
+            sb.append("\"" + jsonEscape(rep.removedPaths[i]) + "\"")
+        }
+        sb.append("]}\n")
+        io.print(sb.str())
+    } else {
+        tag = "[OK]"
+        if rep.dryRun { tag = "[dry-run]" }
+        io.print("  " + term.green(tag) + " Cleaned " + str(len(rep.removedPaths)) + " item(s), reclaimed " + str(rep.bytesReclaimed) + " byte(s)\n")
+        for i in range(len(rep.removedPaths)) {
+            io.print("    - " + rep.removedPaths[i] + "\n")
+        }
+    }
+    return 0
+}

@@ -1,0 +1,358 @@
+# Coffee Bun canonical catalog declaration
+# Verified in tests/CI against built-in catalog builders.
+
+version: "1.0"
+
+groups:
+  - category: "System & Toolchains"
+    title: "System & Toolchains"
+    description: "Core compilers, system package managers, and Git"
+    icon: "[sys]"
+    packages: [xcode-select, build-essential, brew, winget, git]
+  - category: "Terminal & Shell"
+    title: "Terminal & Shell"
+    description: "Terminal emulators, MesloLGS Nerd Font, Oh My Zsh, Powerlevel10k & plugins"
+    icon: "[shell]"
+    packages: [iterm2, windows-terminal, meslo-font, iterm2-font-config, brogrammer-theme, oh-my-zsh, powerlevel10k, zsh-autosuggestions, zsh-syntax-highlighting]
+  - category: "Cloud & DevOps CLIs"
+    title: "Cloud & DevOps CLIs (AWS, Google Cloud, Azure)"
+    description: "AWS CLI, Google Cloud SDK (gcloud), and Azure CLI (az)"
+    icon: "[cloud]"
+    packages: [aws, gcloud, azure]
+  - category: "Editors & Vim Runtime"
+    title: "Editors & Vim Runtime"
+    description: "Ultimate Vim runtime (amix/vimrc), Visual Studio Code & code CLI linking"
+    icon: "[editor]"
+    packages: [vim-runtime, vscode, code-cli]
+  - category: "Compilers & Runtimes"
+    title: "Compilers & Languages (Go, Python, Java, GCC, Node)"
+    description: "Go, Python 3 (+ pip), Java (OpenJDK), GCC / Clang, Node.js (+ npm)"
+    icon: "[lang]"
+    packages: [go, python, java, gcc, node]
+  - category: "Modern CLI Utilities"
+    title: "Modern CLI Power Utilities"
+    description: "zoxide, htop, fzf, ripgrep, eza, tree, jq, bat"
+    icon: "[cli]"
+    packages: [zoxide, htop, fzf, ripgrep, eza, tree, jq, bat]
+  - category: "Essential Desktop Apps"
+    title: "Essential Desktop Apps & Settings"
+    description: "Google Chrome browser and default browser configuration"
+    icon: "[app]"
+    packages: [chrome, chrome-default]
+
+packages:
+  - id: xcode-select
+    name: "Xcode Command Line Tools"
+    description: "Core compilers, make, headers, and git toolchain for macOS"
+    category: "System & Toolchains"
+    type: "custom"
+    supported_os: [darwin]
+    binary_name: "xcode-select"
+    sudo_snippet: "xcode-select --install"
+  - id: build-essential
+    name: "Build Essential (C/C++ Make)"
+    description: "GNU C/C++ compilers, make, and development headers for Linux"
+    category: "System & Toolchains"
+    type: "brew_formula"
+    supported_os: [linux]
+    apt_name: "build-essential"
+    binary_name: "make"
+  - id: brew
+    name: "Homebrew"
+    description: "Package manager for macOS and Linux"
+    category: "System & Toolchains"
+    type: "custom"
+    supported_os: [darwin, linux]
+    binary_name: "brew"
+    requires_sudo: true
+    sudo_snippet: "/bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\""
+  - id: winget
+    name: "Windows Package Manager (winget)"
+    description: "Official Microsoft command-line package manager for Windows"
+    category: "System & Toolchains"
+    type: "custom"
+    supported_os: [windows]
+    binary_name: "winget"
+  - id: git
+    name: "Git"
+    description: "Fast distributed version control system"
+    category: "System & Toolchains"
+    type: "brew_formula"
+    brew_name: "git"
+    apt_name: "git"
+    winget_id: "Git.Git"
+    choco_name: "git"
+    binary_name: "git"
+  - id: iterm2
+    name: "iTerm2"
+    description: "Terminal emulator for macOS with rich customization and tabs"
+    category: "Terminal & Shell"
+    type: "brew_cask"
+    supported_os: [darwin]
+    brew_name: "iterm2"
+    is_cask: true
+    app_path: "/Applications/iTerm.app"
+  - id: windows-terminal
+    name: "Windows Terminal"
+    description: "Modern, fast, tabbed terminal application for Windows"
+    category: "Terminal & Shell"
+    type: "brew_cask"
+    supported_os: [windows]
+    winget_id: "Microsoft.WindowsTerminal"
+    choco_name: "microsoft-windows-terminal"
+    binary_name: "wt"
+  - id: meslo-font
+    name: "MesloLGS NF Font"
+    description: "Nerd Font with icons for Powerlevel10k and modern terminal prompts"
+    category: "Terminal & Shell"
+    type: "font"
+    install_path: "~/Library/Fonts/MesloLGS NF Regular.ttf"
+  - id: iterm2-font-config
+    name: "iTerm2 Font Config"
+    description: "Configure iTerm2 default profile to use MesloLGS NF font"
+    category: "Terminal & Shell"
+    type: "iterm_config"
+    supported_os: [darwin]
+  - id: brogrammer-theme
+    name: "Brogrammer Theme"
+    description: "Brogrammer high-contrast aesthetic color theme for iTerm2"
+    category: "Terminal & Shell"
+    type: "custom"
+    supported_os: [darwin]
+  - id: oh-my-zsh
+    name: "Oh My Zsh"
+    description: "Community-driven framework for managing zsh configuration"
+    category: "Terminal & Shell"
+    type: "custom"
+    supported_os: [darwin, linux]
+    install_path: "~/.oh-my-zsh"
+  - id: powerlevel10k
+    name: "Powerlevel10k"
+    description: "Fast, flexible, and visually stunning theme for Zsh"
+    category: "Terminal & Shell"
+    type: "git_repo"
+    supported_os: [darwin, linux]
+    git_url: "https://github.com/romkatv/powerlevel10k.git"
+    install_path: "~/.oh-my-zsh/custom/themes/powerlevel10k"
+    depends_on: [oh-my-zsh]
+  - id: zsh-autosuggestions
+    name: "Zsh Autosuggestions"
+    description: "Fish-like fast autosuggestions for zsh"
+    category: "Terminal & Shell"
+    type: "git_repo"
+    supported_os: [darwin, linux]
+    git_url: "https://github.com/zsh-users/zsh-autosuggestions.git"
+    install_path: "~/.oh-my-zsh/custom/plugins/zsh-autosuggestions"
+    depends_on: [oh-my-zsh]
+  - id: zsh-syntax-highlighting
+    name: "Zsh Syntax Highlighting"
+    description: "Fish shell-like syntax highlighting for zsh"
+    category: "Terminal & Shell"
+    type: "git_repo"
+    supported_os: [darwin, linux]
+    git_url: "https://github.com/zsh-users/zsh-syntax-highlighting.git"
+    install_path: "~/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting"
+    depends_on: [oh-my-zsh]
+  - id: aws
+    name: "AWS CLI"
+    description: "Unified tool to manage your AWS cloud services"
+    category: "Cloud & DevOps CLIs"
+    type: "brew_formula"
+    brew_name: "awscli"
+    apt_name: "awscli"
+    winget_id: "Amazon.AWSCLI"
+    choco_name: "awscli"
+    binary_name: "aws"
+  - id: gcloud
+    name: "Google Cloud SDK"
+    description: "Google Cloud CLI (gcloud) tools and libraries"
+    category: "Cloud & DevOps CLIs"
+    type: "brew_cask"
+    brew_name: "google-cloud-sdk"
+    apt_name: "google-cloud-cli"
+    winget_id: "Google.CloudSDK"
+    choco_name: "gcloudsdk"
+    is_cask: true
+    binary_name: "gcloud"
+  - id: azure
+    name: "Azure CLI"
+    description: "Microsoft Azure command-line tools (az)"
+    category: "Cloud & DevOps CLIs"
+    type: "brew_formula"
+    brew_name: "azure-cli"
+    apt_name: "azure-cli"
+    winget_id: "Microsoft.AzureCLI"
+    choco_name: "azure-cli"
+    binary_name: "az"
+  - id: vim-runtime
+    name: "Ultimate Vim Runtime"
+    description: "The Ultimate Vim configuration (amix/vimrc) with plugins and syntax"
+    category: "Editors & Vim Runtime"
+    type: "vim_runtime"
+    git_url: "https://github.com/amix/vimrc.git"
+    install_path: "~/.vim_runtime"
+  - id: vscode
+    name: "Visual Studio Code"
+    description: "Code editor redefined and optimized for building modern apps"
+    category: "Editors & Vim Runtime"
+    type: "brew_cask"
+    brew_name: "visual-studio-code"
+    winget_id: "Microsoft.VisualStudioCode"
+    choco_name: "vscode"
+    is_cask: true
+    binary_name: "code"
+    app_path: "/Applications/Visual Studio Code.app"
+  - id: code-cli
+    name: "VS Code CLI (code)"
+    description: "Symlink code binary into PATH for instant terminal access"
+    category: "Editors & Vim Runtime"
+    type: "custom"
+    binary_name: "code"
+  - id: go
+    name: "Go"
+    description: "Open source programming language for fast and reliable software"
+    category: "Compilers & Runtimes"
+    type: "brew_formula"
+    brew_name: "go"
+    apt_name: "golang-go"
+    winget_id: "GoLang.Go"
+    choco_name: "golang"
+    binary_name: "go"
+  - id: python
+    name: "Python 3"
+    description: "Python interpreter bundled with pip"
+    category: "Compilers & Runtimes"
+    type: "brew_formula"
+    brew_name: "python"
+    apt_name: "python3"
+    winget_id: "Python.Python.3.12"
+    choco_name: "python"
+    binary_name: "python3"
+  - id: java
+    name: "Java (OpenJDK)"
+    description: "Java Development Kit open source reference implementation"
+    category: "Compilers & Runtimes"
+    type: "brew_formula"
+    brew_name: "openjdk"
+    apt_name: "default-jdk"
+    winget_id: "Microsoft.OpenJDK.21"
+    choco_name: "openjdk"
+    binary_name: "java"
+    requires_sudo: true
+    sudo_snippet: "sudo ln -sfn /opt/homebrew/opt/openjdk/libexec/openjdk.jdk /Library/Java/JavaVirtualMachines/openjdk.jdk"
+  - id: gcc
+    name: "GCC / Clang"
+    description: "GNU Compiler Collection & C/C++ command-line developer tools"
+    category: "Compilers & Runtimes"
+    type: "brew_formula"
+    brew_name: "gcc"
+    apt_name: "gcc"
+    winget_id: "BrechtSanders.WinLibs.POSIX.UCRT"
+    choco_name: "mingw"
+    binary_name: "gcc"
+  - id: node
+    name: "Node.js"
+    description: "JavaScript runtime built on Chrome's V8 engine with npm"
+    category: "Compilers & Runtimes"
+    type: "brew_formula"
+    brew_name: "node"
+    apt_name: "nodejs"
+    winget_id: "OpenJS.NodeJS.LTS"
+    choco_name: "nodejs-lts"
+    binary_name: "node"
+  - id: zoxide
+    name: "Zoxide"
+    description: "A smarter cd command that learns your habits for fast jumping"
+    category: "Modern CLI Utilities"
+    type: "brew_formula"
+    brew_name: "zoxide"
+    apt_name: "zoxide"
+    winget_id: "ajeetdsouza.zoxide"
+    choco_name: "zoxide"
+    binary_name: "zoxide"
+  - id: htop
+    name: "Htop"
+    description: "Interactive real-time process viewer and system monitor"
+    category: "Modern CLI Utilities"
+    type: "brew_formula"
+    supported_os: [darwin, linux]
+    brew_name: "htop"
+    apt_name: "htop"
+    binary_name: "htop"
+  - id: fzf
+    name: "Fzf"
+    description: "General-purpose command-line fuzzy finder with preview support"
+    category: "Modern CLI Utilities"
+    type: "brew_formula"
+    brew_name: "fzf"
+    apt_name: "fzf"
+    winget_id: "junegunn.fzf"
+    choco_name: "fzf"
+    binary_name: "fzf"
+  - id: ripgrep
+    name: "Ripgrep"
+    description: "Ultra-fast line-oriented search tool respecting .gitignore"
+    category: "Modern CLI Utilities"
+    type: "brew_formula"
+    brew_name: "ripgrep"
+    apt_name: "ripgrep"
+    winget_id: "BurntSushi.ripgrep.MSVC"
+    choco_name: "ripgrep"
+    binary_name: "rg"
+  - id: eza
+    name: "Eza"
+    description: "Modern, maintained replacement for ls with colors and git status"
+    category: "Modern CLI Utilities"
+    type: "brew_formula"
+    brew_name: "eza"
+    apt_name: "eza"
+    winget_id: "eza-community.eza"
+    choco_name: "eza"
+    binary_name: "eza"
+  - id: tree
+    name: "Tree"
+    description: "Recursive directory listing program producing depth-indented tree"
+    category: "Modern CLI Utilities"
+    type: "brew_formula"
+    supported_os: [darwin, linux]
+    brew_name: "tree"
+    apt_name: "tree"
+    binary_name: "tree"
+  - id: jq
+    name: "Jq"
+    description: "Lightweight and flexible command-line JSON processor"
+    category: "Modern CLI Utilities"
+    type: "brew_formula"
+    brew_name: "jq"
+    apt_name: "jq"
+    winget_id: "jqlang.jq"
+    choco_name: "jq"
+    binary_name: "jq"
+  - id: bat
+    name: "Bat"
+    description: "A cat clone with syntax highlighting and Git integration"
+    category: "Modern CLI Utilities"
+    type: "brew_formula"
+    brew_name: "bat"
+    apt_name: "bat"
+    winget_id: "sharkdp.bat"
+    choco_name: "bat"
+    binary_name: "bat"
+  - id: chrome
+    name: "Google Chrome"
+    description: "Fast, reliable web browser built for modern web development"
+    category: "Essential Desktop Apps"
+    type: "brew_cask"
+    brew_name: "google-chrome"
+    winget_id: "Google.Chrome"
+    choco_name: "googlechrome"
+    is_cask: true
+    binary_name: "google-chrome"
+    app_path: "/Applications/Google Chrome.app"
+  - id: chrome-default
+    name: "Set Chrome as Default"
+    description: "Configure Google Chrome as macOS default web browser"
+    category: "Essential Desktop Apps"
+    type: "custom"
+    supported_os: [darwin]
+    depends_on: [chrome]

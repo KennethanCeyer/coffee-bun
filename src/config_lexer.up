@@ -1,0 +1,236 @@
+##! Lexer utilities, column/snippet calculators, and syntax checks for bun.yaml and bun.toml configs.
+
+import Package, BunConfig, subStr from model
+
+## Counts leading ASCII space indentation on `line`.
+func countIndent(line: str) -> int {
+    n = len(line)
+    idx = 0
+    while idx < n && line.byteAt(idx) == 32 {
+        idx += 1
+    }
+    return idx
+}
+
+## Returns the 1-based column index of the first leading tab, or 0 if no leading tab exists.
+func findLeadingTabCol(line: str) -> int {
+    n = len(line)
+    for i in range(n) {
+        b = line.byteAt(i)
+        if b == 9 { return i + 1 }
+        if b != 32 { return 0 }
+    }
+    return 0
+}
+
+## Returns true when `line` contains a leading tab character before content.
+func hasLeadingTab(line: str) -> bool {
+    return findLeadingTabCol(line) > 0
+}
+
+## Strips matching outer single or double quotes from a scalar string.
+func stripQuotes(raw: str) -> str {
+    t = raw.trim()
+    if len(t) >= 2 {
+        first = t.byteAt(0)
+        last = t.byteAt(len(t) - 1)
+        if (first == 34 && last == 34) || (first == 39 && last == 39) {
+            return t.slice(1, len(t) - 1)
+        }
+    }
+    return t
+}
+
+## Strips trailing `#` comments outside quoted strings.
+func stripInlineComment(raw: str) -> str {
+    t = raw.trim()
+    if len(t) == 0 { return "" }
+    inSingle = false
+    inDouble = false
+    for i in range(len(t)) {
+        b = t.byteAt(i)
+        if b == 39 && !inDouble {
+            inSingle = !inSingle
+        } else if b == 34 && !inSingle {
+            inDouble = !inDouble
+        } else if b == 35 && !inSingle && !inDouble {
+            if i == 0 || t.byteAt(i - 1) == 32 || t.byteAt(i - 1) == 9 {
+                return subStr(t, 0, i).trim()
+            }
+        }
+    }
+    return t
+}
+
+## Parses YAML/TOML truthy boolean literals.
+func parseYamlBool(val: str) -> bool {
+    v = stripQuotes(val).toLower()
+    return v == "true" || v == "yes" || v == "1"
+}
+
+## Parses an inline bracketed list (`[a, "b", 'c']`).
+func parseInlineList(val: str) -> List<str> {
+    out = List<str>()
+    t = val.trim()
+    if len(t) >= 2 && t.startsWith("[") && t.endsWith("]") {
+        inner = t.slice(1, len(t) - 1).trim()
+        if inner == "" { return out }
+        parts = inner.split(",")
+        for i in range(len(parts)) {
+            item = stripQuotes(parts[i])
+            if item != "" {
+                out.push(item)
+            }
+        }
+    }
+    return out
+}
+
+## Splits a YAML `key: value` mapping line into `[key, value]`, or empty list if no `:` exists.
+func splitKeyValue(trimmed: str) -> List<str> {
+    res = List<str>()
+    colonIdx = trimmed.indexOf(":")
+    if colonIdx < 0 {
+        return res
+    }
+    k = trimmed.slice(0, colonIdx).trim()
+    v = trimmed.slice(colonIdx + 1, len(trimmed)).trim()
+    res.push(k)
+    res.push(stripInlineComment(v))
+    return res
+}
+
+## Splits a TOML `key = value` assignment into `[key, value]`, or empty list if no `=` exists.
+func splitTomlKeyValue(trimmed: str) -> List<str> {
+    res = List<str>()
+    eqIdx = trimmed.indexOf("=")
+    if eqIdx < 0 {
+        return res
+    }
+    k = trimmed.slice(0, eqIdx).trim()
+    v = trimmed.slice(eqIdx + 1, len(trimmed)).trim()
+    res.push(k)
+    res.push(stripInlineComment(v))
+    return res
+}
+
+## Returns true when a quoted scalar is missing its matching closing quote.
+func hasUnclosedQuote(raw: str) -> bool {
+    t = raw.trim()
+    if len(t) == 0 { return false }
+    first = t.byteAt(0)
+    if first != 34 && first != 39 { return false }
+    if len(t) < 2 { return true }
+    return t.byteAt(len(t) - 1) != first
+}
+
+## Returns true when an inline array starts with `[` without a closing `]`.
+func hasUnclosedInlineList(raw: str) -> bool {
+    t = raw.trim()
+    if !t.startsWith("[") { return false }
+    return !t.endsWith("]")
+}
+
+## Returns true when `val` is a recognized boolean token.
+func isValidBoolToken(val: str) -> bool {
+    v = stripQuotes(val).toLower()
+    return v == "true" || v == "false" || v == "yes" || v == "no" || v == "1" || v == "0"
+}
+
+## Returns true when `k` is a supported package specification field.
+func isKnownPackageField(k: str) -> bool {
+    return k == "id" || k == "name" || k == "description" || k == "category" || k == "type" ||
+        k == "brew_name" || k == "apt_name" || k == "winget_id" || k == "choco_name" || k == "is_cask" ||
+        k == "binary_name" || k == "app_path" || k == "git_url" || k == "install_path" || k == "check_cmd" ||
+        k == "check_file" || k == "install_cmd" || k == "update_cmd" || k == "requires_sudo" ||
+        k == "sudo_snippet" || k == "supported_os" || k == "dependencies" || k == "depends_on" ||
+        k == "conflicts_with" || k == "artifact_url" || k == "sha256" || k == "version"
+}
+
+## Returns true when `k` is a supported group specification field.
+func isKnownGroupField(k: str) -> bool {
+    return k == "category" || k == "title" || k == "description" || k == "icon" || k == "packages"
+}
+
+## Returns a compact trimmed source snippet for diagnostic output.
+func formatSourceSnippet(rawLine: str) -> str {
+    t = rawLine.trim()
+    if len(t) > 84 {
+        return subStr(t, 0, 81) + "..."
+    }
+    return t
+}
+
+## Computes 1-based column of the value portion on a `key: value` or `key = value` line.
+func valueColumn(rawLine: str, isToml: bool) -> int {
+    sep = ":"
+    if isToml { sep = "=" }
+    idx = rawLine.indexOf(sep)
+    if idx < 0 { return countIndent(rawLine) + 1 }
+    col = idx + 1
+    while col < len(rawLine) && rawLine.byteAt(col) == 32 {
+        col += 1
+    }
+    return col + 1
+}
+
+## Validates field name and scalar/list syntax on a package field, recording located diagnostics.
+func validatePackageFieldSyntax(cfg: BunConfig, lineNum: int, rawLine: str, k: str, v: str, isToml: bool) {
+    sep = ": "
+    if isToml { sep = " = " }
+    snip = formatSourceSnippet(rawLine)
+    col = valueColumn(rawLine, isToml)
+
+    if !isKnownPackageField(k) {
+        keyCol = countIndent(rawLine) + 1
+        cfg.addLocatedDiagnostic(lineNum, keyCol, snip, "error", "packages." + k, "Unknown package field '" + k + "'", "Supported fields: id, name, description, category, type, brew_name, apt_name, binary_name, depends_on, conflicts_with, artifact_url, sha256, install_cmd")
+        return
+    }
+    if hasUnclosedQuote(v) {
+        cfg.addLocatedDiagnostic(lineNum, col, snip, "error", "packages." + k, "Unclosed string quote in '" + k + "'", "Example: " + k + sep + "\"lazygit\"")
+    }
+    if (k == "supported_os" || k == "dependencies" || k == "depends_on" || k == "conflicts_with") && hasUnclosedInlineList(v) {
+        cfg.addLocatedDiagnostic(lineNum, col, snip, "error", "packages." + k, "Unclosed inline list '[' in '" + k + "'", "Example: " + k + sep + "[\"darwin\", \"linux\"]")
+    }
+    if (k == "is_cask" || k == "requires_sudo") && !isValidBoolToken(v) {
+        cfg.addLocatedDiagnostic(lineNum, col, snip, "error", "packages." + k, "Invalid boolean value '" + stripQuotes(v) + "' for '" + k + "'", "Example: " + k + sep + "true")
+    }
+}
+
+## Applies a parsed package key/value field onto `p`.
+func applyPackageField(p: Package, k: str, v: str) {
+    val = stripQuotes(v)
+    if k == "id" { p.id = val }
+    else if k == "name" { p.name = val }
+    else if k == "description" { p.description = val }
+    else if k == "category" { p.category = val }
+    else if k == "type" { p.pkgType = val }
+    else if k == "brew_name" { p.brewName = val }
+    else if k == "apt_name" { p.aptName = val }
+    else if k == "winget_id" { p.wingetId = val }
+    else if k == "choco_name" { p.chocoName = val }
+    else if k == "is_cask" { p.isCask = parseYamlBool(val) }
+    else if k == "binary_name" { p.binaryName = val }
+    else if k == "app_path" { p.appPath = val }
+    else if k == "git_url" { p.gitUrl = val }
+    else if k == "install_path" { p.installPath = val }
+    else if k == "check_cmd" { p.checkCmd = val }
+    else if k == "check_file" { p.checkFile = val }
+    else if k == "install_cmd" { p.installCmd = val }
+    else if k == "update_cmd" { p.updateCmd = val }
+    else if k == "artifact_url" { p.artifactUrl = val }
+    else if k == "sha256" { p.sha256 = val }
+    else if k == "version" { p.pinnedVersion = val }
+    else if k == "requires_sudo" { p.requiresSudo = parseYamlBool(val) }
+    else if k == "sudo_snippet" { p.sudoSnippet = val }
+    else if k == "supported_os" {
+        items = parseInlineList(v)
+        for i in range(len(items)) { p.supportedOs.push(items[i]) }
+    } else if k == "dependencies" || k == "depends_on" {
+        items = parseInlineList(v)
+        for i in range(len(items)) { p.dependencies.push(items[i]) }
+    } else if k == "conflicts_with" {
+        items = parseInlineList(v)
+        for i in range(len(items)) { p.conflictsWith.push(items[i]) }
+    }
+}
