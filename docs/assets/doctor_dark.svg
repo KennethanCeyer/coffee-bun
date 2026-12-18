@@ -1,62 +1,72 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 769 613" width="769" height="613" role="img" aria-label="bun doctor">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 769 737" width="769" height="737" role="img" aria-label="bun doctor">
 <style>
 text { font-family: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; white-space: pre; }
 .b { font-weight: 600; } .d { opacity: 0.58; } .i { font-style: italic; } .u { text-decoration: underline; }
 .fr { opacity: 0; }
-@keyframes k0 { 0%, 3.168% { opacity: 1; } 3.169%, 100% { opacity: 0; } }
-#f0 { animation: k0 5.680s linear infinite; }
-@keyframes k1 { 0%, 3.168% { opacity: 0; } 3.169%, 5.175% { opacity: 1; } 5.176%, 100% { opacity: 0; } }
-#f1 { animation: k1 5.680s linear infinite; }
-@keyframes k2 { 0%, 5.175% { opacity: 0; } 5.176%, 7.182% { opacity: 1; } 7.183%, 100% { opacity: 0; } }
-#f2 { animation: k2 5.680s linear infinite; }
-@keyframes k3 { 0%, 7.182% { opacity: 0; } 7.183%, 9.189% { opacity: 1; } 9.190%, 100% { opacity: 0; } }
-#f3 { animation: k3 5.680s linear infinite; }
-@keyframes k4 { 0%, 9.189% { opacity: 0; } 9.190%, 11.196% { opacity: 1; } 11.197%, 100% { opacity: 0; } }
-#f4 { animation: k4 5.680s linear infinite; }
-@keyframes k5 { 0%, 11.196% { opacity: 0; } 11.197%, 13.203% { opacity: 1; } 13.204%, 100% { opacity: 0; } }
-#f5 { animation: k5 5.680s linear infinite; }
-@keyframes k6 { 0%, 13.203% { opacity: 0; } 13.204%, 15.210% { opacity: 1; } 15.211%, 100% { opacity: 0; } }
-#f6 { animation: k6 5.680s linear infinite; }
-@keyframes k7 { 0%, 15.210% { opacity: 0; } 15.211%, 19.013% { opacity: 1; } 19.014%, 100% { opacity: 0; } }
-#f7 { animation: k7 5.680s linear infinite; }
-@keyframes k8 { 0%, 19.013% { opacity: 0; } 19.014%, 20.492% { opacity: 1; } 20.493%, 100% { opacity: 0; } }
-#f8 { animation: k8 5.680s linear infinite; }
-@keyframes k9 { 0%, 20.492% { opacity: 0; } 20.493%, 21.971% { opacity: 1; } 21.972%, 100% { opacity: 0; } }
-#f9 { animation: k9 5.680s linear infinite; }
-@keyframes k10 { 0%, 21.971% { opacity: 0; } 21.972%, 23.450% { opacity: 1; } 23.451%, 100% { opacity: 0; } }
-#f10 { animation: k10 5.680s linear infinite; }
-@keyframes k11 { 0%, 23.450% { opacity: 0; } 23.451%, 24.929% { opacity: 1; } 24.930%, 100% { opacity: 0; } }
-#f11 { animation: k11 5.680s linear infinite; }
-@keyframes k12 { 0%, 24.929% { opacity: 0; } 24.930%, 26.407% { opacity: 1; } 26.408%, 100% { opacity: 0; } }
-#f12 { animation: k12 5.680s linear infinite; }
-@keyframes k13 { 0%, 26.407% { opacity: 0; } 26.408%, 27.886% { opacity: 1; } 27.887%, 100% { opacity: 0; } }
-#f13 { animation: k13 5.680s linear infinite; }
-@keyframes k14 { 0%, 27.886% { opacity: 0; } 27.887%, 29.365% { opacity: 1; } 29.366%, 100% { opacity: 0; } }
-#f14 { animation: k14 5.680s linear infinite; }
-@keyframes k15 { 0%, 29.365% { opacity: 0; } 29.366%, 30.844% { opacity: 1; } 30.845%, 100% { opacity: 0; } }
-#f15 { animation: k15 5.680s linear infinite; }
-@keyframes k16 { 0%, 30.844% { opacity: 0; } 30.845%, 32.323% { opacity: 1; } 32.324%, 100% { opacity: 0; } }
-#f16 { animation: k16 5.680s linear infinite; }
-@keyframes k17 { 0%, 32.323% { opacity: 0; } 32.324%, 33.802% { opacity: 1; } 33.803%, 100% { opacity: 0; } }
-#f17 { animation: k17 5.680s linear infinite; }
-@keyframes k18 { 0%, 33.802% { opacity: 0; } 33.803%, 35.281% { opacity: 1; } 35.282%, 100% { opacity: 0; } }
-#f18 { animation: k18 5.680s linear infinite; }
-@keyframes k19 { 0%, 35.281% { opacity: 0; } 35.282%, 36.760% { opacity: 1; } 36.761%, 100% { opacity: 0; } }
-#f19 { animation: k19 5.680s linear infinite; }
-@keyframes k20 { 0%, 36.760% { opacity: 0; } 36.761%, 38.238% { opacity: 1; } 38.239%, 100% { opacity: 0; } }
-#f20 { animation: k20 5.680s linear infinite; }
-@keyframes k21 { 0%, 38.238% { opacity: 0; } 38.239%, 39.717% { opacity: 1; } 39.718%, 100% { opacity: 0; } }
-#f21 { animation: k21 5.680s linear infinite; }
-@keyframes k22 { 0%, 39.717% { opacity: 0; } 39.718%, 41.196% { opacity: 1; } 41.197%, 100% { opacity: 0; } }
-#f22 { animation: k22 5.680s linear infinite; }
-@keyframes k23 { 0%, 41.196% { opacity: 0; } 41.197%, 42.675% { opacity: 1; } 42.676%, 100% { opacity: 0; } }
-#f23 { animation: k23 5.680s linear infinite; }
-@keyframes k24 { 0%, 42.675% { opacity: 0; } 42.676%, 68.309% { opacity: 1; } 68.310%, 100% { opacity: 0; } }
-#f24 { animation: k24 5.680s linear infinite; }
-@keyframes k25 { 0%, 68.309% { opacity: 0; } 68.310%, 100% { opacity: 1; } }
-#f25 { animation: k25 5.680s linear infinite; }
+@keyframes k0 { 0%, 3.122% { opacity: 1; } 3.123%, 100% { opacity: 0; } }
+#f0 { animation: k0 5.764s linear infinite; }
+@keyframes k1 { 0%, 3.122% { opacity: 0; } 3.123%, 4.440% { opacity: 1; } 4.441%, 100% { opacity: 0; } }
+#f1 { animation: k1 5.764s linear infinite; }
+@keyframes k2 { 0%, 4.440% { opacity: 0; } 4.441%, 5.759% { opacity: 1; } 5.760%, 100% { opacity: 0; } }
+#f2 { animation: k2 5.764s linear infinite; }
+@keyframes k3 { 0%, 5.759% { opacity: 0; } 5.760%, 7.077% { opacity: 1; } 7.078%, 100% { opacity: 0; } }
+#f3 { animation: k3 5.764s linear infinite; }
+@keyframes k4 { 0%, 7.077% { opacity: 0; } 7.078%, 8.396% { opacity: 1; } 8.397%, 100% { opacity: 0; } }
+#f4 { animation: k4 5.764s linear infinite; }
+@keyframes k5 { 0%, 8.396% { opacity: 0; } 8.397%, 9.714% { opacity: 1; } 9.715%, 100% { opacity: 0; } }
+#f5 { animation: k5 5.764s linear infinite; }
+@keyframes k6 { 0%, 9.714% { opacity: 0; } 9.715%, 11.033% { opacity: 1; } 11.034%, 100% { opacity: 0; } }
+#f6 { animation: k6 5.764s linear infinite; }
+@keyframes k7 { 0%, 11.033% { opacity: 0; } 11.034%, 12.352% { opacity: 1; } 12.353%, 100% { opacity: 0; } }
+#f7 { animation: k7 5.764s linear infinite; }
+@keyframes k8 { 0%, 12.352% { opacity: 0; } 12.353%, 13.670% { opacity: 1; } 13.671%, 100% { opacity: 0; } }
+#f8 { animation: k8 5.764s linear infinite; }
+@keyframes k9 { 0%, 13.670% { opacity: 0; } 13.671%, 14.989% { opacity: 1; } 14.990%, 100% { opacity: 0; } }
+#f9 { animation: k9 5.764s linear infinite; }
+@keyframes k10 { 0%, 14.989% { opacity: 0; } 14.990%, 16.307% { opacity: 1; } 16.308%, 100% { opacity: 0; } }
+#f10 { animation: k10 5.764s linear infinite; }
+@keyframes k11 { 0%, 16.307% { opacity: 0; } 16.308%, 18.736% { opacity: 1; } 18.737%, 100% { opacity: 0; } }
+#f11 { animation: k11 5.764s linear infinite; }
+@keyframes k12 { 0%, 18.736% { opacity: 0; } 18.737%, 20.193% { opacity: 1; } 20.194%, 100% { opacity: 0; } }
+#f12 { animation: k12 5.764s linear infinite; }
+@keyframes k13 { 0%, 20.193% { opacity: 0; } 20.194%, 21.651% { opacity: 1; } 21.652%, 100% { opacity: 0; } }
+#f13 { animation: k13 5.764s linear infinite; }
+@keyframes k14 { 0%, 21.651% { opacity: 0; } 21.652%, 23.108% { opacity: 1; } 23.109%, 100% { opacity: 0; } }
+#f14 { animation: k14 5.764s linear infinite; }
+@keyframes k15 { 0%, 23.108% { opacity: 0; } 23.109%, 24.565% { opacity: 1; } 24.566%, 100% { opacity: 0; } }
+#f15 { animation: k15 5.764s linear infinite; }
+@keyframes k16 { 0%, 24.565% { opacity: 0; } 24.566%, 26.023% { opacity: 1; } 26.024%, 100% { opacity: 0; } }
+#f16 { animation: k16 5.764s linear infinite; }
+@keyframes k17 { 0%, 26.023% { opacity: 0; } 26.024%, 27.480% { opacity: 1; } 27.481%, 100% { opacity: 0; } }
+#f17 { animation: k17 5.764s linear infinite; }
+@keyframes k18 { 0%, 27.480% { opacity: 0; } 27.481%, 28.937% { opacity: 1; } 28.938%, 100% { opacity: 0; } }
+#f18 { animation: k18 5.764s linear infinite; }
+@keyframes k19 { 0%, 28.937% { opacity: 0; } 28.938%, 30.395% { opacity: 1; } 30.396%, 100% { opacity: 0; } }
+#f19 { animation: k19 5.764s linear infinite; }
+@keyframes k20 { 0%, 30.395% { opacity: 0; } 30.396%, 31.852% { opacity: 1; } 31.853%, 100% { opacity: 0; } }
+#f20 { animation: k20 5.764s linear infinite; }
+@keyframes k21 { 0%, 31.852% { opacity: 0; } 31.853%, 33.309% { opacity: 1; } 33.310%, 100% { opacity: 0; } }
+#f21 { animation: k21 5.764s linear infinite; }
+@keyframes k22 { 0%, 33.309% { opacity: 0; } 33.310%, 34.767% { opacity: 1; } 34.768%, 100% { opacity: 0; } }
+#f22 { animation: k22 5.764s linear infinite; }
+@keyframes k23 { 0%, 34.767% { opacity: 0; } 34.768%, 36.224% { opacity: 1; } 36.225%, 100% { opacity: 0; } }
+#f23 { animation: k23 5.764s linear infinite; }
+@keyframes k24 { 0%, 36.224% { opacity: 0; } 36.225%, 37.681% { opacity: 1; } 37.682%, 100% { opacity: 0; } }
+#f24 { animation: k24 5.764s linear infinite; }
+@keyframes k25 { 0%, 37.681% { opacity: 0; } 37.682%, 39.138% { opacity: 1; } 39.139%, 100% { opacity: 0; } }
+#f25 { animation: k25 5.764s linear infinite; }
+@keyframes k26 { 0%, 39.138% { opacity: 0; } 39.139%, 40.596% { opacity: 1; } 40.597%, 100% { opacity: 0; } }
+#f26 { animation: k26 5.764s linear infinite; }
+@keyframes k27 { 0%, 40.596% { opacity: 0; } 40.597%, 42.053% { opacity: 1; } 42.054%, 100% { opacity: 0; } }
+#f27 { animation: k27 5.764s linear infinite; }
+@keyframes k28 { 0%, 42.053% { opacity: 0; } 42.054%, 43.510% { opacity: 1; } 43.511%, 100% { opacity: 0; } }
+#f28 { animation: k28 5.764s linear infinite; }
+@keyframes k29 { 0%, 43.510% { opacity: 0; } 43.511%, 68.771% { opacity: 1; } 68.772%, 100% { opacity: 0; } }
+#f29 { animation: k29 5.764s linear infinite; }
+@keyframes k30 { 0%, 68.771% { opacity: 0; } 68.772%, 100% { opacity: 1; } }
+#f30 { animation: k30 5.764s linear infinite; }
 </style>
-<rect x="0.5" y="0.5" width="768" height="612" rx="10" fill="#000000" stroke="#262626" stroke-width="1"/>
+<rect x="0.5" y="0.5" width="768" height="736" rx="10" fill="#000000" stroke="#262626" stroke-width="1"/>
 <path d="M 1 10.5 Q 1 1 10.5 1 L 758 1 Q 768 1 768 10.5 L 768 38 L 1 38 Z" fill="#111111"/>
 <line x1="1" y1="38" x2="768" y2="38" stroke="#262626" stroke-width="1"/>
 <circle cx="20" cy="19" r="4.5" fill="#ffffff" opacity="0.22"/>
@@ -68,88 +78,54 @@ text { font-family: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, 
 <rect x="38.9" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f1" class="fr">
-<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text>
-<rect x="64.1" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bu</text>
+<rect x="55.7" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f2" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text>
+<rect x="72.6" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f3" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#7FE5F2">do</text>
 <rect x="89.4" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
-<g id="f3" class="fr">
-<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#7FE5F2">docto</text>
-<rect x="114.7" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
-</g>
 <g id="f4" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#7FE5F2">doct</text>
+<rect x="106.3" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f5" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#7FE5F2">doctor</text>
+<rect x="123.1" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f6" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#7FE5F2">doctor</text><text x="123.1" y="70.0" fill="#ffffff"> </text><text x="131.6" y="70.0" fill="#F7DA8C">-</text>
 <rect x="140.0" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
-<g id="f5" class="fr">
-<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#7FE5F2">doctor</text><text x="123.1" y="70.0" fill="#ffffff"> </text><text x="131.6" y="70.0" fill="#F7DA8C">--of</text>
-<rect x="165.3" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+<g id="f7" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#7FE5F2">doctor</text><text x="123.1" y="70.0" fill="#ffffff"> </text><text x="131.6" y="70.0" fill="#F7DA8C">--o</text>
+<rect x="156.8" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
-<g id="f6" class="fr">
+<g id="f8" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#7FE5F2">doctor</text><text x="123.1" y="70.0" fill="#ffffff"> </text><text x="131.6" y="70.0" fill="#F7DA8C">--off</text>
+<rect x="173.7" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f9" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#7FE5F2">doctor</text><text x="123.1" y="70.0" fill="#ffffff"> </text><text x="131.6" y="70.0" fill="#F7DA8C">--offli</text>
 <rect x="190.6" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
-<g id="f7" class="fr">
-<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#7FE5F2">doctor</text><text x="123.1" y="70.0" fill="#ffffff"> </text><text x="131.6" y="70.0" fill="#F7DA8C">--offline</text>
-<rect x="22.0" y="78.7" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
-</g>
-<g id="f8" class="fr">
-<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#7FE5F2">doctor</text><text x="123.1" y="70.0" fill="#ffffff"> </text><text x="131.6" y="70.0" fill="#F7DA8C">--offline</text>
-<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#F7DA8C" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#ffffff" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#F7DA8C" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#ffffff" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
-<rect x="22.0" y="140.9" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
-</g>
-<g id="f9" class="fr">
-<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#7FE5F2">doctor</text><text x="123.1" y="70.0" fill="#ffffff"> </text><text x="131.6" y="70.0" fill="#F7DA8C">--offline</text>
-<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#F7DA8C" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#ffffff" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#F7DA8C" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#ffffff" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
-<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#F7DA8C" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#ffffff" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
-<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#F7DA8C" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#ffffff" class="b">█▀▀▄ █  █ █▄ █</text>
-<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#F7DA8C" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#ffffff" class="b">█▀▀▄ █  █ █ ▀█</text>
-<rect x="22.0" y="203.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
-</g>
 <g id="f10" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#7FE5F2">doctor</text><text x="123.1" y="70.0" fill="#ffffff"> </text><text x="131.6" y="70.0" fill="#F7DA8C">--offline</text>
-<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#F7DA8C" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#ffffff" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#F7DA8C" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#ffffff" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
-<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#F7DA8C" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#ffffff" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
-<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#F7DA8C" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#ffffff" class="b">█▀▀▄ █  █ █▄ █</text>
-<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#F7DA8C" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#ffffff" class="b">█▀▀▄ █  █ █ ▀█</text>
-<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#F7DA8C" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#ffffff" class="b">▀▀▀   ▀▀  ▀  ▀</text>
-<text x="22.0" y="256.5" fill="#ffffff">  </text><text x="38.9" y="256.5" fill="#7FE5F2" class="b">[System &amp; Platform]</text>
-<rect x="22.0" y="265.2" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+<rect x="207.4" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f11" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#7FE5F2">doctor</text><text x="123.1" y="70.0" fill="#ffffff"> </text><text x="131.6" y="70.0" fill="#F7DA8C">--offline</text>
-<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#F7DA8C" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#ffffff" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#F7DA8C" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#ffffff" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
-<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#F7DA8C" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#ffffff" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
-<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#F7DA8C" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#ffffff" class="b">█▀▀▄ █  █ █▄ █</text>
-<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#F7DA8C" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#ffffff" class="b">█▀▀▄ █  █ █ ▀█</text>
-<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#F7DA8C" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#ffffff" class="b">▀▀▀   ▀▀  ▀  ▀</text>
-<text x="22.0" y="256.5" fill="#ffffff">  </text><text x="38.9" y="256.5" fill="#7FE5F2" class="b">[System &amp; Platform]</text>
-<text x="22.0" y="277.2" fill="#ffffff">  </text><text x="38.9" y="277.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="297.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="297.9" fill="#ffffff"> Operating System           </text><text x="333.8" y="297.9" fill="#ffffff" class="d">Linux (linux)</text>
-<text x="22.0" y="318.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="318.6" fill="#ffffff"> Terminal Locale            </text><text x="333.8" y="318.6" fill="#ffffff" class="d">C.UTF-8 (UTF-8 ready)</text>
-<rect x="22.0" y="327.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+<rect x="22.0" y="78.7" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f12" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#7FE5F2">doctor</text><text x="123.1" y="70.0" fill="#ffffff"> </text><text x="131.6" y="70.0" fill="#F7DA8C">--offline</text>
 <text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#F7DA8C" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#ffffff" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
 <text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#F7DA8C" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#ffffff" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
-<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#F7DA8C" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#ffffff" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
-<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#F7DA8C" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#ffffff" class="b">█▀▀▄ █  █ █▄ █</text>
-<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#F7DA8C" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#ffffff" class="b">█▀▀▄ █  █ █ ▀█</text>
-<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#F7DA8C" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#ffffff" class="b">▀▀▀   ▀▀  ▀  ▀</text>
-<text x="22.0" y="256.5" fill="#ffffff">  </text><text x="38.9" y="256.5" fill="#7FE5F2" class="b">[System &amp; Platform]</text>
-<text x="22.0" y="277.2" fill="#ffffff">  </text><text x="38.9" y="277.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="297.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="297.9" fill="#ffffff"> Operating System           </text><text x="333.8" y="297.9" fill="#ffffff" class="d">Linux (linux)</text>
-<text x="22.0" y="318.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="318.6" fill="#ffffff"> Terminal Locale            </text><text x="333.8" y="318.6" fill="#ffffff" class="d">C.UTF-8 (UTF-8 ready)</text>
-<text x="22.0" y="339.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="339.4" fill="#ffffff"> Local Bin PATH             </text><text x="333.8" y="339.4" fill="#ffffff" class="d">/tmp/dev/.local/bin is in PATH</text>
-<text x="22.0" y="360.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="360.1" fill="#ffffff"> Network (github.com)       </text><text x="333.8" y="360.1" fill="#ffffff" class="d">Skipped (--offline mode)</text>
-<rect x="22.0" y="389.5" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+<rect x="22.0" y="140.9" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f13" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#7FE5F2">doctor</text><text x="123.1" y="70.0" fill="#ffffff"> </text><text x="131.6" y="70.0" fill="#F7DA8C">--offline</text>
@@ -158,17 +134,7 @@ text { font-family: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, 
 <text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#F7DA8C" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#ffffff" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
 <text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#F7DA8C" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#ffffff" class="b">█▀▀▄ █  █ █▄ █</text>
 <text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#F7DA8C" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#ffffff" class="b">█▀▀▄ █  █ █ ▀█</text>
-<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#F7DA8C" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#ffffff" class="b">▀▀▀   ▀▀  ▀  ▀</text>
-<text x="22.0" y="256.5" fill="#ffffff">  </text><text x="38.9" y="256.5" fill="#7FE5F2" class="b">[System &amp; Platform]</text>
-<text x="22.0" y="277.2" fill="#ffffff">  </text><text x="38.9" y="277.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="297.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="297.9" fill="#ffffff"> Operating System           </text><text x="333.8" y="297.9" fill="#ffffff" class="d">Linux (linux)</text>
-<text x="22.0" y="318.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="318.6" fill="#ffffff"> Terminal Locale            </text><text x="333.8" y="318.6" fill="#ffffff" class="d">C.UTF-8 (UTF-8 ready)</text>
-<text x="22.0" y="339.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="339.4" fill="#ffffff"> Local Bin PATH             </text><text x="333.8" y="339.4" fill="#ffffff" class="d">/tmp/dev/.local/bin is in PATH</text>
-<text x="22.0" y="360.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="360.1" fill="#ffffff"> Network (github.com)       </text><text x="333.8" y="360.1" fill="#ffffff" class="d">Skipped (--offline mode)</text>
-<text x="22.0" y="401.5" fill="#ffffff">  </text><text x="38.9" y="401.5" fill="#7FE5F2" class="b">[Package Managers &amp; Toolchains]</text>
-<text x="22.0" y="422.2" fill="#ffffff">  </text><text x="38.9" y="422.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="443.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="443.0" fill="#ffffff"> Linux Package Manager      </text><text x="333.8" y="443.0" fill="#ffffff" class="d">apt-get available</text>
-<rect x="22.0" y="451.7" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+<rect x="22.0" y="203.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f14" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#7FE5F2">doctor</text><text x="123.1" y="70.0" fill="#ffffff"> </text><text x="131.6" y="70.0" fill="#F7DA8C">--offline</text>
@@ -179,18 +145,7 @@ text { font-family: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, 
 <text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#F7DA8C" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#ffffff" class="b">█▀▀▄ █  █ █ ▀█</text>
 <text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#F7DA8C" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#ffffff" class="b">▀▀▀   ▀▀  ▀  ▀</text>
 <text x="22.0" y="256.5" fill="#ffffff">  </text><text x="38.9" y="256.5" fill="#7FE5F2" class="b">[System &amp; Platform]</text>
-<text x="22.0" y="277.2" fill="#ffffff">  </text><text x="38.9" y="277.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="297.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="297.9" fill="#ffffff"> Operating System           </text><text x="333.8" y="297.9" fill="#ffffff" class="d">Linux (linux)</text>
-<text x="22.0" y="318.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="318.6" fill="#ffffff"> Terminal Locale            </text><text x="333.8" y="318.6" fill="#ffffff" class="d">C.UTF-8 (UTF-8 ready)</text>
-<text x="22.0" y="339.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="339.4" fill="#ffffff"> Local Bin PATH             </text><text x="333.8" y="339.4" fill="#ffffff" class="d">/tmp/dev/.local/bin is in PATH</text>
-<text x="22.0" y="360.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="360.1" fill="#ffffff"> Network (github.com)       </text><text x="333.8" y="360.1" fill="#ffffff" class="d">Skipped (--offline mode)</text>
-<text x="22.0" y="401.5" fill="#ffffff">  </text><text x="38.9" y="401.5" fill="#7FE5F2" class="b">[Package Managers &amp; Toolchains]</text>
-<text x="22.0" y="422.2" fill="#ffffff">  </text><text x="38.9" y="422.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="443.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="443.0" fill="#ffffff"> Linux Package Manager      </text><text x="333.8" y="443.0" fill="#ffffff" class="d">apt-get available</text>
-<text x="22.0" y="463.7" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="463.7" fill="#ffffff"> Git                        </text><text x="333.8" y="463.7" fill="#ffffff" class="d">git version 2.43.0</text>
-<text x="22.0" y="484.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="484.4" fill="#ffffff"> Git Global Identity        </text><text x="333.8" y="484.4" fill="#ffffff" class="d">Developer &lt;dev@example.com&gt;</text>
-<text x="22.0" y="505.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="505.1" fill="#ffffff"> SSH Key                    </text><text x="333.8" y="505.1" fill="#ffffff" class="d">~/.ssh/id_ed25519 present</text>
-<rect x="22.0" y="513.8" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+<rect x="22.0" y="265.2" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f15" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#7FE5F2">doctor</text><text x="123.1" y="70.0" fill="#ffffff"> </text><text x="131.6" y="70.0" fill="#F7DA8C">--offline</text>
@@ -202,21 +157,149 @@ text { font-family: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, 
 <text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#F7DA8C" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#ffffff" class="b">▀▀▀   ▀▀  ▀  ▀</text>
 <text x="22.0" y="256.5" fill="#ffffff">  </text><text x="38.9" y="256.5" fill="#7FE5F2" class="b">[System &amp; Platform]</text>
 <text x="22.0" y="277.2" fill="#ffffff">  </text><text x="38.9" y="277.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="297.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="297.9" fill="#ffffff"> Operating System           </text><text x="333.8" y="297.9" fill="#ffffff" class="d">Linux (linux)</text>
-<text x="22.0" y="318.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="318.6" fill="#ffffff"> Terminal Locale            </text><text x="333.8" y="318.6" fill="#ffffff" class="d">C.UTF-8 (UTF-8 ready)</text>
+<text x="22.0" y="297.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="297.9" fill="#ffffff"> Operating System           </text><text x="333.8" y="297.9" fill="#ffffff" class="d">macOS (darwin)</text>
+<text x="22.0" y="318.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="318.6" fill="#ffffff"> Terminal Locale            </text><text x="333.8" y="318.6" fill="#ffffff" class="d">en_US.UTF-8 (UTF-8 ready)</text>
+<rect x="22.0" y="327.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f16" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#7FE5F2">doctor</text><text x="123.1" y="70.0" fill="#ffffff"> </text><text x="131.6" y="70.0" fill="#F7DA8C">--offline</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#F7DA8C" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#ffffff" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#F7DA8C" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#ffffff" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#F7DA8C" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#ffffff" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#F7DA8C" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#ffffff" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#F7DA8C" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#ffffff" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#F7DA8C" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#ffffff" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#ffffff">  </text><text x="38.9" y="256.5" fill="#7FE5F2" class="b">[System &amp; Platform]</text>
+<text x="22.0" y="277.2" fill="#ffffff">  </text><text x="38.9" y="277.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="297.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="297.9" fill="#ffffff"> Operating System           </text><text x="333.8" y="297.9" fill="#ffffff" class="d">macOS (darwin)</text>
+<text x="22.0" y="318.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="318.6" fill="#ffffff"> Terminal Locale            </text><text x="333.8" y="318.6" fill="#ffffff" class="d">en_US.UTF-8 (UTF-8 ready)</text>
+<text x="22.0" y="339.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="339.4" fill="#ffffff"> Local Bin PATH             </text><text x="333.8" y="339.4" fill="#ffffff" class="d">/tmp/dev/.local/bin is in PATH</text>
+<text x="22.0" y="360.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="360.1" fill="#ffffff"> Network (github.com)       </text><text x="333.8" y="360.1" fill="#ffffff" class="d">Skipped (--offline mode)</text>
+<rect x="22.0" y="389.5" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f17" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#7FE5F2">doctor</text><text x="123.1" y="70.0" fill="#ffffff"> </text><text x="131.6" y="70.0" fill="#F7DA8C">--offline</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#F7DA8C" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#ffffff" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#F7DA8C" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#ffffff" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#F7DA8C" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#ffffff" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#F7DA8C" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#ffffff" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#F7DA8C" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#ffffff" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#F7DA8C" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#ffffff" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#ffffff">  </text><text x="38.9" y="256.5" fill="#7FE5F2" class="b">[System &amp; Platform]</text>
+<text x="22.0" y="277.2" fill="#ffffff">  </text><text x="38.9" y="277.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="297.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="297.9" fill="#ffffff"> Operating System           </text><text x="333.8" y="297.9" fill="#ffffff" class="d">macOS (darwin)</text>
+<text x="22.0" y="318.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="318.6" fill="#ffffff"> Terminal Locale            </text><text x="333.8" y="318.6" fill="#ffffff" class="d">en_US.UTF-8 (UTF-8 ready)</text>
 <text x="22.0" y="339.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="339.4" fill="#ffffff"> Local Bin PATH             </text><text x="333.8" y="339.4" fill="#ffffff" class="d">/tmp/dev/.local/bin is in PATH</text>
 <text x="22.0" y="360.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="360.1" fill="#ffffff"> Network (github.com)       </text><text x="333.8" y="360.1" fill="#ffffff" class="d">Skipped (--offline mode)</text>
 <text x="22.0" y="401.5" fill="#ffffff">  </text><text x="38.9" y="401.5" fill="#7FE5F2" class="b">[Package Managers &amp; Toolchains]</text>
 <text x="22.0" y="422.2" fill="#ffffff">  </text><text x="38.9" y="422.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="443.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="443.0" fill="#ffffff"> Linux Package Manager      </text><text x="333.8" y="443.0" fill="#ffffff" class="d">apt-get available</text>
-<text x="22.0" y="463.7" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="463.7" fill="#ffffff"> Git                        </text><text x="333.8" y="463.7" fill="#ffffff" class="d">git version 2.43.0</text>
-<text x="22.0" y="484.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="484.4" fill="#ffffff"> Git Global Identity        </text><text x="333.8" y="484.4" fill="#ffffff" class="d">Developer &lt;dev@example.com&gt;</text>
-<text x="22.0" y="505.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="505.1" fill="#ffffff"> SSH Key                    </text><text x="333.8" y="505.1" fill="#ffffff" class="d">~/.ssh/id_ed25519 present</text>
-<text x="22.0" y="546.6" fill="#ffffff">  </text><text x="38.9" y="546.6" fill="#7FE5F2" class="b">[Terminal, Shell &amp; Fonts]</text>
-<text x="22.0" y="567.3" fill="#ffffff">  </text><text x="38.9" y="567.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="443.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="443.0" fill="#ffffff"> Xcode CLI Tools            </text><text x="333.8" y="443.0" fill="#ffffff" class="d">/Applications/Xcode.app/Contents/Developer</text>
+<rect x="22.0" y="451.7" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f18" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#7FE5F2">doctor</text><text x="123.1" y="70.0" fill="#ffffff"> </text><text x="131.6" y="70.0" fill="#F7DA8C">--offline</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#F7DA8C" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#ffffff" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#F7DA8C" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#ffffff" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#F7DA8C" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#ffffff" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#F7DA8C" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#ffffff" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#F7DA8C" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#ffffff" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#F7DA8C" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#ffffff" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#ffffff">  </text><text x="38.9" y="256.5" fill="#7FE5F2" class="b">[System &amp; Platform]</text>
+<text x="22.0" y="277.2" fill="#ffffff">  </text><text x="38.9" y="277.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="297.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="297.9" fill="#ffffff"> Operating System           </text><text x="333.8" y="297.9" fill="#ffffff" class="d">macOS (darwin)</text>
+<text x="22.0" y="318.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="318.6" fill="#ffffff"> Terminal Locale            </text><text x="333.8" y="318.6" fill="#ffffff" class="d">en_US.UTF-8 (UTF-8 ready)</text>
+<text x="22.0" y="339.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="339.4" fill="#ffffff"> Local Bin PATH             </text><text x="333.8" y="339.4" fill="#ffffff" class="d">/tmp/dev/.local/bin is in PATH</text>
+<text x="22.0" y="360.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="360.1" fill="#ffffff"> Network (github.com)       </text><text x="333.8" y="360.1" fill="#ffffff" class="d">Skipped (--offline mode)</text>
+<text x="22.0" y="401.5" fill="#ffffff">  </text><text x="38.9" y="401.5" fill="#7FE5F2" class="b">[Package Managers &amp; Toolchains]</text>
+<text x="22.0" y="422.2" fill="#ffffff">  </text><text x="38.9" y="422.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="443.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="443.0" fill="#ffffff"> Xcode CLI Tools            </text><text x="333.8" y="443.0" fill="#ffffff" class="d">/Applications/Xcode.app/Contents/Developer</text>
+<text x="22.0" y="463.7" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="463.7" fill="#ffffff"> Homebrew                   </text><text x="333.8" y="463.7" fill="#ffffff" class="d">Homebrew 7.0.21-174-gbd35fb4</text>
+<text x="22.0" y="484.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="484.4" fill="#ffffff"> Git                        </text><text x="333.8" y="484.4" fill="#ffffff" class="d">git version 2.39.5 (Apple Git-154)</text>
+<text x="22.0" y="505.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="505.1" fill="#ffffff"> Git Global Identity        </text><text x="333.8" y="505.1" fill="#ffffff" class="d">Dev User &lt;dev@example.com&gt;</text>
+<rect x="22.0" y="513.8" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f19" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#7FE5F2">doctor</text><text x="123.1" y="70.0" fill="#ffffff"> </text><text x="131.6" y="70.0" fill="#F7DA8C">--offline</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#F7DA8C" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#ffffff" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#F7DA8C" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#ffffff" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#F7DA8C" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#ffffff" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#F7DA8C" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#ffffff" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#F7DA8C" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#ffffff" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#F7DA8C" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#ffffff" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#ffffff">  </text><text x="38.9" y="256.5" fill="#7FE5F2" class="b">[System &amp; Platform]</text>
+<text x="22.0" y="277.2" fill="#ffffff">  </text><text x="38.9" y="277.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="297.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="297.9" fill="#ffffff"> Operating System           </text><text x="333.8" y="297.9" fill="#ffffff" class="d">macOS (darwin)</text>
+<text x="22.0" y="318.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="318.6" fill="#ffffff"> Terminal Locale            </text><text x="333.8" y="318.6" fill="#ffffff" class="d">en_US.UTF-8 (UTF-8 ready)</text>
+<text x="22.0" y="339.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="339.4" fill="#ffffff"> Local Bin PATH             </text><text x="333.8" y="339.4" fill="#ffffff" class="d">/tmp/dev/.local/bin is in PATH</text>
+<text x="22.0" y="360.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="360.1" fill="#ffffff"> Network (github.com)       </text><text x="333.8" y="360.1" fill="#ffffff" class="d">Skipped (--offline mode)</text>
+<text x="22.0" y="401.5" fill="#ffffff">  </text><text x="38.9" y="401.5" fill="#7FE5F2" class="b">[Package Managers &amp; Toolchains]</text>
+<text x="22.0" y="422.2" fill="#ffffff">  </text><text x="38.9" y="422.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="443.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="443.0" fill="#ffffff"> Xcode CLI Tools            </text><text x="333.8" y="443.0" fill="#ffffff" class="d">/Applications/Xcode.app/Contents/Developer</text>
+<text x="22.0" y="463.7" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="463.7" fill="#ffffff"> Homebrew                   </text><text x="333.8" y="463.7" fill="#ffffff" class="d">Homebrew 7.0.21-174-gbd35fb4</text>
+<text x="22.0" y="484.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="484.4" fill="#ffffff"> Git                        </text><text x="333.8" y="484.4" fill="#ffffff" class="d">git version 2.39.5 (Apple Git-154)</text>
+<text x="22.0" y="505.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="505.1" fill="#ffffff"> Git Global Identity        </text><text x="333.8" y="505.1" fill="#ffffff" class="d">Dev User &lt;dev@example.com&gt;</text>
+<text x="22.0" y="525.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="525.8" fill="#ffffff"> SSH Key                    </text><text x="333.8" y="525.8" fill="#ffffff" class="d">~/.ssh/id_ed25519 present</text>
+<text x="22.0" y="567.3" fill="#ffffff">  </text><text x="38.9" y="567.3" fill="#7FE5F2" class="b">[Terminal, Shell &amp; Fonts]</text>
 <rect x="22.0" y="576.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
-<g id="f16" class="fr">
+<g id="f20" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#7FE5F2">doctor</text><text x="123.1" y="70.0" fill="#ffffff"> </text><text x="131.6" y="70.0" fill="#F7DA8C">--offline</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#F7DA8C" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#ffffff" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#F7DA8C" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#ffffff" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#F7DA8C" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#ffffff" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#F7DA8C" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#ffffff" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#F7DA8C" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#ffffff" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#F7DA8C" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#ffffff" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#ffffff">  </text><text x="38.9" y="256.5" fill="#7FE5F2" class="b">[System &amp; Platform]</text>
+<text x="22.0" y="277.2" fill="#ffffff">  </text><text x="38.9" y="277.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="297.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="297.9" fill="#ffffff"> Operating System           </text><text x="333.8" y="297.9" fill="#ffffff" class="d">macOS (darwin)</text>
+<text x="22.0" y="318.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="318.6" fill="#ffffff"> Terminal Locale            </text><text x="333.8" y="318.6" fill="#ffffff" class="d">en_US.UTF-8 (UTF-8 ready)</text>
+<text x="22.0" y="339.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="339.4" fill="#ffffff"> Local Bin PATH             </text><text x="333.8" y="339.4" fill="#ffffff" class="d">/tmp/dev/.local/bin is in PATH</text>
+<text x="22.0" y="360.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="360.1" fill="#ffffff"> Network (github.com)       </text><text x="333.8" y="360.1" fill="#ffffff" class="d">Skipped (--offline mode)</text>
+<text x="22.0" y="401.5" fill="#ffffff">  </text><text x="38.9" y="401.5" fill="#7FE5F2" class="b">[Package Managers &amp; Toolchains]</text>
+<text x="22.0" y="422.2" fill="#ffffff">  </text><text x="38.9" y="422.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="443.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="443.0" fill="#ffffff"> Xcode CLI Tools            </text><text x="333.8" y="443.0" fill="#ffffff" class="d">/Applications/Xcode.app/Contents/Developer</text>
+<text x="22.0" y="463.7" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="463.7" fill="#ffffff"> Homebrew                   </text><text x="333.8" y="463.7" fill="#ffffff" class="d">Homebrew 7.0.21-174-gbd35fb4</text>
+<text x="22.0" y="484.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="484.4" fill="#ffffff"> Git                        </text><text x="333.8" y="484.4" fill="#ffffff" class="d">git version 2.39.5 (Apple Git-154)</text>
+<text x="22.0" y="505.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="505.1" fill="#ffffff"> Git Global Identity        </text><text x="333.8" y="505.1" fill="#ffffff" class="d">Dev User &lt;dev@example.com&gt;</text>
+<text x="22.0" y="525.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="525.8" fill="#ffffff"> SSH Key                    </text><text x="333.8" y="525.8" fill="#ffffff" class="d">~/.ssh/id_ed25519 present</text>
+<text x="22.0" y="567.3" fill="#ffffff">  </text><text x="38.9" y="567.3" fill="#7FE5F2" class="b">[Terminal, Shell &amp; Fonts]</text>
+<text x="22.0" y="588.0" fill="#ffffff">  </text><text x="38.9" y="588.0" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="608.7" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="608.7" fill="#ffffff"> MesloLGS NF Nerd Font      </text><text x="333.8" y="608.7" fill="#ffffff" class="d">Missing (Install via bun install meslo-font)</text>
+<text x="22.0" y="629.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="629.4" fill="#ffffff"> Login Shell                </text><text x="333.8" y="629.4" fill="#ffffff" class="d">/bin/zsh</text>
+<rect x="22.0" y="638.2" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f21" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">$ </text><text x="38.9" y="70.0" fill="#ffffff" class="b">bun</text><text x="64.1" y="70.0" fill="#ffffff"> </text><text x="72.6" y="70.0" fill="#7FE5F2">doctor</text><text x="123.1" y="70.0" fill="#ffffff"> </text><text x="131.6" y="70.0" fill="#F7DA8C">--offline</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#F7DA8C" class="b">      ▄▄██████▄▄         </text><text x="249.6" y="111.4" fill="#ffffff" class="b">▄▀▀▀ ▄▀▀▄ █▀▀▀ █▀▀▀ █▀▀▀ █▀▀▀</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#F7DA8C" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="132.2" fill="#ffffff" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#F7DA8C" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="152.9" fill="#ffffff" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#F7DA8C" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="173.6" fill="#ffffff" class="b">█▀▀▄ █  █ █▄ █</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#F7DA8C" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="194.3" fill="#ffffff" class="b">█▀▀▄ █  █ █ ▀█</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#F7DA8C" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="215.0" fill="#ffffff" class="b">▀▀▀   ▀▀  ▀  ▀</text>
+<text x="22.0" y="256.5" fill="#ffffff">  </text><text x="38.9" y="256.5" fill="#7FE5F2" class="b">[System &amp; Platform]</text>
+<text x="22.0" y="277.2" fill="#ffffff">  </text><text x="38.9" y="277.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="297.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="297.9" fill="#ffffff"> Operating System           </text><text x="333.8" y="297.9" fill="#ffffff" class="d">macOS (darwin)</text>
+<text x="22.0" y="318.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="318.6" fill="#ffffff"> Terminal Locale            </text><text x="333.8" y="318.6" fill="#ffffff" class="d">en_US.UTF-8 (UTF-8 ready)</text>
+<text x="22.0" y="339.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="339.4" fill="#ffffff"> Local Bin PATH             </text><text x="333.8" y="339.4" fill="#ffffff" class="d">/tmp/dev/.local/bin is in PATH</text>
+<text x="22.0" y="360.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="360.1" fill="#ffffff"> Network (github.com)       </text><text x="333.8" y="360.1" fill="#ffffff" class="d">Skipped (--offline mode)</text>
+<text x="22.0" y="401.5" fill="#ffffff">  </text><text x="38.9" y="401.5" fill="#7FE5F2" class="b">[Package Managers &amp; Toolchains]</text>
+<text x="22.0" y="422.2" fill="#ffffff">  </text><text x="38.9" y="422.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="443.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="443.0" fill="#ffffff"> Xcode CLI Tools            </text><text x="333.8" y="443.0" fill="#ffffff" class="d">/Applications/Xcode.app/Contents/Developer</text>
+<text x="22.0" y="463.7" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="463.7" fill="#ffffff"> Homebrew                   </text><text x="333.8" y="463.7" fill="#ffffff" class="d">Homebrew 7.0.21-174-gbd35fb4</text>
+<text x="22.0" y="484.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="484.4" fill="#ffffff"> Git                        </text><text x="333.8" y="484.4" fill="#ffffff" class="d">git version 2.39.5 (Apple Git-154)</text>
+<text x="22.0" y="505.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="505.1" fill="#ffffff"> Git Global Identity        </text><text x="333.8" y="505.1" fill="#ffffff" class="d">Dev User &lt;dev@example.com&gt;</text>
+<text x="22.0" y="525.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="525.8" fill="#ffffff"> SSH Key                    </text><text x="333.8" y="525.8" fill="#ffffff" class="d">~/.ssh/id_ed25519 present</text>
+<text x="22.0" y="567.3" fill="#ffffff">  </text><text x="38.9" y="567.3" fill="#7FE5F2" class="b">[Terminal, Shell &amp; Fonts]</text>
+<text x="22.0" y="588.0" fill="#ffffff">  </text><text x="38.9" y="588.0" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="608.7" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="608.7" fill="#ffffff"> MesloLGS NF Nerd Font      </text><text x="333.8" y="608.7" fill="#ffffff" class="d">Missing (Install via bun install meslo-font)</text>
+<text x="22.0" y="629.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="629.4" fill="#ffffff"> Login Shell                </text><text x="333.8" y="629.4" fill="#ffffff" class="d">/bin/zsh</text>
+<text x="22.0" y="650.2" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="650.2" fill="#ffffff"> Oh My Zsh                  </text><text x="333.8" y="650.2" fill="#ffffff" class="d">Not installed</text>
+<text x="22.0" y="670.9" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="670.9" fill="#ffffff"> Powerlevel10k Theme        </text><text x="333.8" y="670.9" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
+<text x="22.0" y="691.6" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="691.6" fill="#ffffff"> Zoxide Shell Hook          </text><text x="333.8" y="691.6" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
+<rect x="22.0" y="700.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f22" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff">  </text><text x="38.9" y="70.0" fill="#F7DA8C" class="b">   ▄██▀▀▀▀▀▀▀▀▀▀██▄      </text><text x="249.6" y="70.0" fill="#ffffff" class="b">█    █  █ █▀▀  █▀▀  █▀▀  █▀▀</text>
 <text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#F7DA8C" class="b">  ██▀ ▄▄██████▄▄ ▀██     </text><text x="249.6" y="90.7" fill="#ffffff" class="b">▀▄▄▄ ▀▄▄▀ ▀    ▀    ▀▄▄▄ ▀▄▄▄</text>
 <text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#F7DA8C" class="b"> ██▀ ██▀▀▀▀▀▀▀▀██ ▀██    </text><text x="249.6" y="111.4" fill="#ffffff" class="b">█▀▀▄ █  █ █▄ █</text>
@@ -224,242 +307,266 @@ text { font-family: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, 
 <text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#F7DA8C" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="152.9" fill="#ffffff" class="b">▀▀▀   ▀▀  ▀  ▀</text>
 <text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#7FE5F2" class="b">[System &amp; Platform]</text>
 <text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="235.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="235.8" fill="#ffffff"> Operating System           </text><text x="333.8" y="235.8" fill="#ffffff" class="d">Linux (linux)</text>
-<text x="22.0" y="256.5" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="256.5" fill="#ffffff"> Terminal Locale            </text><text x="333.8" y="256.5" fill="#ffffff" class="d">C.UTF-8 (UTF-8 ready)</text>
+<text x="22.0" y="235.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="235.8" fill="#ffffff"> Operating System           </text><text x="333.8" y="235.8" fill="#ffffff" class="d">macOS (darwin)</text>
+<text x="22.0" y="256.5" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="256.5" fill="#ffffff"> Terminal Locale            </text><text x="333.8" y="256.5" fill="#ffffff" class="d">en_US.UTF-8 (UTF-8 ready)</text>
 <text x="22.0" y="277.2" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="277.2" fill="#ffffff"> Local Bin PATH             </text><text x="333.8" y="277.2" fill="#ffffff" class="d">/tmp/dev/.local/bin is in PATH</text>
 <text x="22.0" y="297.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="297.9" fill="#ffffff"> Network (github.com)       </text><text x="333.8" y="297.9" fill="#ffffff" class="d">Skipped (--offline mode)</text>
 <text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#7FE5F2" class="b">[Package Managers &amp; Toolchains]</text>
 <text x="22.0" y="360.1" fill="#ffffff">  </text><text x="38.9" y="360.1" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="380.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="380.8" fill="#ffffff"> Linux Package Manager      </text><text x="333.8" y="380.8" fill="#ffffff" class="d">apt-get available</text>
-<text x="22.0" y="401.5" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="401.5" fill="#ffffff"> Git                        </text><text x="333.8" y="401.5" fill="#ffffff" class="d">git version 2.43.0</text>
-<text x="22.0" y="422.2" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="422.2" fill="#ffffff"> Git Global Identity        </text><text x="333.8" y="422.2" fill="#ffffff" class="d">Developer &lt;dev@example.com&gt;</text>
-<text x="22.0" y="443.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="443.0" fill="#ffffff"> SSH Key                    </text><text x="333.8" y="443.0" fill="#ffffff" class="d">~/.ssh/id_ed25519 present</text>
-<text x="22.0" y="484.4" fill="#ffffff">  </text><text x="38.9" y="484.4" fill="#7FE5F2" class="b">[Terminal, Shell &amp; Fonts]</text>
-<text x="22.0" y="505.1" fill="#ffffff">  </text><text x="38.9" y="505.1" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="525.8" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="525.8" fill="#ffffff"> MesloLGS NF Nerd Font      </text><text x="333.8" y="525.8" fill="#ffffff" class="d">Missing (Install via bun install meslo-font)</text>
-<text x="22.0" y="546.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="546.6" fill="#ffffff"> Login Shell                </text><text x="333.8" y="546.6" fill="#ffffff" class="d">/bin/bash</text>
-<text x="22.0" y="567.3" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="567.3" fill="#ffffff"> Oh My Zsh                  </text><text x="333.8" y="567.3" fill="#ffffff" class="d">Not installed</text>
-<rect x="22.0" y="576.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+<text x="22.0" y="380.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="380.8" fill="#ffffff"> Xcode CLI Tools            </text><text x="333.8" y="380.8" fill="#ffffff" class="d">/Applications/Xcode.app/Contents/Developer</text>
+<text x="22.0" y="401.5" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="401.5" fill="#ffffff"> Homebrew                   </text><text x="333.8" y="401.5" fill="#ffffff" class="d">Homebrew 7.0.21-174-gbd35fb4</text>
+<text x="22.0" y="422.2" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="422.2" fill="#ffffff"> Git                        </text><text x="333.8" y="422.2" fill="#ffffff" class="d">git version 2.39.5 (Apple Git-154)</text>
+<text x="22.0" y="443.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="443.0" fill="#ffffff"> Git Global Identity        </text><text x="333.8" y="443.0" fill="#ffffff" class="d">Dev User &lt;dev@example.com&gt;</text>
+<text x="22.0" y="463.7" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="463.7" fill="#ffffff"> SSH Key                    </text><text x="333.8" y="463.7" fill="#ffffff" class="d">~/.ssh/id_ed25519 present</text>
+<text x="22.0" y="505.1" fill="#ffffff">  </text><text x="38.9" y="505.1" fill="#7FE5F2" class="b">[Terminal, Shell &amp; Fonts]</text>
+<text x="22.0" y="525.8" fill="#ffffff">  </text><text x="38.9" y="525.8" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="546.6" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="546.6" fill="#ffffff"> MesloLGS NF Nerd Font      </text><text x="333.8" y="546.6" fill="#ffffff" class="d">Missing (Install via bun install meslo-font)</text>
+<text x="22.0" y="567.3" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="567.3" fill="#ffffff"> Login Shell                </text><text x="333.8" y="567.3" fill="#ffffff" class="d">/bin/zsh</text>
+<text x="22.0" y="588.0" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="588.0" fill="#ffffff"> Oh My Zsh                  </text><text x="333.8" y="588.0" fill="#ffffff" class="d">Not installed</text>
+<text x="22.0" y="608.7" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="608.7" fill="#ffffff"> Powerlevel10k Theme        </text><text x="333.8" y="608.7" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
+<text x="22.0" y="629.4" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="629.4" fill="#ffffff"> Zoxide Shell Hook          </text><text x="333.8" y="629.4" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
+<text x="22.0" y="670.9" fill="#ffffff">  </text><text x="38.9" y="670.9" fill="#7FE5F2" class="b">[Runtimes, Compilers &amp; Editors]</text>
+<text x="22.0" y="691.6" fill="#ffffff">  </text><text x="38.9" y="691.6" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<rect x="22.0" y="700.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
-<g id="f17" class="fr">
+<g id="f23" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff">  </text><text x="38.9" y="70.0" fill="#F7DA8C" class="b">▄██▄▄████████████▄▄██▄   </text><text x="249.6" y="70.0" fill="#ffffff" class="b">█▀▀▄ █  █ █ ▀█</text>
 <text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#F7DA8C" class="b"> ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    </text><text x="249.6" y="90.7" fill="#ffffff" class="b">▀▀▀   ▀▀  ▀  ▀</text>
 <text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#7FE5F2" class="b">[System &amp; Platform]</text>
 <text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="173.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="173.6" fill="#ffffff"> Operating System           </text><text x="333.8" y="173.6" fill="#ffffff" class="d">Linux (linux)</text>
-<text x="22.0" y="194.3" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="194.3" fill="#ffffff"> Terminal Locale            </text><text x="333.8" y="194.3" fill="#ffffff" class="d">C.UTF-8 (UTF-8 ready)</text>
+<text x="22.0" y="173.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="173.6" fill="#ffffff"> Operating System           </text><text x="333.8" y="173.6" fill="#ffffff" class="d">macOS (darwin)</text>
+<text x="22.0" y="194.3" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="194.3" fill="#ffffff"> Terminal Locale            </text><text x="333.8" y="194.3" fill="#ffffff" class="d">en_US.UTF-8 (UTF-8 ready)</text>
 <text x="22.0" y="215.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="215.0" fill="#ffffff"> Local Bin PATH             </text><text x="333.8" y="215.0" fill="#ffffff" class="d">/tmp/dev/.local/bin is in PATH</text>
 <text x="22.0" y="235.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="235.8" fill="#ffffff"> Network (github.com)       </text><text x="333.8" y="235.8" fill="#ffffff" class="d">Skipped (--offline mode)</text>
 <text x="22.0" y="277.2" fill="#ffffff">  </text><text x="38.9" y="277.2" fill="#7FE5F2" class="b">[Package Managers &amp; Toolchains]</text>
 <text x="22.0" y="297.9" fill="#ffffff">  </text><text x="38.9" y="297.9" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="318.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="318.6" fill="#ffffff"> Linux Package Manager      </text><text x="333.8" y="318.6" fill="#ffffff" class="d">apt-get available</text>
-<text x="22.0" y="339.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="339.4" fill="#ffffff"> Git                        </text><text x="333.8" y="339.4" fill="#ffffff" class="d">git version 2.43.0</text>
-<text x="22.0" y="360.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="360.1" fill="#ffffff"> Git Global Identity        </text><text x="333.8" y="360.1" fill="#ffffff" class="d">Developer &lt;dev@example.com&gt;</text>
-<text x="22.0" y="380.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="380.8" fill="#ffffff"> SSH Key                    </text><text x="333.8" y="380.8" fill="#ffffff" class="d">~/.ssh/id_ed25519 present</text>
-<text x="22.0" y="422.2" fill="#ffffff">  </text><text x="38.9" y="422.2" fill="#7FE5F2" class="b">[Terminal, Shell &amp; Fonts]</text>
-<text x="22.0" y="443.0" fill="#ffffff">  </text><text x="38.9" y="443.0" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="463.7" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="463.7" fill="#ffffff"> MesloLGS NF Nerd Font      </text><text x="333.8" y="463.7" fill="#ffffff" class="d">Missing (Install via bun install meslo-font)</text>
-<text x="22.0" y="484.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="484.4" fill="#ffffff"> Login Shell                </text><text x="333.8" y="484.4" fill="#ffffff" class="d">/bin/bash</text>
-<text x="22.0" y="505.1" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="505.1" fill="#ffffff"> Oh My Zsh                  </text><text x="333.8" y="505.1" fill="#ffffff" class="d">Not installed</text>
-<text x="22.0" y="525.8" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="525.8" fill="#ffffff"> Powerlevel10k Theme        </text><text x="333.8" y="525.8" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
-<text x="22.0" y="546.6" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="546.6" fill="#ffffff"> Zoxide Shell Hook          </text><text x="333.8" y="546.6" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
-<rect x="22.0" y="576.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+<text x="22.0" y="318.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="318.6" fill="#ffffff"> Xcode CLI Tools            </text><text x="333.8" y="318.6" fill="#ffffff" class="d">/Applications/Xcode.app/Contents/Developer</text>
+<text x="22.0" y="339.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="339.4" fill="#ffffff"> Homebrew                   </text><text x="333.8" y="339.4" fill="#ffffff" class="d">Homebrew 7.0.21-174-gbd35fb4</text>
+<text x="22.0" y="360.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="360.1" fill="#ffffff"> Git                        </text><text x="333.8" y="360.1" fill="#ffffff" class="d">git version 2.39.5 (Apple Git-154)</text>
+<text x="22.0" y="380.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="380.8" fill="#ffffff"> Git Global Identity        </text><text x="333.8" y="380.8" fill="#ffffff" class="d">Dev User &lt;dev@example.com&gt;</text>
+<text x="22.0" y="401.5" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="401.5" fill="#ffffff"> SSH Key                    </text><text x="333.8" y="401.5" fill="#ffffff" class="d">~/.ssh/id_ed25519 present</text>
+<text x="22.0" y="443.0" fill="#ffffff">  </text><text x="38.9" y="443.0" fill="#7FE5F2" class="b">[Terminal, Shell &amp; Fonts]</text>
+<text x="22.0" y="463.7" fill="#ffffff">  </text><text x="38.9" y="463.7" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="484.4" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="484.4" fill="#ffffff"> MesloLGS NF Nerd Font      </text><text x="333.8" y="484.4" fill="#ffffff" class="d">Missing (Install via bun install meslo-font)</text>
+<text x="22.0" y="505.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="505.1" fill="#ffffff"> Login Shell                </text><text x="333.8" y="505.1" fill="#ffffff" class="d">/bin/zsh</text>
+<text x="22.0" y="525.8" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="525.8" fill="#ffffff"> Oh My Zsh                  </text><text x="333.8" y="525.8" fill="#ffffff" class="d">Not installed</text>
+<text x="22.0" y="546.6" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="546.6" fill="#ffffff"> Powerlevel10k Theme        </text><text x="333.8" y="546.6" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
+<text x="22.0" y="567.3" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="567.3" fill="#ffffff"> Zoxide Shell Hook          </text><text x="333.8" y="567.3" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
+<text x="22.0" y="608.7" fill="#ffffff">  </text><text x="38.9" y="608.7" fill="#7FE5F2" class="b">[Runtimes, Compilers &amp; Editors]</text>
+<text x="22.0" y="629.4" fill="#ffffff">  </text><text x="38.9" y="629.4" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="650.2" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="650.2" fill="#ffffff"> up Compiler                </text><text x="333.8" y="650.2" fill="#ffffff" class="d">up 0.4.1</text>
+<text x="22.0" y="670.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="670.9" fill="#ffffff"> Go Compiler                </text><text x="333.8" y="670.9" fill="#ffffff" class="d">1.20.6</text>
+<text x="22.0" y="691.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="691.6" fill="#ffffff"> Python 3                   </text><text x="333.8" y="691.6" fill="#ffffff" class="d">Python 3.13.0</text>
+<rect x="22.0" y="700.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
-<g id="f18" class="fr">
+<g id="f24" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff">  </text><text x="38.9" y="70.0" fill="#7FE5F2" class="b">[System &amp; Platform]</text>
 <text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="111.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="111.4" fill="#ffffff"> Operating System           </text><text x="333.8" y="111.4" fill="#ffffff" class="d">Linux (linux)</text>
-<text x="22.0" y="132.2" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="132.2" fill="#ffffff"> Terminal Locale            </text><text x="333.8" y="132.2" fill="#ffffff" class="d">C.UTF-8 (UTF-8 ready)</text>
+<text x="22.0" y="111.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="111.4" fill="#ffffff"> Operating System           </text><text x="333.8" y="111.4" fill="#ffffff" class="d">macOS (darwin)</text>
+<text x="22.0" y="132.2" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="132.2" fill="#ffffff"> Terminal Locale            </text><text x="333.8" y="132.2" fill="#ffffff" class="d">en_US.UTF-8 (UTF-8 ready)</text>
 <text x="22.0" y="152.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="152.9" fill="#ffffff"> Local Bin PATH             </text><text x="333.8" y="152.9" fill="#ffffff" class="d">/tmp/dev/.local/bin is in PATH</text>
 <text x="22.0" y="173.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="173.6" fill="#ffffff"> Network (github.com)       </text><text x="333.8" y="173.6" fill="#ffffff" class="d">Skipped (--offline mode)</text>
 <text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#7FE5F2" class="b">[Package Managers &amp; Toolchains]</text>
 <text x="22.0" y="235.8" fill="#ffffff">  </text><text x="38.9" y="235.8" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="256.5" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="256.5" fill="#ffffff"> Linux Package Manager      </text><text x="333.8" y="256.5" fill="#ffffff" class="d">apt-get available</text>
-<text x="22.0" y="277.2" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="277.2" fill="#ffffff"> Git                        </text><text x="333.8" y="277.2" fill="#ffffff" class="d">git version 2.43.0</text>
-<text x="22.0" y="297.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="297.9" fill="#ffffff"> Git Global Identity        </text><text x="333.8" y="297.9" fill="#ffffff" class="d">Developer &lt;dev@example.com&gt;</text>
-<text x="22.0" y="318.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="318.6" fill="#ffffff"> SSH Key                    </text><text x="333.8" y="318.6" fill="#ffffff" class="d">~/.ssh/id_ed25519 present</text>
-<text x="22.0" y="360.1" fill="#ffffff">  </text><text x="38.9" y="360.1" fill="#7FE5F2" class="b">[Terminal, Shell &amp; Fonts]</text>
-<text x="22.0" y="380.8" fill="#ffffff">  </text><text x="38.9" y="380.8" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="401.5" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="401.5" fill="#ffffff"> MesloLGS NF Nerd Font      </text><text x="333.8" y="401.5" fill="#ffffff" class="d">Missing (Install via bun install meslo-font)</text>
-<text x="22.0" y="422.2" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="422.2" fill="#ffffff"> Login Shell                </text><text x="333.8" y="422.2" fill="#ffffff" class="d">/bin/bash</text>
-<text x="22.0" y="443.0" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="443.0" fill="#ffffff"> Oh My Zsh                  </text><text x="333.8" y="443.0" fill="#ffffff" class="d">Not installed</text>
-<text x="22.0" y="463.7" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="463.7" fill="#ffffff"> Powerlevel10k Theme        </text><text x="333.8" y="463.7" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
-<text x="22.0" y="484.4" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="484.4" fill="#ffffff"> Zoxide Shell Hook          </text><text x="333.8" y="484.4" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
-<text x="22.0" y="525.8" fill="#ffffff">  </text><text x="38.9" y="525.8" fill="#7FE5F2" class="b">[Runtimes, Compilers &amp; Editors]</text>
-<text x="22.0" y="546.6" fill="#ffffff">  </text><text x="38.9" y="546.6" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="567.3" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="567.3" fill="#ffffff"> up Compiler                </text><text x="333.8" y="567.3" fill="#ffffff" class="d">up 0.1.0</text>
-<rect x="22.0" y="576.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+<text x="22.0" y="256.5" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="256.5" fill="#ffffff"> Xcode CLI Tools            </text><text x="333.8" y="256.5" fill="#ffffff" class="d">/Applications/Xcode.app/Contents/Developer</text>
+<text x="22.0" y="277.2" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="277.2" fill="#ffffff"> Homebrew                   </text><text x="333.8" y="277.2" fill="#ffffff" class="d">Homebrew 7.0.21-174-gbd35fb4</text>
+<text x="22.0" y="297.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="297.9" fill="#ffffff"> Git                        </text><text x="333.8" y="297.9" fill="#ffffff" class="d">git version 2.39.5 (Apple Git-154)</text>
+<text x="22.0" y="318.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="318.6" fill="#ffffff"> Git Global Identity        </text><text x="333.8" y="318.6" fill="#ffffff" class="d">Dev User &lt;dev@example.com&gt;</text>
+<text x="22.0" y="339.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="339.4" fill="#ffffff"> SSH Key                    </text><text x="333.8" y="339.4" fill="#ffffff" class="d">~/.ssh/id_ed25519 present</text>
+<text x="22.0" y="380.8" fill="#ffffff">  </text><text x="38.9" y="380.8" fill="#7FE5F2" class="b">[Terminal, Shell &amp; Fonts]</text>
+<text x="22.0" y="401.5" fill="#ffffff">  </text><text x="38.9" y="401.5" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="422.2" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="422.2" fill="#ffffff"> MesloLGS NF Nerd Font      </text><text x="333.8" y="422.2" fill="#ffffff" class="d">Missing (Install via bun install meslo-font)</text>
+<text x="22.0" y="443.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="443.0" fill="#ffffff"> Login Shell                </text><text x="333.8" y="443.0" fill="#ffffff" class="d">/bin/zsh</text>
+<text x="22.0" y="463.7" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="463.7" fill="#ffffff"> Oh My Zsh                  </text><text x="333.8" y="463.7" fill="#ffffff" class="d">Not installed</text>
+<text x="22.0" y="484.4" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="484.4" fill="#ffffff"> Powerlevel10k Theme        </text><text x="333.8" y="484.4" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
+<text x="22.0" y="505.1" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="505.1" fill="#ffffff"> Zoxide Shell Hook          </text><text x="333.8" y="505.1" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
+<text x="22.0" y="546.6" fill="#ffffff">  </text><text x="38.9" y="546.6" fill="#7FE5F2" class="b">[Runtimes, Compilers &amp; Editors]</text>
+<text x="22.0" y="567.3" fill="#ffffff">  </text><text x="38.9" y="567.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="588.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="588.0" fill="#ffffff"> up Compiler                </text><text x="333.8" y="588.0" fill="#ffffff" class="d">up 0.4.1</text>
+<text x="22.0" y="608.7" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="608.7" fill="#ffffff"> Go Compiler                </text><text x="333.8" y="608.7" fill="#ffffff" class="d">1.20.6</text>
+<text x="22.0" y="629.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="629.4" fill="#ffffff"> Python 3                   </text><text x="333.8" y="629.4" fill="#ffffff" class="d">Python 3.13.0</text>
+<text x="22.0" y="650.2" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="650.2" fill="#ffffff"> Node.js                    </text><text x="333.8" y="650.2" fill="#ffffff" class="d">25.9.0_2</text>
+<text x="22.0" y="670.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="670.9" fill="#ffffff"> C/C++ Compiler             </text><text x="333.8" y="670.9" fill="#ffffff" class="d">Apple clang version 17.0.0 (clang-1700.0.13.5)</text>
+<text x="22.0" y="691.6" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="691.6" fill="#ffffff"> Ultimate Vim Runtime       </text><text x="333.8" y="691.6" fill="#ffffff" class="d">Not installed</text>
+<rect x="22.0" y="700.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
-<g id="f19" class="fr">
-<text x="22.0" y="70.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="70.0" fill="#ffffff"> Terminal Locale            </text><text x="333.8" y="70.0" fill="#ffffff" class="d">C.UTF-8 (UTF-8 ready)</text>
+<g id="f25" class="fr">
+<text x="22.0" y="70.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="70.0" fill="#ffffff"> Terminal Locale            </text><text x="333.8" y="70.0" fill="#ffffff" class="d">en_US.UTF-8 (UTF-8 ready)</text>
 <text x="22.0" y="90.7" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="90.7" fill="#ffffff"> Local Bin PATH             </text><text x="333.8" y="90.7" fill="#ffffff" class="d">/tmp/dev/.local/bin is in PATH</text>
 <text x="22.0" y="111.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="111.4" fill="#ffffff"> Network (github.com)       </text><text x="333.8" y="111.4" fill="#ffffff" class="d">Skipped (--offline mode)</text>
 <text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#7FE5F2" class="b">[Package Managers &amp; Toolchains]</text>
 <text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="194.3" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="194.3" fill="#ffffff"> Linux Package Manager      </text><text x="333.8" y="194.3" fill="#ffffff" class="d">apt-get available</text>
-<text x="22.0" y="215.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="215.0" fill="#ffffff"> Git                        </text><text x="333.8" y="215.0" fill="#ffffff" class="d">git version 2.43.0</text>
-<text x="22.0" y="235.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="235.8" fill="#ffffff"> Git Global Identity        </text><text x="333.8" y="235.8" fill="#ffffff" class="d">Developer &lt;dev@example.com&gt;</text>
-<text x="22.0" y="256.5" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="256.5" fill="#ffffff"> SSH Key                    </text><text x="333.8" y="256.5" fill="#ffffff" class="d">~/.ssh/id_ed25519 present</text>
-<text x="22.0" y="297.9" fill="#ffffff">  </text><text x="38.9" y="297.9" fill="#7FE5F2" class="b">[Terminal, Shell &amp; Fonts]</text>
-<text x="22.0" y="318.6" fill="#ffffff">  </text><text x="38.9" y="318.6" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="339.4" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="339.4" fill="#ffffff"> MesloLGS NF Nerd Font      </text><text x="333.8" y="339.4" fill="#ffffff" class="d">Missing (Install via bun install meslo-font)</text>
-<text x="22.0" y="360.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="360.1" fill="#ffffff"> Login Shell                </text><text x="333.8" y="360.1" fill="#ffffff" class="d">/bin/bash</text>
-<text x="22.0" y="380.8" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="380.8" fill="#ffffff"> Oh My Zsh                  </text><text x="333.8" y="380.8" fill="#ffffff" class="d">Not installed</text>
-<text x="22.0" y="401.5" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="401.5" fill="#ffffff"> Powerlevel10k Theme        </text><text x="333.8" y="401.5" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
-<text x="22.0" y="422.2" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="422.2" fill="#ffffff"> Zoxide Shell Hook          </text><text x="333.8" y="422.2" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
-<text x="22.0" y="463.7" fill="#ffffff">  </text><text x="38.9" y="463.7" fill="#7FE5F2" class="b">[Runtimes, Compilers &amp; Editors]</text>
-<text x="22.0" y="484.4" fill="#ffffff">  </text><text x="38.9" y="484.4" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="505.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="505.1" fill="#ffffff"> up Compiler                </text><text x="333.8" y="505.1" fill="#ffffff" class="d">up 0.1.0</text>
-<text x="22.0" y="525.8" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="525.8" fill="#ffffff"> Go Compiler                </text><text x="333.8" y="525.8" fill="#ffffff" class="d">Not installed</text>
-<text x="22.0" y="546.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="546.6" fill="#ffffff"> Python 3                   </text><text x="333.8" y="546.6" fill="#ffffff" class="d">Python 3.12.3</text>
-<text x="22.0" y="567.3" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="567.3" fill="#ffffff"> Node.js                    </text><text x="333.8" y="567.3" fill="#ffffff" class="d">v24.24.0</text>
-<rect x="22.0" y="576.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+<text x="22.0" y="194.3" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="194.3" fill="#ffffff"> Xcode CLI Tools            </text><text x="333.8" y="194.3" fill="#ffffff" class="d">/Applications/Xcode.app/Contents/Developer</text>
+<text x="22.0" y="215.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="215.0" fill="#ffffff"> Homebrew                   </text><text x="333.8" y="215.0" fill="#ffffff" class="d">Homebrew 7.0.21-174-gbd35fb4</text>
+<text x="22.0" y="235.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="235.8" fill="#ffffff"> Git                        </text><text x="333.8" y="235.8" fill="#ffffff" class="d">git version 2.39.5 (Apple Git-154)</text>
+<text x="22.0" y="256.5" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="256.5" fill="#ffffff"> Git Global Identity        </text><text x="333.8" y="256.5" fill="#ffffff" class="d">Dev User &lt;dev@example.com&gt;</text>
+<text x="22.0" y="277.2" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="277.2" fill="#ffffff"> SSH Key                    </text><text x="333.8" y="277.2" fill="#ffffff" class="d">~/.ssh/id_ed25519 present</text>
+<text x="22.0" y="318.6" fill="#ffffff">  </text><text x="38.9" y="318.6" fill="#7FE5F2" class="b">[Terminal, Shell &amp; Fonts]</text>
+<text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="360.1" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="360.1" fill="#ffffff"> MesloLGS NF Nerd Font      </text><text x="333.8" y="360.1" fill="#ffffff" class="d">Missing (Install via bun install meslo-font)</text>
+<text x="22.0" y="380.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="380.8" fill="#ffffff"> Login Shell                </text><text x="333.8" y="380.8" fill="#ffffff" class="d">/bin/zsh</text>
+<text x="22.0" y="401.5" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="401.5" fill="#ffffff"> Oh My Zsh                  </text><text x="333.8" y="401.5" fill="#ffffff" class="d">Not installed</text>
+<text x="22.0" y="422.2" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="422.2" fill="#ffffff"> Powerlevel10k Theme        </text><text x="333.8" y="422.2" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
+<text x="22.0" y="443.0" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="443.0" fill="#ffffff"> Zoxide Shell Hook          </text><text x="333.8" y="443.0" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
+<text x="22.0" y="484.4" fill="#ffffff">  </text><text x="38.9" y="484.4" fill="#7FE5F2" class="b">[Runtimes, Compilers &amp; Editors]</text>
+<text x="22.0" y="505.1" fill="#ffffff">  </text><text x="38.9" y="505.1" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="525.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="525.8" fill="#ffffff"> up Compiler                </text><text x="333.8" y="525.8" fill="#ffffff" class="d">up 0.4.1</text>
+<text x="22.0" y="546.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="546.6" fill="#ffffff"> Go Compiler                </text><text x="333.8" y="546.6" fill="#ffffff" class="d">1.20.6</text>
+<text x="22.0" y="567.3" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="567.3" fill="#ffffff"> Python 3                   </text><text x="333.8" y="567.3" fill="#ffffff" class="d">Python 3.13.0</text>
+<text x="22.0" y="588.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="588.0" fill="#ffffff"> Node.js                    </text><text x="333.8" y="588.0" fill="#ffffff" class="d">25.9.0_2</text>
+<text x="22.0" y="608.7" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="608.7" fill="#ffffff"> C/C++ Compiler             </text><text x="333.8" y="608.7" fill="#ffffff" class="d">Apple clang version 17.0.0 (clang-1700.0.13.5)</text>
+<text x="22.0" y="629.4" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="629.4" fill="#ffffff"> Ultimate Vim Runtime       </text><text x="333.8" y="629.4" fill="#ffffff" class="d">Not installed</text>
+<text x="22.0" y="650.2" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="650.2" fill="#ffffff"> VS Code CLI (code)         </text><text x="333.8" y="650.2" fill="#ffffff" class="d">Linked in PATH</text>
+<text x="22.0" y="691.6" fill="#ffffff">  </text><text x="38.9" y="691.6" fill="#7FE5F2" class="b">[Bundle &amp; Update Status]</text>
+<rect x="22.0" y="700.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
-<g id="f20" class="fr">
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#7FE5F2" class="b">[Package Managers &amp; Toolchains]</text>
-<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="132.2" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="132.2" fill="#ffffff"> Linux Package Manager      </text><text x="333.8" y="132.2" fill="#ffffff" class="d">apt-get available</text>
-<text x="22.0" y="152.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="152.9" fill="#ffffff"> Git                        </text><text x="333.8" y="152.9" fill="#ffffff" class="d">git version 2.43.0</text>
-<text x="22.0" y="173.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="173.6" fill="#ffffff"> Git Global Identity        </text><text x="333.8" y="173.6" fill="#ffffff" class="d">Developer &lt;dev@example.com&gt;</text>
+<g id="f26" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff">  </text><text x="38.9" y="70.0" fill="#7FE5F2" class="b">[Package Managers &amp; Toolchains]</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="111.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="111.4" fill="#ffffff"> Xcode CLI Tools            </text><text x="333.8" y="111.4" fill="#ffffff" class="d">/Applications/Xcode.app/Contents/Developer</text>
+<text x="22.0" y="132.2" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="132.2" fill="#ffffff"> Homebrew                   </text><text x="333.8" y="132.2" fill="#ffffff" class="d">Homebrew 7.0.21-174-gbd35fb4</text>
+<text x="22.0" y="152.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="152.9" fill="#ffffff"> Git                        </text><text x="333.8" y="152.9" fill="#ffffff" class="d">git version 2.39.5 (Apple Git-154)</text>
+<text x="22.0" y="173.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="173.6" fill="#ffffff"> Git Global Identity        </text><text x="333.8" y="173.6" fill="#ffffff" class="d">Dev User &lt;dev@example.com&gt;</text>
 <text x="22.0" y="194.3" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="194.3" fill="#ffffff"> SSH Key                    </text><text x="333.8" y="194.3" fill="#ffffff" class="d">~/.ssh/id_ed25519 present</text>
 <text x="22.0" y="235.8" fill="#ffffff">  </text><text x="38.9" y="235.8" fill="#7FE5F2" class="b">[Terminal, Shell &amp; Fonts]</text>
 <text x="22.0" y="256.5" fill="#ffffff">  </text><text x="38.9" y="256.5" fill="#768092">────────────────────────────────────────────────────────────────────</text>
 <text x="22.0" y="277.2" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="277.2" fill="#ffffff"> MesloLGS NF Nerd Font      </text><text x="333.8" y="277.2" fill="#ffffff" class="d">Missing (Install via bun install meslo-font)</text>
-<text x="22.0" y="297.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="297.9" fill="#ffffff"> Login Shell                </text><text x="333.8" y="297.9" fill="#ffffff" class="d">/bin/bash</text>
+<text x="22.0" y="297.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="297.9" fill="#ffffff"> Login Shell                </text><text x="333.8" y="297.9" fill="#ffffff" class="d">/bin/zsh</text>
 <text x="22.0" y="318.6" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="318.6" fill="#ffffff"> Oh My Zsh                  </text><text x="333.8" y="318.6" fill="#ffffff" class="d">Not installed</text>
 <text x="22.0" y="339.4" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="339.4" fill="#ffffff"> Powerlevel10k Theme        </text><text x="333.8" y="339.4" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
 <text x="22.0" y="360.1" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="360.1" fill="#ffffff"> Zoxide Shell Hook          </text><text x="333.8" y="360.1" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
 <text x="22.0" y="401.5" fill="#ffffff">  </text><text x="38.9" y="401.5" fill="#7FE5F2" class="b">[Runtimes, Compilers &amp; Editors]</text>
 <text x="22.0" y="422.2" fill="#ffffff">  </text><text x="38.9" y="422.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="443.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="443.0" fill="#ffffff"> up Compiler                </text><text x="333.8" y="443.0" fill="#ffffff" class="d">up 0.1.0</text>
-<text x="22.0" y="463.7" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="463.7" fill="#ffffff"> Go Compiler                </text><text x="333.8" y="463.7" fill="#ffffff" class="d">Not installed</text>
-<text x="22.0" y="484.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="484.4" fill="#ffffff"> Python 3                   </text><text x="333.8" y="484.4" fill="#ffffff" class="d">Python 3.12.3</text>
-<text x="22.0" y="505.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="505.1" fill="#ffffff"> Node.js                    </text><text x="333.8" y="505.1" fill="#ffffff" class="d">v24.24.0</text>
-<text x="22.0" y="525.8" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="525.8" fill="#ffffff"> C/C++ Compiler             </text><text x="333.8" y="525.8" fill="#ffffff" class="d">Not installed</text>
+<text x="22.0" y="443.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="443.0" fill="#ffffff"> up Compiler                </text><text x="333.8" y="443.0" fill="#ffffff" class="d">up 0.4.1</text>
+<text x="22.0" y="463.7" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="463.7" fill="#ffffff"> Go Compiler                </text><text x="333.8" y="463.7" fill="#ffffff" class="d">1.20.6</text>
+<text x="22.0" y="484.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="484.4" fill="#ffffff"> Python 3                   </text><text x="333.8" y="484.4" fill="#ffffff" class="d">Python 3.13.0</text>
+<text x="22.0" y="505.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="505.1" fill="#ffffff"> Node.js                    </text><text x="333.8" y="505.1" fill="#ffffff" class="d">25.9.0_2</text>
+<text x="22.0" y="525.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="525.8" fill="#ffffff"> C/C++ Compiler             </text><text x="333.8" y="525.8" fill="#ffffff" class="d">Apple clang version 17.0.0 (clang-1700.0.13.5)</text>
 <text x="22.0" y="546.6" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="546.6" fill="#ffffff"> Ultimate Vim Runtime       </text><text x="333.8" y="546.6" fill="#ffffff" class="d">Not installed</text>
-<text x="22.0" y="567.3" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="567.3" fill="#ffffff"> VS Code CLI (code)         </text><text x="333.8" y="567.3" fill="#ffffff" class="d">Not linked in PATH</text>
-<rect x="22.0" y="576.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+<text x="22.0" y="567.3" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="567.3" fill="#ffffff"> VS Code CLI (code)         </text><text x="333.8" y="567.3" fill="#ffffff" class="d">Linked in PATH</text>
+<text x="22.0" y="608.7" fill="#ffffff">  </text><text x="38.9" y="608.7" fill="#7FE5F2" class="b">[Bundle &amp; Update Status]</text>
+<text x="22.0" y="629.4" fill="#ffffff">  </text><text x="38.9" y="629.4" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="650.2" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="650.2" fill="#ffffff"> Bundled Packages           </text><text x="333.8" y="650.2" fill="#ffffff" class="d">20/32 installed (12 missing)</text>
+<text x="22.0" y="670.9" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="670.9" fill="#ffffff"> Package Updates            </text><text x="333.8" y="670.9" fill="#ffffff" class="d">7 package(s) outdated (run bun upgrade --outdated</text>
+<text x="22.0" y="691.6" fill="#ffffff" class="d">)</text>
+<rect x="22.0" y="700.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
-<g id="f21" class="fr">
-<text x="22.0" y="70.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="70.0" fill="#ffffff"> Linux Package Manager      </text><text x="333.8" y="70.0" fill="#ffffff" class="d">apt-get available</text>
-<text x="22.0" y="90.7" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="90.7" fill="#ffffff"> Git                        </text><text x="333.8" y="90.7" fill="#ffffff" class="d">git version 2.43.0</text>
-<text x="22.0" y="111.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="111.4" fill="#ffffff"> Git Global Identity        </text><text x="333.8" y="111.4" fill="#ffffff" class="d">Developer &lt;dev@example.com&gt;</text>
+<g id="f27" class="fr">
+<text x="22.0" y="70.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="70.0" fill="#ffffff"> Homebrew                   </text><text x="333.8" y="70.0" fill="#ffffff" class="d">Homebrew 7.0.21-174-gbd35fb4</text>
+<text x="22.0" y="90.7" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="90.7" fill="#ffffff"> Git                        </text><text x="333.8" y="90.7" fill="#ffffff" class="d">git version 2.39.5 (Apple Git-154)</text>
+<text x="22.0" y="111.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="111.4" fill="#ffffff"> Git Global Identity        </text><text x="333.8" y="111.4" fill="#ffffff" class="d">Dev User &lt;dev@example.com&gt;</text>
 <text x="22.0" y="132.2" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="132.2" fill="#ffffff"> SSH Key                    </text><text x="333.8" y="132.2" fill="#ffffff" class="d">~/.ssh/id_ed25519 present</text>
 <text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#7FE5F2" class="b">[Terminal, Shell &amp; Fonts]</text>
 <text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
 <text x="22.0" y="215.0" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="215.0" fill="#ffffff"> MesloLGS NF Nerd Font      </text><text x="333.8" y="215.0" fill="#ffffff" class="d">Missing (Install via bun install meslo-font)</text>
-<text x="22.0" y="235.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="235.8" fill="#ffffff"> Login Shell                </text><text x="333.8" y="235.8" fill="#ffffff" class="d">/bin/bash</text>
+<text x="22.0" y="235.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="235.8" fill="#ffffff"> Login Shell                </text><text x="333.8" y="235.8" fill="#ffffff" class="d">/bin/zsh</text>
 <text x="22.0" y="256.5" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="256.5" fill="#ffffff"> Oh My Zsh                  </text><text x="333.8" y="256.5" fill="#ffffff" class="d">Not installed</text>
 <text x="22.0" y="277.2" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="277.2" fill="#ffffff"> Powerlevel10k Theme        </text><text x="333.8" y="277.2" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
 <text x="22.0" y="297.9" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="297.9" fill="#ffffff"> Zoxide Shell Hook          </text><text x="333.8" y="297.9" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
 <text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#7FE5F2" class="b">[Runtimes, Compilers &amp; Editors]</text>
 <text x="22.0" y="360.1" fill="#ffffff">  </text><text x="38.9" y="360.1" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="380.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="380.8" fill="#ffffff"> up Compiler                </text><text x="333.8" y="380.8" fill="#ffffff" class="d">up 0.1.0</text>
-<text x="22.0" y="401.5" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="401.5" fill="#ffffff"> Go Compiler                </text><text x="333.8" y="401.5" fill="#ffffff" class="d">Not installed</text>
-<text x="22.0" y="422.2" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="422.2" fill="#ffffff"> Python 3                   </text><text x="333.8" y="422.2" fill="#ffffff" class="d">Python 3.12.3</text>
-<text x="22.0" y="443.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="443.0" fill="#ffffff"> Node.js                    </text><text x="333.8" y="443.0" fill="#ffffff" class="d">v24.24.0</text>
-<text x="22.0" y="463.7" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="463.7" fill="#ffffff"> C/C++ Compiler             </text><text x="333.8" y="463.7" fill="#ffffff" class="d">Not installed</text>
+<text x="22.0" y="380.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="380.8" fill="#ffffff"> up Compiler                </text><text x="333.8" y="380.8" fill="#ffffff" class="d">up 0.4.1</text>
+<text x="22.0" y="401.5" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="401.5" fill="#ffffff"> Go Compiler                </text><text x="333.8" y="401.5" fill="#ffffff" class="d">1.20.6</text>
+<text x="22.0" y="422.2" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="422.2" fill="#ffffff"> Python 3                   </text><text x="333.8" y="422.2" fill="#ffffff" class="d">Python 3.13.0</text>
+<text x="22.0" y="443.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="443.0" fill="#ffffff"> Node.js                    </text><text x="333.8" y="443.0" fill="#ffffff" class="d">25.9.0_2</text>
+<text x="22.0" y="463.7" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="463.7" fill="#ffffff"> C/C++ Compiler             </text><text x="333.8" y="463.7" fill="#ffffff" class="d">Apple clang version 17.0.0 (clang-1700.0.13.5)</text>
 <text x="22.0" y="484.4" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="484.4" fill="#ffffff"> Ultimate Vim Runtime       </text><text x="333.8" y="484.4" fill="#ffffff" class="d">Not installed</text>
-<text x="22.0" y="505.1" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="505.1" fill="#ffffff"> VS Code CLI (code)         </text><text x="333.8" y="505.1" fill="#ffffff" class="d">Not linked in PATH</text>
+<text x="22.0" y="505.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="505.1" fill="#ffffff"> VS Code CLI (code)         </text><text x="333.8" y="505.1" fill="#ffffff" class="d">Linked in PATH</text>
 <text x="22.0" y="546.6" fill="#ffffff">  </text><text x="38.9" y="546.6" fill="#7FE5F2" class="b">[Bundle &amp; Update Status]</text>
 <text x="22.0" y="567.3" fill="#ffffff">  </text><text x="38.9" y="567.3" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<rect x="22.0" y="576.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+<text x="22.0" y="588.0" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="588.0" fill="#ffffff"> Bundled Packages           </text><text x="333.8" y="588.0" fill="#ffffff" class="d">20/32 installed (12 missing)</text>
+<text x="22.0" y="608.7" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="608.7" fill="#ffffff"> Package Updates            </text><text x="333.8" y="608.7" fill="#ffffff" class="d">7 package(s) outdated (run bun upgrade --outdated</text>
+<text x="22.0" y="629.4" fill="#ffffff" class="d">)</text>
+<text x="22.0" y="670.9" fill="#ffffff">  </text><text x="38.9" y="670.9" fill="#ffffff" class="b">Diagnostic Summary: </text><text x="207.4" y="670.9" fill="#ffffff">16 passed, 7 warning(s), 0 issue(s)</text>
+<text x="22.0" y="691.6" fill="#ffffff">  </text><text x="38.9" y="691.6" fill="#F7DA8C" class="b">[WARN]</text><text x="89.4" y="691.6" fill="#ffffff"> Workstation operational with 7 advisory notice(s).</text>
+<rect x="22.0" y="700.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
-<g id="f22" class="fr">
+<g id="f28" class="fr">
+<text x="22.0" y="70.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="70.0" fill="#ffffff"> SSH Key                    </text><text x="333.8" y="70.0" fill="#ffffff" class="d">~/.ssh/id_ed25519 present</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#7FE5F2" class="b">[Terminal, Shell &amp; Fonts]</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="152.9" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="152.9" fill="#ffffff"> MesloLGS NF Nerd Font      </text><text x="333.8" y="152.9" fill="#ffffff" class="d">Missing (Install via bun install meslo-font)</text>
+<text x="22.0" y="173.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="173.6" fill="#ffffff"> Login Shell                </text><text x="333.8" y="173.6" fill="#ffffff" class="d">/bin/zsh</text>
+<text x="22.0" y="194.3" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="194.3" fill="#ffffff"> Oh My Zsh                  </text><text x="333.8" y="194.3" fill="#ffffff" class="d">Not installed</text>
+<text x="22.0" y="215.0" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="215.0" fill="#ffffff"> Powerlevel10k Theme        </text><text x="333.8" y="215.0" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
+<text x="22.0" y="235.8" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="235.8" fill="#ffffff"> Zoxide Shell Hook          </text><text x="333.8" y="235.8" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
+<text x="22.0" y="277.2" fill="#ffffff">  </text><text x="38.9" y="277.2" fill="#7FE5F2" class="b">[Runtimes, Compilers &amp; Editors]</text>
+<text x="22.0" y="297.9" fill="#ffffff">  </text><text x="38.9" y="297.9" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="318.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="318.6" fill="#ffffff"> up Compiler                </text><text x="333.8" y="318.6" fill="#ffffff" class="d">up 0.4.1</text>
+<text x="22.0" y="339.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="339.4" fill="#ffffff"> Go Compiler                </text><text x="333.8" y="339.4" fill="#ffffff" class="d">1.20.6</text>
+<text x="22.0" y="360.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="360.1" fill="#ffffff"> Python 3                   </text><text x="333.8" y="360.1" fill="#ffffff" class="d">Python 3.13.0</text>
+<text x="22.0" y="380.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="380.8" fill="#ffffff"> Node.js                    </text><text x="333.8" y="380.8" fill="#ffffff" class="d">25.9.0_2</text>
+<text x="22.0" y="401.5" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="401.5" fill="#ffffff"> C/C++ Compiler             </text><text x="333.8" y="401.5" fill="#ffffff" class="d">Apple clang version 17.0.0 (clang-1700.0.13.5)</text>
+<text x="22.0" y="422.2" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="422.2" fill="#ffffff"> Ultimate Vim Runtime       </text><text x="333.8" y="422.2" fill="#ffffff" class="d">Not installed</text>
+<text x="22.0" y="443.0" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="443.0" fill="#ffffff"> VS Code CLI (code)         </text><text x="333.8" y="443.0" fill="#ffffff" class="d">Linked in PATH</text>
+<text x="22.0" y="484.4" fill="#ffffff">  </text><text x="38.9" y="484.4" fill="#7FE5F2" class="b">[Bundle &amp; Update Status]</text>
+<text x="22.0" y="505.1" fill="#ffffff">  </text><text x="38.9" y="505.1" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="525.8" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="525.8" fill="#ffffff"> Bundled Packages           </text><text x="333.8" y="525.8" fill="#ffffff" class="d">20/32 installed (12 missing)</text>
+<text x="22.0" y="546.6" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="546.6" fill="#ffffff"> Package Updates            </text><text x="333.8" y="546.6" fill="#ffffff" class="d">7 package(s) outdated (run bun upgrade --outdated</text>
+<text x="22.0" y="567.3" fill="#ffffff" class="d">)</text>
+<text x="22.0" y="608.7" fill="#ffffff">  </text><text x="38.9" y="608.7" fill="#ffffff" class="b">Diagnostic Summary: </text><text x="207.4" y="608.7" fill="#ffffff">16 passed, 7 warning(s), 0 issue(s)</text>
+<text x="22.0" y="629.4" fill="#ffffff">  </text><text x="38.9" y="629.4" fill="#F7DA8C" class="b">[WARN]</text><text x="89.4" y="629.4" fill="#ffffff"> Workstation operational with 7 advisory notice(s).</text>
+<text x="22.0" y="670.9" fill="#ffffff">  </text><text x="38.9" y="670.9" fill="#7FE5F2" class="b">Recommended Next Steps:</text>
+<text x="22.0" y="691.6" fill="#ffffff">    </text><text x="55.7" y="691.6" fill="#ffffff" class="d">$</text><text x="64.1" y="691.6" fill="#ffffff"> bun install --dry-run   # preview missing packages, then run: bun install</text>
+<rect x="22.0" y="700.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f29" class="fr">
 <text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#7FE5F2" class="b">[Terminal, Shell &amp; Fonts]</text>
 <text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#768092">────────────────────────────────────────────────────────────────────</text>
 <text x="22.0" y="132.2" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="132.2" fill="#ffffff"> MesloLGS NF Nerd Font      </text><text x="333.8" y="132.2" fill="#ffffff" class="d">Missing (Install via bun install meslo-font)</text>
-<text x="22.0" y="152.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="152.9" fill="#ffffff"> Login Shell                </text><text x="333.8" y="152.9" fill="#ffffff" class="d">/bin/bash</text>
+<text x="22.0" y="152.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="152.9" fill="#ffffff"> Login Shell                </text><text x="333.8" y="152.9" fill="#ffffff" class="d">/bin/zsh</text>
 <text x="22.0" y="173.6" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="173.6" fill="#ffffff"> Oh My Zsh                  </text><text x="333.8" y="173.6" fill="#ffffff" class="d">Not installed</text>
 <text x="22.0" y="194.3" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="194.3" fill="#ffffff"> Powerlevel10k Theme        </text><text x="333.8" y="194.3" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
 <text x="22.0" y="215.0" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="215.0" fill="#ffffff"> Zoxide Shell Hook          </text><text x="333.8" y="215.0" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
 <text x="22.0" y="256.5" fill="#ffffff">  </text><text x="38.9" y="256.5" fill="#7FE5F2" class="b">[Runtimes, Compilers &amp; Editors]</text>
 <text x="22.0" y="277.2" fill="#ffffff">  </text><text x="38.9" y="277.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="297.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="297.9" fill="#ffffff"> up Compiler                </text><text x="333.8" y="297.9" fill="#ffffff" class="d">up 0.1.0</text>
-<text x="22.0" y="318.6" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="318.6" fill="#ffffff"> Go Compiler                </text><text x="333.8" y="318.6" fill="#ffffff" class="d">Not installed</text>
-<text x="22.0" y="339.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="339.4" fill="#ffffff"> Python 3                   </text><text x="333.8" y="339.4" fill="#ffffff" class="d">Python 3.12.3</text>
-<text x="22.0" y="360.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="360.1" fill="#ffffff"> Node.js                    </text><text x="333.8" y="360.1" fill="#ffffff" class="d">v24.24.0</text>
-<text x="22.0" y="380.8" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="380.8" fill="#ffffff"> C/C++ Compiler             </text><text x="333.8" y="380.8" fill="#ffffff" class="d">Not installed</text>
+<text x="22.0" y="297.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="297.9" fill="#ffffff"> up Compiler                </text><text x="333.8" y="297.9" fill="#ffffff" class="d">up 0.4.1</text>
+<text x="22.0" y="318.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="318.6" fill="#ffffff"> Go Compiler                </text><text x="333.8" y="318.6" fill="#ffffff" class="d">1.20.6</text>
+<text x="22.0" y="339.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="339.4" fill="#ffffff"> Python 3                   </text><text x="333.8" y="339.4" fill="#ffffff" class="d">Python 3.13.0</text>
+<text x="22.0" y="360.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="360.1" fill="#ffffff"> Node.js                    </text><text x="333.8" y="360.1" fill="#ffffff" class="d">25.9.0_2</text>
+<text x="22.0" y="380.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="380.8" fill="#ffffff"> C/C++ Compiler             </text><text x="333.8" y="380.8" fill="#ffffff" class="d">Apple clang version 17.0.0 (clang-1700.0.13.5)</text>
 <text x="22.0" y="401.5" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="401.5" fill="#ffffff"> Ultimate Vim Runtime       </text><text x="333.8" y="401.5" fill="#ffffff" class="d">Not installed</text>
-<text x="22.0" y="422.2" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="422.2" fill="#ffffff"> VS Code CLI (code)         </text><text x="333.8" y="422.2" fill="#ffffff" class="d">Not linked in PATH</text>
+<text x="22.0" y="422.2" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="422.2" fill="#ffffff"> VS Code CLI (code)         </text><text x="333.8" y="422.2" fill="#ffffff" class="d">Linked in PATH</text>
 <text x="22.0" y="463.7" fill="#ffffff">  </text><text x="38.9" y="463.7" fill="#7FE5F2" class="b">[Bundle &amp; Update Status]</text>
 <text x="22.0" y="484.4" fill="#ffffff">  </text><text x="38.9" y="484.4" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="505.1" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="505.1" fill="#ffffff"> Bundled Packages           </text><text x="333.8" y="505.1" fill="#ffffff" class="d">5/28 installed (23 missing)</text>
-<text x="22.0" y="525.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="525.8" fill="#ffffff"> Package Updates            </text><text x="333.8" y="525.8" fill="#ffffff" class="d">All installed packages are at their latest versio</text>
-<text x="22.0" y="546.6" fill="#ffffff" class="d">ns (0 outdated)</text>
-<rect x="22.0" y="576.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+<text x="22.0" y="505.1" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="505.1" fill="#ffffff"> Bundled Packages           </text><text x="333.8" y="505.1" fill="#ffffff" class="d">20/32 installed (12 missing)</text>
+<text x="22.0" y="525.8" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="525.8" fill="#ffffff"> Package Updates            </text><text x="333.8" y="525.8" fill="#ffffff" class="d">7 package(s) outdated (run bun upgrade --outdated</text>
+<text x="22.0" y="546.6" fill="#ffffff" class="d">)</text>
+<text x="22.0" y="588.0" fill="#ffffff">  </text><text x="38.9" y="588.0" fill="#ffffff" class="b">Diagnostic Summary: </text><text x="207.4" y="588.0" fill="#ffffff">16 passed, 7 warning(s), 0 issue(s)</text>
+<text x="22.0" y="608.7" fill="#ffffff">  </text><text x="38.9" y="608.7" fill="#F7DA8C" class="b">[WARN]</text><text x="89.4" y="608.7" fill="#ffffff"> Workstation operational with 7 advisory notice(s).</text>
+<text x="22.0" y="650.2" fill="#ffffff">  </text><text x="38.9" y="650.2" fill="#7FE5F2" class="b">Recommended Next Steps:</text>
+<text x="22.0" y="670.9" fill="#ffffff">    </text><text x="55.7" y="670.9" fill="#ffffff" class="d">$</text><text x="64.1" y="670.9" fill="#ffffff"> bun install --dry-run   # preview missing packages, then run: bun install</text>
+<text x="22.0" y="691.6" fill="#ffffff">    </text><text x="55.7" y="691.6" fill="#ffffff" class="d">$</text><text x="64.1" y="691.6" fill="#ffffff"> bun upgrade --outdated</text>
+<rect x="22.0" y="700.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
-<g id="f23" class="fr">
-<text x="22.0" y="70.0" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="70.0" fill="#ffffff"> MesloLGS NF Nerd Font      </text><text x="333.8" y="70.0" fill="#ffffff" class="d">Missing (Install via bun install meslo-font)</text>
-<text x="22.0" y="90.7" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="90.7" fill="#ffffff"> Login Shell                </text><text x="333.8" y="90.7" fill="#ffffff" class="d">/bin/bash</text>
-<text x="22.0" y="111.4" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="111.4" fill="#ffffff"> Oh My Zsh                  </text><text x="333.8" y="111.4" fill="#ffffff" class="d">Not installed</text>
-<text x="22.0" y="132.2" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="132.2" fill="#ffffff"> Powerlevel10k Theme        </text><text x="333.8" y="132.2" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
-<text x="22.0" y="152.9" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="152.9" fill="#ffffff"> Zoxide Shell Hook          </text><text x="333.8" y="152.9" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
-<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#7FE5F2" class="b">[Runtimes, Compilers &amp; Editors]</text>
-<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="235.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="235.8" fill="#ffffff"> up Compiler                </text><text x="333.8" y="235.8" fill="#ffffff" class="d">up 0.1.0</text>
-<text x="22.0" y="256.5" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="256.5" fill="#ffffff"> Go Compiler                </text><text x="333.8" y="256.5" fill="#ffffff" class="d">Not installed</text>
-<text x="22.0" y="277.2" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="277.2" fill="#ffffff"> Python 3                   </text><text x="333.8" y="277.2" fill="#ffffff" class="d">Python 3.12.3</text>
-<text x="22.0" y="297.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="297.9" fill="#ffffff"> Node.js                    </text><text x="333.8" y="297.9" fill="#ffffff" class="d">v24.24.0</text>
-<text x="22.0" y="318.6" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="318.6" fill="#ffffff"> C/C++ Compiler             </text><text x="333.8" y="318.6" fill="#ffffff" class="d">Not installed</text>
-<text x="22.0" y="339.4" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="339.4" fill="#ffffff"> Ultimate Vim Runtime       </text><text x="333.8" y="339.4" fill="#ffffff" class="d">Not installed</text>
-<text x="22.0" y="360.1" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="360.1" fill="#ffffff"> VS Code CLI (code)         </text><text x="333.8" y="360.1" fill="#ffffff" class="d">Not linked in PATH</text>
-<text x="22.0" y="401.5" fill="#ffffff">  </text><text x="38.9" y="401.5" fill="#7FE5F2" class="b">[Bundle &amp; Update Status]</text>
-<text x="22.0" y="422.2" fill="#ffffff">  </text><text x="38.9" y="422.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="443.0" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="443.0" fill="#ffffff"> Bundled Packages           </text><text x="333.8" y="443.0" fill="#ffffff" class="d">5/28 installed (23 missing)</text>
-<text x="22.0" y="463.7" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="463.7" fill="#ffffff"> Package Updates            </text><text x="333.8" y="463.7" fill="#ffffff" class="d">All installed packages are at their latest versio</text>
-<text x="22.0" y="484.4" fill="#ffffff" class="d">ns (0 outdated)</text>
-<text x="22.0" y="525.8" fill="#ffffff">  </text><text x="38.9" y="525.8" fill="#ffffff" class="b">Diagnostic Summary: </text><text x="207.4" y="525.8" fill="#ffffff">13 passed, 9 warning(s), 0 issue(s)</text>
-<text x="22.0" y="546.6" fill="#ffffff">  </text><text x="38.9" y="546.6" fill="#F7DA8C" class="b">[WARN]</text><text x="89.4" y="546.6" fill="#ffffff"> Workstation operational with 9 advisory notice(s).</text>
-<rect x="22.0" y="576.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
-</g>
-<g id="f24" class="fr">
-<text x="22.0" y="70.0" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="70.0" fill="#ffffff"> Oh My Zsh                  </text><text x="333.8" y="70.0" fill="#ffffff" class="d">Not installed</text>
-<text x="22.0" y="90.7" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="90.7" fill="#ffffff"> Powerlevel10k Theme        </text><text x="333.8" y="90.7" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
-<text x="22.0" y="111.4" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="111.4" fill="#ffffff"> Zoxide Shell Hook          </text><text x="333.8" y="111.4" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
-<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#7FE5F2" class="b">[Runtimes, Compilers &amp; Editors]</text>
-<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="194.3" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="194.3" fill="#ffffff"> up Compiler                </text><text x="333.8" y="194.3" fill="#ffffff" class="d">up 0.1.0</text>
-<text x="22.0" y="215.0" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="215.0" fill="#ffffff"> Go Compiler                </text><text x="333.8" y="215.0" fill="#ffffff" class="d">Not installed</text>
-<text x="22.0" y="235.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="235.8" fill="#ffffff"> Python 3                   </text><text x="333.8" y="235.8" fill="#ffffff" class="d">Python 3.12.3</text>
-<text x="22.0" y="256.5" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="256.5" fill="#ffffff"> Node.js                    </text><text x="333.8" y="256.5" fill="#ffffff" class="d">v24.24.0</text>
-<text x="22.0" y="277.2" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="277.2" fill="#ffffff"> C/C++ Compiler             </text><text x="333.8" y="277.2" fill="#ffffff" class="d">Not installed</text>
-<text x="22.0" y="297.9" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="297.9" fill="#ffffff"> Ultimate Vim Runtime       </text><text x="333.8" y="297.9" fill="#ffffff" class="d">Not installed</text>
-<text x="22.0" y="318.6" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="318.6" fill="#ffffff"> VS Code CLI (code)         </text><text x="333.8" y="318.6" fill="#ffffff" class="d">Not linked in PATH</text>
-<text x="22.0" y="360.1" fill="#ffffff">  </text><text x="38.9" y="360.1" fill="#7FE5F2" class="b">[Bundle &amp; Update Status]</text>
-<text x="22.0" y="380.8" fill="#ffffff">  </text><text x="38.9" y="380.8" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="401.5" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="401.5" fill="#ffffff"> Bundled Packages           </text><text x="333.8" y="401.5" fill="#ffffff" class="d">5/28 installed (23 missing)</text>
-<text x="22.0" y="422.2" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="422.2" fill="#ffffff"> Package Updates            </text><text x="333.8" y="422.2" fill="#ffffff" class="d">All installed packages are at their latest versio</text>
-<text x="22.0" y="443.0" fill="#ffffff" class="d">ns (0 outdated)</text>
-<text x="22.0" y="484.4" fill="#ffffff">  </text><text x="38.9" y="484.4" fill="#ffffff" class="b">Diagnostic Summary: </text><text x="207.4" y="484.4" fill="#ffffff">13 passed, 9 warning(s), 0 issue(s)</text>
-<text x="22.0" y="505.1" fill="#ffffff">  </text><text x="38.9" y="505.1" fill="#F7DA8C" class="b">[WARN]</text><text x="89.4" y="505.1" fill="#ffffff"> Workstation operational with 9 advisory notice(s).</text>
-<text x="22.0" y="546.6" fill="#ffffff">  </text><text x="38.9" y="546.6" fill="#7FE5F2" class="b">Recommended Next Steps:</text>
-<text x="22.0" y="567.3" fill="#ffffff">    </text><text x="55.7" y="567.3" fill="#ffffff" class="d">$</text><text x="64.1" y="567.3" fill="#ffffff"> bun install --dry-run   # preview missing packages, then run: bun install</text>
-<rect x="22.0" y="576.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
-</g>
-<g id="f25" class="fr">
-<text x="22.0" y="70.0" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="70.0" fill="#ffffff"> Oh My Zsh                  </text><text x="333.8" y="70.0" fill="#ffffff" class="d">Not installed</text>
-<text x="22.0" y="90.7" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="90.7" fill="#ffffff"> Powerlevel10k Theme        </text><text x="333.8" y="90.7" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
-<text x="22.0" y="111.4" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="111.4" fill="#ffffff"> Zoxide Shell Hook          </text><text x="333.8" y="111.4" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
-<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#7FE5F2" class="b">[Runtimes, Compilers &amp; Editors]</text>
-<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="194.3" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="194.3" fill="#ffffff"> up Compiler                </text><text x="333.8" y="194.3" fill="#ffffff" class="d">up 0.1.0</text>
-<text x="22.0" y="215.0" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="215.0" fill="#ffffff"> Go Compiler                </text><text x="333.8" y="215.0" fill="#ffffff" class="d">Not installed</text>
-<text x="22.0" y="235.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="235.8" fill="#ffffff"> Python 3                   </text><text x="333.8" y="235.8" fill="#ffffff" class="d">Python 3.12.3</text>
-<text x="22.0" y="256.5" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="256.5" fill="#ffffff"> Node.js                    </text><text x="333.8" y="256.5" fill="#ffffff" class="d">v24.24.0</text>
-<text x="22.0" y="277.2" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="277.2" fill="#ffffff"> C/C++ Compiler             </text><text x="333.8" y="277.2" fill="#ffffff" class="d">Not installed</text>
-<text x="22.0" y="297.9" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="297.9" fill="#ffffff"> Ultimate Vim Runtime       </text><text x="333.8" y="297.9" fill="#ffffff" class="d">Not installed</text>
-<text x="22.0" y="318.6" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="318.6" fill="#ffffff"> VS Code CLI (code)         </text><text x="333.8" y="318.6" fill="#ffffff" class="d">Not linked in PATH</text>
-<text x="22.0" y="360.1" fill="#ffffff">  </text><text x="38.9" y="360.1" fill="#7FE5F2" class="b">[Bundle &amp; Update Status]</text>
-<text x="22.0" y="380.8" fill="#ffffff">  </text><text x="38.9" y="380.8" fill="#768092">────────────────────────────────────────────────────────────────────</text>
-<text x="22.0" y="401.5" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="401.5" fill="#ffffff"> Bundled Packages           </text><text x="333.8" y="401.5" fill="#ffffff" class="d">5/28 installed (23 missing)</text>
-<text x="22.0" y="422.2" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="422.2" fill="#ffffff"> Package Updates            </text><text x="333.8" y="422.2" fill="#ffffff" class="d">All installed packages are at their latest versio</text>
-<text x="22.0" y="443.0" fill="#ffffff" class="d">ns (0 outdated)</text>
-<text x="22.0" y="484.4" fill="#ffffff">  </text><text x="38.9" y="484.4" fill="#ffffff" class="b">Diagnostic Summary: </text><text x="207.4" y="484.4" fill="#ffffff">13 passed, 9 warning(s), 0 issue(s)</text>
-<text x="22.0" y="505.1" fill="#ffffff">  </text><text x="38.9" y="505.1" fill="#F7DA8C" class="b">[WARN]</text><text x="89.4" y="505.1" fill="#ffffff"> Workstation operational with 9 advisory notice(s).</text>
-<text x="22.0" y="546.6" fill="#ffffff">  </text><text x="38.9" y="546.6" fill="#7FE5F2" class="b">Recommended Next Steps:</text>
-<text x="22.0" y="567.3" fill="#ffffff">    </text><text x="55.7" y="567.3" fill="#ffffff" class="d">$</text><text x="64.1" y="567.3" fill="#ffffff"> bun install --dry-run   # preview missing packages, then run: bun install</text>
-<text x="22.0" y="588.0" fill="#ffffff">$</text>
-<rect x="38.9" y="576.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+<g id="f30" class="fr">
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#7FE5F2" class="b">[Terminal, Shell &amp; Fonts]</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="132.2" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="132.2" fill="#ffffff"> MesloLGS NF Nerd Font      </text><text x="333.8" y="132.2" fill="#ffffff" class="d">Missing (Install via bun install meslo-font)</text>
+<text x="22.0" y="152.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="152.9" fill="#ffffff"> Login Shell                </text><text x="333.8" y="152.9" fill="#ffffff" class="d">/bin/zsh</text>
+<text x="22.0" y="173.6" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="173.6" fill="#ffffff"> Oh My Zsh                  </text><text x="333.8" y="173.6" fill="#ffffff" class="d">Not installed</text>
+<text x="22.0" y="194.3" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="194.3" fill="#ffffff"> Powerlevel10k Theme        </text><text x="333.8" y="194.3" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
+<text x="22.0" y="215.0" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="215.0" fill="#ffffff"> Zoxide Shell Hook          </text><text x="333.8" y="215.0" fill="#ffffff" class="d">Not configured in ~/.zshrc</text>
+<text x="22.0" y="256.5" fill="#ffffff">  </text><text x="38.9" y="256.5" fill="#7FE5F2" class="b">[Runtimes, Compilers &amp; Editors]</text>
+<text x="22.0" y="277.2" fill="#ffffff">  </text><text x="38.9" y="277.2" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="297.9" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="297.9" fill="#ffffff"> up Compiler                </text><text x="333.8" y="297.9" fill="#ffffff" class="d">up 0.4.1</text>
+<text x="22.0" y="318.6" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="318.6" fill="#ffffff"> Go Compiler                </text><text x="333.8" y="318.6" fill="#ffffff" class="d">1.20.6</text>
+<text x="22.0" y="339.4" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="339.4" fill="#ffffff"> Python 3                   </text><text x="333.8" y="339.4" fill="#ffffff" class="d">Python 3.13.0</text>
+<text x="22.0" y="360.1" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="360.1" fill="#ffffff"> Node.js                    </text><text x="333.8" y="360.1" fill="#ffffff" class="d">25.9.0_2</text>
+<text x="22.0" y="380.8" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="380.8" fill="#ffffff"> C/C++ Compiler             </text><text x="333.8" y="380.8" fill="#ffffff" class="d">Apple clang version 17.0.0 (clang-1700.0.13.5)</text>
+<text x="22.0" y="401.5" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="401.5" fill="#ffffff"> Ultimate Vim Runtime       </text><text x="333.8" y="401.5" fill="#ffffff" class="d">Not installed</text>
+<text x="22.0" y="422.2" fill="#A6E89F" class="b">  [OK]   </text><text x="97.9" y="422.2" fill="#ffffff"> VS Code CLI (code)         </text><text x="333.8" y="422.2" fill="#ffffff" class="d">Linked in PATH</text>
+<text x="22.0" y="463.7" fill="#ffffff">  </text><text x="38.9" y="463.7" fill="#7FE5F2" class="b">[Bundle &amp; Update Status]</text>
+<text x="22.0" y="484.4" fill="#ffffff">  </text><text x="38.9" y="484.4" fill="#768092">────────────────────────────────────────────────────────────────────</text>
+<text x="22.0" y="505.1" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="505.1" fill="#ffffff"> Bundled Packages           </text><text x="333.8" y="505.1" fill="#ffffff" class="d">20/32 installed (12 missing)</text>
+<text x="22.0" y="525.8" fill="#F7DA8C" class="b">  [WARN] </text><text x="97.9" y="525.8" fill="#ffffff"> Package Updates            </text><text x="333.8" y="525.8" fill="#ffffff" class="d">7 package(s) outdated (run bun upgrade --outdated</text>
+<text x="22.0" y="546.6" fill="#ffffff" class="d">)</text>
+<text x="22.0" y="588.0" fill="#ffffff">  </text><text x="38.9" y="588.0" fill="#ffffff" class="b">Diagnostic Summary: </text><text x="207.4" y="588.0" fill="#ffffff">16 passed, 7 warning(s), 0 issue(s)</text>
+<text x="22.0" y="608.7" fill="#ffffff">  </text><text x="38.9" y="608.7" fill="#F7DA8C" class="b">[WARN]</text><text x="89.4" y="608.7" fill="#ffffff"> Workstation operational with 7 advisory notice(s).</text>
+<text x="22.0" y="650.2" fill="#ffffff">  </text><text x="38.9" y="650.2" fill="#7FE5F2" class="b">Recommended Next Steps:</text>
+<text x="22.0" y="670.9" fill="#ffffff">    </text><text x="55.7" y="670.9" fill="#ffffff" class="d">$</text><text x="64.1" y="670.9" fill="#ffffff"> bun install --dry-run   # preview missing packages, then run: bun install</text>
+<text x="22.0" y="691.6" fill="#ffffff">    </text><text x="55.7" y="691.6" fill="#ffffff" class="d">$</text><text x="64.1" y="691.6" fill="#ffffff"> bun upgrade --outdated</text>
+<text x="22.0" y="712.3" fill="#ffffff">$</text>
+<rect x="38.9" y="700.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 </svg>
