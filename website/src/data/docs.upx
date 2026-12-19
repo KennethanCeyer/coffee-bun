@@ -1,256 +1,893 @@
-export const DOC_GROUPS = ["User Guide", "Operations", "Reference"]
+export const DOC_GROUPS = [
+    "Getting Started",
+    "Interactive TUI",
+    "Core Workflows",
+    "Diagnostics & Operations",
+    "Configuration & Enterprise",
+    "Reference & Community"
+]
 
 export const DOC_CHAPTERS = [
     {
+        slug: "quick-start",
+        group: "Getting Started",
+        title: "Quick Start",
+        description: "Set up a reproducible developer workstation in under two minutes with Coffee Bun's declarative catalog, concurrent probes, and safe dry-run previews.",
+        commands: ["bun", "bun check", "bun --dry-run install", "bun doctor"],
+        related: ["installation", "tree-tui", "dry-run", "doctor-diagnostics"],
+        sections: [
+            {
+                id: "why-declarative",
+                heading: "How Declarative Workstation Setup Works",
+                paragraphs: [
+                    "Onboarding a new laptop usually devolves into an ad-hoc checklist of wikis, copy-pasted curl pipelines, and forgotten PATH exports. Coffee Bun replaces that fragile sequence with a single compiled binary and a declarative catalog of 35 cross-platform tools.",
+                    "Instead of blindly re-running installers, Coffee Bun probes your workstation concurrently first, compares what is installed against your target catalog (plus any bun.yaml or bun.lock overlay), and executes only the missing or outdated steps in topological dependency order with automatic rollback on failure."
+                ],
+                steps: [
+                    { title: "1. Probe", detail: "Inspects PATH binaries, .app bundles, Git repositories, Nerd Fonts, and package manager registries concurrently." },
+                    { title: "2. Plan", detail: "Resolves depends_on prerequisites, blocks conflicts_with clashes, and prints exact OS-native commands when --dry-run is passed." },
+                    { title: "3. Execute safely", detail: "Snapshots touched binaries and shell profiles before mutating anything, rolling back cleanly if a step or hook fails." },
+                    { title: "4. Verify", detail: "Runs 22 automated health checks across locale, PATH, Git identity, SSH keys, fonts, and runtimes via bun doctor." }
+                ]
+            },
+            {
+                id: "two-minute-walkthrough",
+                heading: "Two-Minute First Run",
+                body: "Install the standalone binary, verify your environment, preview a multi-tool install with automatic dependency resolution, and validate the built-in catalog. The live recording below was captured directly from Coffee Bun running on Apple Silicon macOS.",
+                castKey: "hero",
+                castCaption: "Real Apple Silicon macOS recording via termrec: bun version, --dry-run install (with auto-dep), --dry-run upgrade, and bun validate.",
+                codeTitle: "first run (macOS / Linux / WSL)",
+                codeLang: "bash",
+                code: `# 1. Install prebuilt bun and coffee-bun binaries into ~/.local/bin
+curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.sh | bash
+
+# 2. Confirm binary version and platform detection
+bun version
+
+# 3. Preview installing Powerlevel10k + Ripgrep (no changes made)
+bun --dry-run install powerlevel10k ripgrep`,
+                outputTitle: "actual output (macOS arm64)",
+                output: `  Coffee Bun v1.0.0 (darwin, built in up)
+
+  [dry-run] Planned install for 3 package(s) on darwin:
+
+  [..] Oh My Zsh: [dry-run] (auto-dep) RUNZSH=no CHSH=no sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+  [..] Powerlevel10k: [dry-run] git clone --depth 1 'https://github.com/romkatv/powerlevel10k.git' '~/.oh-my-zsh/custom/themes/powerlevel10k'
+  [..] Ripgrep: [dry-run] brew install ripgrep
+
+  [INFO] Dry run complete — 3 planned step(s), no changes were made.`
+            },
+            {
+                id: "quick-start-os-diff",
+                heading: "Platform Behavior at a Glance",
+                body: "The same Coffee Bun commands work identically across operating systems while dispatching to each platform's native package manager and font directory.",
+                table: {
+                    headers: ["Capability", "macOS (darwin)", "Linux & WSL (linux)", "Windows (windows)"],
+                    rows: [
+                        ["Bootstrap command", "install.sh or brew install coffee-bun", "install.sh or Linuxbrew", "install.ps1 (PowerShell)"],
+                        ["Native package backend", "Homebrew formulae & casks", "apt-get, dnf, apk, or Linuxbrew", "winget with Chocolatey fallback"],
+                        ["Binary install path", "~/.local/bin/bun", "~/.local/bin/bun", "%USERPROFILE%\\.local\\bin\\bun.exe"],
+                        ["Nerd Fonts target", "~/Library/Fonts", "~/.local/share/fonts", "%LOCALAPPDATA%\\Microsoft\\Windows\\Fonts"],
+                        ["Interactive Tree TUI", "Full raw-mode PTY + Vim keys", "Full raw-mode PTY + Vim keys", "Windows Terminal + UTF-8 CodePage 65001"]
+                    ]
+                }
+            },
+            {
+                id: "quick-start-builder",
+                heading: "Build Your First Command Interactively",
+                body: "Pick your operating system and package domains below to generate an exact --dry-run preview, install command, or declarative bun.yaml profile before touching your workstation.",
+                inlineConfigurator: "install",
+                callout: {
+                    title: "Safe by default",
+                    text: "Running bun with no arguments opens the interactive Tree TUI in read-only inspection mode first. Nothing is installed until you explicitly select packages and press Start Install, or run bun install."
+                }
+            }
+        ]
+    },
+    {
+        slug: "installation",
+        group: "Getting Started",
+        title: "Installation & PATH Setup",
+        description: "Install SHA-256 verified prebuilt Coffee Bun binaries on macOS, Linux, WSL, or Windows PowerShell, wire shell completions, and resolve PATH conflicts.",
+        commands: ["install.sh", "install.ps1", "brew install coffee-bun", "bun completions"],
+        related: ["quick-start", "package-managers", "troubleshooting", "doctor-diagnostics"],
+        sections: [
+            {
+                id: "install-methods",
+                heading: "Prebuilt Binary Installers (Zero Runtime Dependencies)",
+                paragraphs: [
+                    "Coffee Bun compiles to a single statically linked native executable written in up. You do not need Node.js, Python, Ruby, or a compiler on a fresh machine to install or run it.",
+                    "Both install.sh and install.ps1 download the release archive matching your OS and CPU architecture, verify its SHA-256 digest against SHA256SUMS.txt before extracting, and create both bun and coffee-bun command aliases."
+                ],
+                castKey: "install",
+                castCaption: "Real macOS arm64 recording via termrec: verifying bun & coffee-bun aliases, bun version, and bun brew status.",
+                codeTitle: "macOS, Linux & WSL (install.sh)",
+                codeLang: "bash",
+                code: `# Download, SHA-256 verify, and install into ~/.local/bin
+curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.sh | bash
+
+# Verify both aliases resolve on PATH
+which bun coffee-bun
+bun version --json`,
+                outputTitle: "actual output",
+                output: `/Users/dev/.local/bin/bun
+/Users/dev/.local/bin/coffee-bun
+{"version":"1.0.0","platform":"darwin","runtime":"up"}`
+            },
+            {
+                id: "install-homebrew-windows",
+                heading: "Homebrew Tap, Windows PowerShell & Source Builds",
+                body: "Choose Homebrew if your team manages all CLI binaries through brew, PowerShell on Windows 10/11, or make install if you are hacking on Coffee Bun itself.",
+                table: {
+                    headers: ["Method", "Supported Platforms", "Install Location", "Verification"],
+                    rows: [
+                        ["install.sh", "macOS (arm64/x64), Linux (arm64/x64), WSL", "~/.local/bin/{bun,coffee-bun}", "Automatic SHA-256 against release SHA256SUMS.txt"],
+                        ["Homebrew Tap", "macOS (Apple Silicon & Intel), Linuxbrew", "/opt/homebrew/bin or /usr/local/bin", "Verified by Formula/coffee-bun.rb sha256 blocks"],
+                        ["install.ps1", "Windows 10 / 11 (x86_64 PowerShell)", "%USERPROFILE%\\.local\\bin\\bun.exe", "Get-FileHash SHA-256 verification + User PATH update"],
+                        ["Source (make install)", "Any platform with up >= 0.4.2", "~/.local/bin/{bun,coffee-bun}", "Compiles optimized -O2 native binary locally"]
+                    ]
+                },
+                codeTitle: "Homebrew & Windows PowerShell",
+                codeLang: "bash",
+                code: `# Option A: Homebrew (macOS / Linuxbrew)
+brew tap KennethanCeyer/coffee-bun https://github.com/KennethanCeyer/coffee-bun
+brew install coffee-bun
+
+# Option B: Windows PowerShell
+# irm https://raw.githubusercontent.com/KennethanCeyer/coffee-bun/main/install.ps1 | iex
+
+# Option C: Build from source (requires up compiler)
+git clone https://github.com/KennethanCeyer/coffee-bun.git && cd coffee-bun
+make install`,
+                outputTitle: "actual output (Homebrew)",
+                output: `==> Downloading coffee-bun-1.0.0-darwin-arm64.tar.gz
+==> Pouring coffee-bun--1.0.0.arm64_sequoia.bottle.tar.gz
+  /opt/homebrew/Cellar/coffee-bun/1.0.0: 3 files, 502KB
+$ coffee-bun version
+  Coffee Bun v1.0.0 (darwin, built in up)`
+            },
+            {
+                id: "shell-completions",
+                heading: "Shell Tab Completions & Alias Coexistence",
+                paragraphs: [
+                    "Coffee Bun installs both bun and coffee-bun. If you already use the JavaScript runtime called bun, invoke coffee-bun directly — every subcommand, flag, and completion works identically under either name.",
+                    "Generate native tab completions for bash, zsh, fish, or PowerShell so subcommands, brew actions, and flags autocomplete cleanly."
+                ],
+                codeTitle: "enable shell completions",
+                codeLang: "bash",
+                code: `# Zsh (~/.zshrc)
+eval "$(bun completions zsh)"
+
+# Bash (~/.bashrc)
+eval "$(bun completions bash)"
+
+# Fish (~/.config/fish/config.fish)
+bun completions fish | source
+
+# PowerShell ($PROFILE)
+# bun completions pwsh | Out-String | Invoke-Expression`,
+                outputTitle: "actual output (bun completions zsh excerpt)",
+                output: `#compdef bun coffee-bun
+# Coffee Bun zsh completion — eval "$(bun completions zsh)"
+_coffee_bun() {
+  local -a commands brew_cmds shells
+  commands=(
+    'check:Inspect installed versions, updates, and missing tools'
+    'install:Install missing packages with rollback protection'
+    'upgrade:Alias for update'
+    'doctor:Run 22-point workstation diagnostics'
+    ...
+  )
+}
+compdef _coffee_bun bun coffee-bun`,
+                callout: {
+                    title: "PATH & Corporate Proxy Tip",
+                    text: "If bun is not found immediately after installing, run source ~/.zshrc (or restart PowerShell), or run ~/.local/bin/bun doctor --fix to wire ~/.local/bin into your shell profile idempotently. Behind a corporate proxy, export HTTPS_PROXY and SSL_CERT_FILE before running install.sh."
+                }
+            }
+        ]
+    },
+    {
         slug: "tree-tui",
-        group: "User Guide",
-        title: "Interactive Tree TUI & Vim Keys",
-        description: "Navigate foldable package domains, inspect installed versions, and run concurrent installs from a single keyboard-driven terminal interface.",
+        group: "Interactive TUI",
+        title: "Interactive Tree TUI Overview",
+        description: "Inspect every domain in a foldable terminal tree, review installed versions and pending updates at a glance, and execute concurrent installs with live output streaming.",
+        commands: ["bun", "coffee-bun --config ./bun.yaml"],
+        related: ["vim-navigation", "installing-packages", "dry-run", "doctor-diagnostics"],
         sections: [
             {
                 id: "launch-tui",
-                heading: "Launching the Tree Interface",
-                body: "Run bun or coffee-bun with no subcommand to inspect your workstation concurrently. On launch, Coffee Bun detects installed binaries, version strings, and available upgrades, automatically pre-selecting missing or outdated components inside foldable category nodes.",
+                heading: "Launching & Anatomy of the Tree View",
+                paragraphs: [
+                    "Running bun or coffee-bun with no subcommand starts the interactive Tree TUI. Before the first frame renders, Coffee Bun dispatches parallel worker waves (8 concurrent probes per wave) to check binaries, versions, Git checkouts, and Homebrew outdated status.",
+                    "Packages are grouped into 7 foldable categories (plus any custom groups from bun.yaml). Missing and outdated packages are pre-checked automatically so you can press Tab and Enter to finish setup, or toggle individual tools with Space."
+                ],
                 castKey: "tui",
-                codeTitle: "shell",
+                castCaption: "Real Apple Silicon macOS raw-mode PTY recording (90x26) via termrec: navigating categories, folding/unfolding, toggling selections, and opening the help overlay.",
+                codeTitle: "launch interactive TUI",
                 codeLang: "bash",
-                code: `# Launch the interactive Tree TUI
+                code: `# Open the interactive Tree TUI with the built-in catalog
 bun
 
-# Launch with a team or enterprise bun.yaml profile
-coffee-bun --config ./team-bun.yaml`
+# Open the TUI layered with a team or project manifest
+coffee-bun --config ./team-bun.yaml`,
+                outputTitle: "actual TUI frame (90x26 macOS PTY)",
+                output: `  [OK] 13/32 ready, 19 selected  (Space to toggle)
+  ────────────────────────────────────────────────────────────────────────
+  > [-] [sys] System & Toolchains
+      [ ] Xcode Command Line Tools /Applications/.. - Core compilers, make, headers, an..
+      [ ] Homebrew                 Homebrew 7.0.2.. - Package manager for macOS and Linux
+      [ ] Git                      git version 2... - Fast distributed version control ..
+    [-] [shell] Terminal & Shell
+      [x] MesloLGS NF Font         missing          - Nerd Font with icons for Powerlev..
+      [x] Oh My Zsh                missing          - Community-driven framework for zsh`
             },
             {
-                id: "vim-controls",
-                heading: "Vim & Keyboard Controls",
-                body: "Every action in the tree view and bottom action bar is reachable without leaving the home row. Standard arrow keys and Home/End bindings are mirrored alongside Vim motions.",
+                id: "status-badges",
+                heading: "Reading Status Badges & Selection Counters",
+                body: "Every package row communicates its live workstation state using high-contrast text tags that remain readable even when NO_COLOR=1 is set.",
                 table: {
-                    headers: ["Key Binding", "Action"],
+                    headers: ["Indicator", "Meaning", "Default Selection Behavior"],
                     rows: [
-                        ["j / k or Down / Up", "Move cursor down or up one visible tree row"],
-                        ["g / G or Home / End", "Jump directly to the first or last row"],
-                        ["Ctrl+d / Ctrl+u or J / K", "Scroll half a viewport down or up"],
-                        ["H / M / L", "Jump to the top, middle, or bottom of the visible viewport"],
-                        ["h / l or Left / Right", "Fold [+] or unfold [-] categories; h on a child jumps to its parent"],
-                        ["o / c or f / z", "Open all groups (o), close all groups (c), or toggle all folds (f / z)"],
-                        ["Space", "Toggle installation selection for a package or entire category"],
-                        ["m / u / a", "Select missing and outdated (m), updates only (u), or toggle all (a)"],
-                        ["Tab / Shift+Tab", "Move focus between the package tree and the bottom action bar"],
-                        ["?", "Open or dismiss the in-app keyboard shortcuts manual"],
-                        ["q / Esc", "Exit Coffee Bun cleanly"]
+                        ["[-] / [+]", "Expanded or collapsed category node", "Toggled with h/l, Left/Right, or o/c"],
+                        ["[x] / [ ]", "Selected or unselected for installation", "Missing and outdated tools start checked"],
+                        ["version string", "Detected installed version (e.g. git version 2.43.0)", "Unchecked unless an upgrade is available"],
+                        ["[UPD]", "Installed, but a newer version exists upstream", "Pre-selected when pressing u or m"],
+                        ["missing", "Not detected on PATH, in app_path, or check_file", "Pre-selected on launch and when pressing m"]
                     ]
                 }
             },
             {
                 id: "concurrent-sudo",
-                heading: "Concurrent Installs & Sudo Watcher",
-                body: "Independent Git clones, Nerd Font downloads, and system package manager operations run in parallel while streaming live command output. When an elevated step such as Xcode CLI Tools or an OpenJDK symlink requires user intervention, Coffee Bun displays Why the action is required, How to finish it, and the exact copyable Cmd, then polls every 2 seconds to resume automatically once completed.",
-                codeTitle: "interactive action bar",
+                heading: "Concurrent Installs & Sudo Prerequisite Watcher",
+                paragraphs: [
+                    "When you press Start Install, independent Git clones, Nerd Font downloads, and package manager operations stream live output directly inside the terminal. Coffee Bun never invokes sudo blindly inside background threads.",
+                    "If a selected tool requires an interactive elevated step (such as xcode-select --install or registering OpenJDK with macOS java_home), the TUI pauses that item, prints Why it is required, How to complete it, and the exact copyable Cmd, then polls every 2 seconds and resumes automatically the moment the prerequisite appears."
+                ],
+                codeTitle: "interactive action bar & sudo watcher",
                 codeLang: "text",
                 code: `[ < Exit ]                                     [ Start Install (7) > ]
 
   Manual action needed: Java (OpenJDK)
   Why:  macOS requires root permission to register OpenJDK with java_home
   How:  Run the snippet below in a second terminal tab; Coffee Bun watches every 2s
-  Cmd:  sudo ln -sfn /opt/homebrew/opt/openjdk/libexec/openjdk.jdk /Library/Java/JavaVirtualMachines/openjdk.jdk`
+  Cmd:  sudo ln -sfn /opt/homebrew/opt/openjdk/libexec/openjdk.jdk /Library/Java/JavaVirtualMachines/openjdk.jdk`,
+                outputTitle: "watcher completion output",
+                output: `  [OK] Prerequisite detected for Java (OpenJDK) — resuming queue...
+  [OK] Java (OpenJDK) verified (openjdk 21.0.4)
+  [OK] All 7 selected package(s) installed cleanly (0 failed).`,
+                callout: {
+                    title: "Non-TTY & CI fallback",
+                    text: "If stdout is piped or running inside a CI runner without a TTY, Coffee Bun automatically skips raw-mode TUI initialization and prints structured status lines instead of ANSI control sequences."
+                }
+            }
+        ]
+    },
+    {
+        slug: "vim-navigation",
+        group: "Interactive TUI",
+        title: "Keyboard & Vim Navigation",
+        description: "Master every home-row Vim motion, tree folding chord, batch selection shortcut, terminal resize rule, and NO_COLOR mode inside Coffee Bun's TUI.",
+        commands: ["bun", "NO_COLOR=1 bun"],
+        related: ["tree-tui", "installing-packages", "troubleshooting"],
+        sections: [
+            {
+                id: "motion-bindings",
+                heading: "Cursor Motion & Viewport Scrolling",
+                body: "Every navigation command works from the home row with standard arrow-key mirrors. Viewport scrolling automatically keeps the focused row inside the visible window regardless of terminal height.",
+                table: {
+                    headers: ["Key Binding", "Arrow / Alt Mirror", "Action"],
+                    rows: [
+                        ["j / k", "Down / Up", "Move cursor down or up one visible tree row"],
+                        ["g / G", "Home / End", "Jump directly to the very first or very last visible row"],
+                        ["Ctrl+d / Ctrl+u", "J / K", "Scroll half a viewport down or up"],
+                        ["H / M / L", "—", "Jump to the top (High), middle, or bottom (Low) row in the viewport"],
+                        ["Tab / Shift+Tab", "—", "Switch keyboard focus between the package tree and bottom action bar"],
+                        ["?", "—", "Toggle the built-in keyboard shortcuts overlay without losing selections"],
+                        ["q", "Esc / Ctrl+c", "Restore terminal termios cleanly and exit without making changes"]
+                    ]
+                }
+            },
+            {
+                id: "folding-selection",
+                heading: "Folding Categories & Smart Batch Selection",
+                body: "Folding lets you collapse whole domains you do not need (such as Cloud CLIs or Desktop Apps) while batch selectors let you target only missing or outdated packages with a single keystroke.",
+                table: {
+                    headers: ["Key Binding", "Scope", "Behavior"],
+                    rows: [
+                        ["h / Left", "Current row", "Collapse an expanded category; on a child row, jump focus to its parent category"],
+                        ["l / Right", "Current row", "Expand a collapsed category; on an open category, step into its first package"],
+                        ["o / c", "All groups", "Open all 7+ categories (o) or collapse all categories (c) at once"],
+                        ["f / z", "All groups", "Toggle between all-expanded and all-collapsed views"],
+                        ["Space", "Current row", "Toggle selection on a single package, or toggle every package inside a category"],
+                        ["m", "Global", "Select only missing and outdated packages (resets already-current tools)"],
+                        ["u", "Global", "Select only installed packages that have an upstream update ([UPD])"],
+                        ["a", "Global", "Toggle select-all / deselect-all across all OS-supported packages"]
+                    ]
+                }
+            },
+            {
+                id: "terminal-ergonomics",
+                heading: "Terminal Width Truncation, NO_COLOR & Accessibility",
+                paragraphs: [
+                    "Coffee Bun queries the live terminal dimensions on every render pass and truncates long version paths (such as /Applications/Xcode.app/Contents/Developer) cleanly with .. so rows never wrap onto a second line or push the header off-screen in 80x24 or 90x26 panes.",
+                    "When NO_COLOR=1, --no-color, or TERM=dumb is detected, Coffee Bun strips all ANSI color escapes while keeping [OK], [UPD], [x], and > focus markers completely legible for screen readers and monochrome terminals."
+                ],
+                codeTitle: "monochrome & accessible invocation",
+                codeLang: "bash",
+                code: `# Run with zero ANSI color escapes (honors the NO_COLOR standard)
+NO_COLOR=1 bun check
+
+# Force monochrome output explicitly on any subcommand
+bun --no-color doctor --offline`,
+                outputTitle: "actual output (NO_COLOR=1)",
+                output: `  [System & Platform]
+  ────────────────────────────────────────────────────────────────────
+  [OK]    Operating System           Linux (linux)
+  [OK]    Terminal Locale            en_US.UTF-8 (UTF-8 ready)
+  [OK]    Local Bin PATH             ~/.local/bin is in PATH
+  [OK]    Network (github.com)       Skipped (--offline mode)`,
+                callout: {
+                    title: "Windows Terminal & tmux tip",
+                    text: "Inside tmux or Windows Terminal, ensure TERM=xterm-256color (or UTF-8 CodePage 65001 on Windows) so box-drawing dividers and Esc key responsiveness work without delay."
+                }
             }
         ]
     },
     {
         slug: "package-managers",
-        group: "User Guide",
+        group: "Core Workflows",
         title: "Cross-Platform Package Managers",
-        description: "How Coffee Bun maps each package specification onto native managers across macOS, Linux, WSL, and Windows PowerShell.",
+        description: "Understand how Coffee Bun translates a single catalog recipe across Homebrew, apt/dnf/apk/Linuxbrew, and Windows winget/Chocolatey/Scoop workflows.",
+        commands: ["bun brew status", "bun brew brewfile", "bun brew sync", "bun brew formula"],
+        related: ["installing-packages", "package-catalog", "update-maintenance", "enterprise-yaml"],
         sections: [
             {
-                id: "platform-matrix",
-                heading: "Supported Platforms & Managers",
-                body: "Each bundled package declares platform-aware identifiers such as brew_name, apt_name, winget_id, and choco_name. Coffee Bun inspects the active OS and available package manager automatically so the same catalog works cleanly across workstations.",
+                id: "routing-engine",
+                heading: "How OS Package Manager Routing Works",
+                paragraphs: [
+                    "Rather than inventing yet another proprietary binary format for every system tool, Coffee Bun acts as a unifying orchestration layer over your operating system's native package managers. Each recipe declares platform-specific identifiers (brew_name, apt_name, winget_id, choco_name) alongside optional Git or direct artifact fallback metadata.",
+                    "At runtime, Coffee Bun detects the host OS and probes available package managers in deterministic priority order so the exact same command (bun install languages cli) works identically on an Apple Silicon MacBook, an Ubuntu WSL container, and a Windows 11 desktop."
+                ],
                 table: {
-                    headers: ["Platform", "Native Managers", "Fonts Directory", "Platform Scope"],
+                    headers: ["Platform", "Detection Order", "GUI / Cask Handling", "Notes & Interop"],
                     rows: [
-                        ["macOS (darwin)", "Homebrew (formulae & casks), xcode-select", "~/Library/Fonts", "Full suite, iTerm2, Brogrammer theme, Chrome default browser, .zshrc"],
-                        ["Linux & WSL (linux)", "apt-get, dnf, apk, or Linuxbrew (brew)", "~/.local/share/fonts", "Toolchains, Fonts, OMZ & Powerlevel10k, Vim, Languages, Cloud & Modern CLIs, Desktop Apps"],
-                        ["Windows (windows)", "winget and Chocolatey (choco) via PowerShell", "%LOCALAPPDATA%\\Microsoft\\Windows\\Fonts", "Git, Nerd Fonts, Vim Runtime, Languages, Cloud & Modern CLIs, VS Code, Chrome"]
+                        ["macOS (darwin)", "Homebrew (brew) -> Xcode CLI", "brew install --cask <name>", "Supports private taps, Brewfile export, and .app bundle detection"],
+                        ["Linux & WSL (linux)", "apt-get -> dnf -> apk -> Linuxbrew", "Native repo or custom script", "Automatically maps apt package differences (e.g. go -> golang-go, python -> python3)"],
+                        ["Windows (windows)", "winget -> Chocolatey (choco)", "winget --id <ID> -e", "Pairs smoothly with existing Scoop/PowerShell shims; uses --accept-package-agreements"]
                     ]
                 }
             },
             {
-                id: "macos-brew",
-                heading: "macOS & Homebrew Integration (bun brew)",
-                body: "On macOS and Linuxbrew, Coffee Bun verifies Xcode Command Line Tools and Homebrew before installing formulae or GUI casks. Use bun brew status to inspect Homebrew prefix and outdated counts, bun brew brewfile to export a portable Brewfile, bun brew sync to install missing Homebrew packages, or bun brew formula to regenerate Formula/coffee-bun.rb.",
-                codeTitle: "homebrew integration",
+                id: "homebrew-subcommands",
+                heading: "First-Class Homebrew Integration (bun brew)",
+                body: "On macOS and Linuxbrew workstations, bun brew gives you status auditing, portable Brewfile generation, one-command missing formula sync, and Formula/coffee-bun.rb regeneration.",
+                castKey: "install",
+                castCaption: "Real macOS arm64 recording showing bun brew status inspecting /opt/homebrew formulae, casks, and pending upgrades.",
+                codeTitle: "bun brew workflows",
                 codeLang: "bash",
-                code: `# Install Coffee Bun via Homebrew tap (prebuilt, zero compiler dependencies)
-brew tap KennethanCeyer/coffee-bun https://github.com/KennethanCeyer/coffee-bun
-brew install coffee-bun
-
-# Inspect Homebrew status, export Brewfile, and sync packages
+                code: `# Inspect Homebrew prefix, installed counts, and outdated count
 bun brew status
+bun brew status --json
+
+# Export a reproducible Brewfile from the active catalog + bun.yaml
 bun brew brewfile --write ./Brewfile
-bun brew sync`
+
+# Install any missing Homebrew formulae and casks declared in your catalog
+bun brew sync`,
+                outputTitle: "actual output (macOS arm64)",
+                output: `Homebrew Status
+────────────────────────────────────────────────────────
+  [OK]   Version   Homebrew 7.0.21-174-gbd35fb4
+  [OK]   Prefix    /opt/homebrew
+  [OK]   Installed 222 formulae, 5 casks
+  [WARN] Outdated  198 package(s) pending upgrade`
             },
             {
-                id: "linux-wsl",
-                heading: "Linux & WSL (apt, dnf, apk, Linuxbrew)",
-                body: "On Debian/Ubuntu, Fedora/RHEL, Alpine, and WSL distributions, Coffee Bun detects apt-get, dnf, apk, or Linuxbrew in order. Nerd Fonts are extracted to ~/.local/share/fonts and registered with font cache updates when available.",
-                codeTitle: "linux & wsl",
+                id: "linux-windows-interop",
+                heading: "Linux Distros, Arch/pacman & Windows Scoop Interop",
+                paragraphs: [
+                    "On Debian/Ubuntu, Fedora/RHEL, Alpine, and WSL, Coffee Bun automatically uses apt-get, dnf, apk, or Linuxbrew. If you run Arch Linux (pacman) or prefer Scoop on Windows for specific user-space tools, you can override any single package or add custom tools in bun.yaml with type: script and custom install_cmd / update_cmd commands.",
+                    "Because custom packages participate in the same dependency graph, check probes, and dry-run plans, your pacman or Scoop overrides behave as first-class citizens."
+                ],
+                codeTitle: "custom Arch pacman / Windows Scoop recipe in bun.yaml",
+                codeLang: "yaml",
+                code: `packages:
+  - id: lazygit
+    name: "Lazygit"
+    description: "Terminal UI for git commands"
+    category: "Modern CLI Utilities"
+    type: "script"
+    binary_name: "lazygit"
+    check_cmd: "lazygit --version"
+    # Example for Arch Linux (or use 'scoop install lazygit' on Windows)
+    install_cmd: "sudo pacman -S --noconfirm lazygit"
+    update_cmd: "sudo pacman -Syu --noconfirm lazygit"`,
+                outputTitle: "actual output (bun -C ./bun.yaml validate)",
+                output: `  Catalog Validation
+  ────────────────────────────────────────────────────────────────────
+  Config overlay: ./bun.yaml
+  Checked 36 package(s) across 7 group(s)
+  ────────────────────────────────────────────────────────────────────
+  [OK] Catalog is valid (0 warning(s))`,
+                callout: {
+                    title: "Linux sudo caching tip",
+                    text: "When installing multiple apt-get or dnf packages non-interactively on Linux, run sudo -v once beforehand so apt operations proceed smoothly without repeated password prompts."
+                }
+            }
+        ]
+    },
+    {
+        slug: "installing-packages",
+        group: "Core Workflows",
+        title: "Installing Packages & Profiles",
+        description: "Provision full workstations, multi-domain slices, or individual tools with automatic topological dependency resolution, conflict detection, and transactional rollback.",
+        commands: ["bun install all", "bun install <domains|ids>", "bun remove <id>"],
+        related: ["dry-run", "lockfile-version-pinning", "update-maintenance", "enterprise-yaml"],
+        sections: [
+            {
+                id: "target-selection",
+                heading: "Targeting Full Bundles, Multiple Domains, or Single Tools",
+                paragraphs: [
+                    "bun install accepts three granularities: all (every missing tool supported on the current OS), one or more domain aliases (terminal, languages, cli, cloud, vim, apps, system), or exact package IDs (powerlevel10k, zoxide, ripgrep).",
+                    "To keep startup snappy, Coffee Bun performs targeted probing when you pass explicit targets — probing only the requested packages and their transitive prerequisites instead of scanning all 35 tools."
+                ],
+                codeTitle: "targeted & multi-domain installs",
                 codeLang: "bash",
-                code: `# Non-interactive setup for Ubuntu, Fedora, Alpine, or WSL
-bun check
-bun install all`
+                code: `# Install all missing packages supported on the current OS
+bun install all
+
+# Combine multiple domains in one command
+bun install terminal languages cli
+
+# Install individual packages (dependencies auto-resolve in order)
+bun install powerlevel10k zoxide ripgrep`,
+                outputTitle: "actual output (Linux --dry-run preview of dependency order)",
+                output: `  [dry-run] Planned install for 4 package(s) on linux:
+
+  [..] Oh My Zsh: [dry-run] (auto-dep) RUNZSH=no CHSH=no sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+  [..] Powerlevel10k: [dry-run] git clone --depth 1 'https://github.com/romkatv/powerlevel10k.git' '~/.oh-my-zsh/custom/themes/powerlevel10k'
+  [..] Zoxide: [dry-run] sudo apt-get install -y zoxide
+  [..] Ripgrep: [dry-run] sudo apt-get install -y ripgrep
+
+  [INFO] Dry run complete — 4 planned step(s), no changes were made.`
             },
             {
-                id: "windows-ps",
-                heading: "Windows (winget & Chocolatey)",
-                body: "On Windows, install.ps1 downloads the prebuilt x86_64 archive, verifies its SHA-256 checksum, installs bun.exe and coffee-bun.exe into %USERPROFILE%\\.local\\bin, and updates the User PATH. Packages resolve through winget IDs with Chocolatey fallback.",
-                codeTitle: "powershell",
-                codeLang: "powershell",
-                code: `# Run in Windows PowerShell
-bun check
-bun install languages cli vim`
+                id: "dag-conflicts-remove",
+                heading: "Dependency DAG, Conflict Guards & Safe Removal",
+                paragraphs: [
+                    "Every package can declare depends_on and conflicts_with edges. Before running a single command, Coffee Bun builds a directed acyclic graph (DAG), topologically sorts prerequisites (installing oh-my-zsh before powerlevel10k), aborts on dependency cycles with the exact cycle path, and blocks conflicting packages.",
+                    "When uninstalling with bun remove <id>, Coffee Bun checks reverse dependencies first and refuses to orphan dependent tools unless you explicitly pass --force."
+                ],
+                codeTitle: "safe removal with reverse-dependency guard",
+                codeLang: "bash",
+                code: `# Attempt to remove a prerequisite still required by installed plugins
+bun remove oh-my-zsh
+
+# Override reverse-dependency guard intentionally
+bun remove oh-my-zsh --force`,
+                outputTitle: "actual output",
+                output: `  [FAIL] Cannot remove 'oh-my-zsh': required by installed package(s): powerlevel10k, zsh-autosuggestions
+         Re-run with --force to remove anyway.`
+            },
+            {
+                id: "atomic-rollback",
+                heading: "Atomic Swap & Automatic Rollback on Failure",
+                body: "Before mutating binaries in ~/.local/bin, install directories, or shell profiles (~/.zshrc, ~/.bashrc, config.fish), Coffee Bun opens a SnapshotTransaction. If an installer command, SHA-256 verification, or post_install hook returns a non-zero exit code, Coffee Bun restores the previous binary and shell configuration atomically and removes any partial artifacts.",
+                table: {
+                    headers: ["Protected Asset", "Pre-Mutation Snapshot", "On Failure Behavior"],
+                    rows: [
+                        ["Local binaries (~/.local/bin/<tool>)", "Copied to isolated backup dir; replaced via atomic rename", "Previous working binary swapped back instantaneously"],
+                        ["Shell profiles (~/.zshrc, .bashrc, fish, pwsh)", "Full file backup before idempotent marker block edit", "Original shell profile restored byte-for-byte"],
+                        ["Direct artifact downloads", "Downloaded to .part file, verified via SHA-256 & Tar/Zip-Slip check", "Corrupt or unsafe archive deleted; zero partial files left"]
+                    ]
+                }
+            },
+            {
+                id: "install-inline-builder",
+                heading: "Interactive Profile & Install Command Builder",
+                body: "Experiment with package domains across macOS, Linux, and Windows to see the exact CLI command and planned steps.",
+                inlineConfigurator: "install"
             }
         ]
     },
     {
         slug: "update-maintenance",
-        group: "Operations",
-        title: "Install, Upgrade & Dry-Run",
-        description: "Inspect outdated packages with bun check, preview plans with --dry-run, install multiple domains with dependency resolution, and upgrade everything with bun upgrade.",
+        group: "Core Workflows",
+        title: "Upgrading & Maintenance",
+        description: "Keep system packages, GUI casks, and Git-cloned shell frameworks current, clean orphaned caches, and migrate setups between laptops with export and import.",
+        commands: ["bun check", "bun outdated", "bun upgrade --outdated", "bun cleanup", "bun export / import"],
+        related: ["dry-run", "installing-packages", "lockfile-version-pinning", "doctor-diagnostics"],
         sections: [
             {
-                id: "bun-check",
-                heading: "Inspecting Status with bun check & bun list",
-                body: "Use bun check for a fast, non-interactive audit of installed binaries, versions, missing components, and pending package manager upgrades, or bun list to browse all tool IDs grouped by category.",
+                id: "check-outdated",
+                heading: "Auditing Installed & Outdated Packages",
+                body: "Use bun check for a full workstation overview, filter to actionable items with --missing or --outdated, or call bun outdated --json inside scheduled maintenance scripts.",
                 castKey: "hero",
-                codeTitle: "shell",
+                castCaption: "Real macOS arm64 recording showing bun --dry-run upgrade detecting outdated zoxide and planning brew update + brew upgrade.",
+                codeTitle: "audit & outdated inspection",
                 codeLang: "bash",
-                code: `# Inspect all bundled packages and any active bun.yaml overlay
+                code: `# Full status table across all supported tools
 bun check
 
-# Browse every available tool ID, OS support, and package manager mapping
-bun list
+# Focus only on missing tools or pending upgrades
+bun check --missing
+bun check --outdated
 
-# Inspect against a specific team configuration
-bun check --config ./team-bun.yaml`
+# Machine-readable outdated inventory for scripts and CI
+bun outdated --json`,
+                outputTitle: "actual output (bun outdated --json)",
+                output: `{"platform":"linux","configPath":"./bun.yaml","outdatedCount":0,"packages":[]}`
             },
             {
-                id: "bun-install",
-                heading: "Non-Interactive Provisioning & Dry-Run (bun install)",
-                body: "Provisioning scripts, dotfiles, and CI image builders can install the entire bundle, multiple domains at once, or individual package IDs. Missing prerequisites declared in dependencies (such as oh-my-zsh before powerlevel10k) are installed automatically in topological order. Pass --dry-run to preview exact commands safely.",
-                codeTitle: "shell",
+                id: "upgrade-workflows",
+                heading: "One-Stop & Targeted Upgrades (bun upgrade)",
+                paragraphs: [
+                    "bun upgrade (alias for bun update) unifies package upgrades across Homebrew formulae/casks, Linux package managers (apt-get, dnf, apk, Linuxbrew), Windows (winget, choco), custom update_cmd tools, and Git-cloned frameworks (Oh My Zsh, Powerlevel10k, zsh plugins, Ultimate Vim Runtime).",
+                    "Passing --outdated restricts upgrades strictly to packages that actually have a newer upstream version, skipping brew update altogether when no Homebrew package is in scope."
+                ],
+                codeTitle: "upgrade commands",
                 codeLang: "bash",
-                code: `# Preview planned commands without modifying your machine
-bun --dry-run install terminal cli
+                code: `# Preview planned upgrades safely first
+bun --dry-run upgrade zoxide ripgrep
 
-# Install all missing tools supported on the current OS
-bun install all
-
-# Install multiple domains in a single command
-bun install terminal languages cli
-
-# Install individual packages (dependencies auto-resolve in order)
-bun install powerlevel10k zoxide ripgrep`
-            },
-            {
-                id: "bun-update",
-                heading: "One-Stop & Targeted Upgrader (bun upgrade / bun update)",
-                body: "bun upgrade (alias for bun update) upgrades Homebrew formulae and casks, Linux packages (apt-get, dnf, apk, Linuxbrew), and Windows packages (winget, Chocolatey) while pulling the latest commits for Git-managed frameworks including Oh My Zsh, Powerlevel10k, and Ultimate Vim Runtime.",
-                codeTitle: "shell",
-                codeLang: "bash",
-                code: `# Preview every upgrade command first (auto-deps annotated)
-bun --dry-run upgrade
-
-# Upgrade only outdated packages, Git plugins, and custom update_cmd tools
+# Upgrade only packages with pending updates + Git plugins
 bun upgrade --outdated
 
-# Upgrade all managed packages, casks, and Git-cloned frameworks
-bun upgrade
-
-# Upgrade only specific tools or a category (fast targeted probe)
+# Upgrade specific tools or a single category
 bun upgrade zoxide ripgrep
-bun update cli
+bun update cli`,
+                outputTitle: "actual output (macOS arm64 --dry-run upgrade)",
+                output: `  Checking for updates and running maintenance...
 
-# Filter check output or emit machine-readable JSON for CI/scripts
-bun check --missing
-bun check --outdated --json`
+  [..] Homebrew Index: [dry-run] brew update
+  [..] Zoxide: [dry-run] brew upgrade zoxide
+
+  [INFO] Dry run complete — 2 planned step(s), no changes were made.`
+            },
+            {
+                id: "cleanup-migration",
+                heading: "Cache Cleanup & Machine Migration (cleanup, export, import)",
+                body: "Remove leftover rollback snapshots, interrupted .part downloads, and unpinned old tool versions with bun cleanup. When moving to a new laptop, export your active configuration and pinned versions into a portable migration bundle.",
+                codeTitle: "cleanup & laptop migration",
+                codeLang: "bash",
+                code: `# Preview reclaimable cache, partial downloads, and old versions
+bun cleanup --dry-run
+
+# Reclaim space for real
+bun cleanup
+
+# Export current workstation profile for a new machine
+bun export --out ./workstation-profile.json
+
+# Restore on the new workstation
+bun import ./workstation-profile.json`,
+                outputTitle: "actual output (bun cleanup --dry-run)",
+                output: `  [dry-run] Cleaned 0 item(s), reclaimed 0 byte(s)`,
+                callout: {
+                    title: "Rollback safety during upgrades",
+                    text: "If an upgrade fails mid-flight (for example, a broken network connection or failing post-update verification), Coffee Bun automatically restores the previous binary snapshot and returns exit code 1."
+                }
+            }
+        ]
+    },
+    {
+        slug: "dry-run",
+        group: "Core Workflows",
+        title: "Dry-Run & Safe Previewing",
+        description: "Inspect every planned shell command, auto-resolved dependency, lifecycle hook, and structured JSON payload before making a single change to your machine.",
+        commands: ["bun --dry-run install", "bun --dry-run upgrade", "bun --json"],
+        related: ["installing-packages", "update-maintenance", "enterprise-yaml", "contributing-tools"],
+        sections: [
+            {
+                id: "how-dry-run-works",
+                heading: "Zero-Mutation Execution Planning",
+                paragraphs: [
+                    "Passing --dry-run before or after a subcommand runs Coffee Bun's full resolution pipeline — config loading, YAML/TOML validation, live binary probing, DAG dependency sorting, conflict checks, and OS command planning — then stops right before executing external mutations.",
+                    "Prerequisites pulled in automatically through depends_on are explicitly tagged with (auto-dep), and both pre_install and post_install hooks appear in exact execution order so you can audit every line."
+                ],
+                castKey: "dryrun",
+                castCaption: "Real recording via termrec: bun --dry-run install powerlevel10k zoxide ripgrep, bun validate --json, and bun outdated --json.",
+                codeTitle: "previewing installs, upgrades, init & cleanup",
+                codeLang: "bash",
+                code: `# Preview multi-package install with auto-dependency annotations
+bun --dry-run install powerlevel10k zoxide ripgrep
+
+# Preview manifest scaffolding without writing bun.yaml
+bun init --dry-run
+
+# Preview cleanup without deleting files
+bun cleanup --dry-run`,
+                outputTitle: "actual output (Linux)",
+                output: `  [dry-run] Planned install for 4 package(s) on linux:
+
+  [..] Oh My Zsh: [dry-run] (auto-dep) RUNZSH=no CHSH=no sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+  [..] Powerlevel10k: [dry-run] git clone --depth 1 'https://github.com/romkatv/powerlevel10k.git' '~/.oh-my-zsh/custom/themes/powerlevel10k'
+  [..] Zoxide: [dry-run] sudo apt-get install -y zoxide
+  [..] Ripgrep: [dry-run] sudo apt-get install -y ripgrep
+
+  [INFO] Dry run complete — 4 planned step(s), no changes were made.`
+            },
+            {
+                id: "json-ci-automation",
+                heading: "Machine-Readable --json Output for CI & Audits",
+                body: "Every read-only and diagnostic command supports --json so GitHub Actions workflows, MDM compliance agents, and shell scripts can parse results with jq without scraping ANSI text.",
+                table: {
+                    headers: ["Command", "Key JSON Fields", "Exit Code Semantics"],
+                    rows: [
+                        ["bun validate --json", "valid, configPath, packageCount, groupCount, errorCount, issues[]", "0 when valid; 1 on schema/syntax/DAG error"],
+                        ["bun check --json", "platform, summary, packages[{id, installed, version, outdated}]", "0 on completion"],
+                        ["bun outdated --json", "platform, configPath, outdatedCount, packages[]", "0 on completion"],
+                        ["bun doctor --strict --offline --json", "platform, summary{passed, warnings, failed, healthy}, checks[], remediations[]", "0 if healthy; 1 if any critical check fails"],
+                        ["bun list --json", "platform, packageCount, groupCount, groups[]", "0 on completion"]
+                    ]
+                },
+                codeTitle: "validate & audit in CI",
+                codeLang: "bash",
+                code: `bun validate --json
+bun version --json`,
+                outputTitle: "actual output",
+                output: `{"valid":true,"configPath":"","packageCount":35,"groupCount":7,"errorCount":0,"warningCount":0,"issues":[]}
+{"version":"1.0.0","platform":"linux","runtime":"up"}`
+            },
+            {
+                id: "dryrun-inline-simulator",
+                heading: "Live Cross-Platform Dry-Run Simulator",
+                body: "Toggle operating systems and package groups below to inspect how Coffee Bun adapts planned dry-run commands for macOS, Linux, and Windows.",
+                inlineConfigurator: "dryrun"
+            }
+        ]
+    },
+    {
+        slug: "lockfile-version-pinning",
+        group: "Core Workflows",
+        title: "Lockfiles & Version Pinning",
+        description: "Pin per-project tool versions with .tool-versions shims, record SHA-256 verified bun.lock snapshots, and enforce exact team parity with bun sync --frozen.",
+        commands: ["bun pin", "bun unpin", "bun lock", "bun sync --frozen"],
+        related: ["installing-packages", "enterprise-mdm", "enterprise-yaml", "update-maintenance"],
+        sections: [
+            {
+                id: "why-lockfiles",
+                heading: "Reproducible Environments with bun.lock & --frozen",
+                paragraphs: [
+                    "A declarative manifest (bun.yaml) defines what tools a team needs, while bun.lock records the exact resolved versions, platform, artifact URLs, SHA-256 checksums, and timestamps installed on a verified workstation.",
+                    "Committing bun.lock alongside your repository lets teammates and CI runners run bun sync --frozen: Coffee Bun verifies every installed tool against the locked version and fails fast if any package drifts or lacks a verified SHA-256 artifact."
+                ],
+                castKey: "lock",
+                castCaption: "Real recording via termrec: scaffolding bun.yaml, pinning ripgrep 14.1.1 into .tool-versions, generating bun.lock, and running bun cleanup --dry-run.",
+                codeTitle: "generate lockfile & verify frozen sync",
+                codeLang: "bash",
+                code: `# Record exact versions and SHA-256 checksums into ./bun.lock
+bun lock
+
+# Verify strict lockfile parity on a teammate's machine or CI runner
+bun sync --frozen`,
+                outputTitle: "actual output",
+                output: `  [OK] Locked 6 package(s) -> bun.lock
+
+  [OK] Git: Matches lockfile (git version 2.43.0)
+  [OK] Python 3: Matches lockfile (Python 3.12.3)
+  [OK] Node.js: Matches lockfile (v24.24.0)
+  [OK] Jq: Matches lockfile (jq-1.7)`
+            },
+            {
+                id: "pin-shims",
+                heading: "Per-Project Version Pinning & Dynamic Shims",
+                paragraphs: [
+                    "Like mise or asdf, bun pin <tool> <version> writes to the nearest .tool-versions file (or ~/.config/coffee-bun/tool-versions with --global) and creates an executable shim inside ~/.local/share/coffee-bun/shims/<tool>.",
+                    "Whenever you cd into a repository containing .tool-versions or .bun.yaml, the shim walks upward from your working directory, reads the pinned version, and dispatches transparently to ~/.local/share/coffee-bun/versions/<tool>/<version>/bin/<tool>."
+                ],
+                codeTitle: "pin & unpin versions",
+                codeLang: "bash",
+                code: `# Pin ripgrep in the current project's .tool-versions and refresh shim
+bun pin ripgrep 14.1.1
+
+# Pin a global default across all directories
+bun pin up 0.4.2 --global
+
+# Remove a project-level pin
+bun unpin ripgrep`,
+                outputTitle: "actual output",
+                output: `  [OK] Pinned ripgrep -> 14.1.1 (./.tool-versions)`
+            },
+            {
+                id: "artifact-security",
+                heading: "Artifact Integrity: SHA-256, Resume & Tar/Zip-Slip Defense",
+                body: "For packages distributed as direct release archives (artifact_url + sha256), Coffee Bun enforces strict supply-chain defenses before touching your filesystem.",
+                table: {
+                    headers: ["Security Layer", "Implementation", "Failure Action"],
+                    rows: [
+                        ["Mandatory SHA-256 Check", "Verifies downloaded bytes with sha256sum / shasum -a 256 / certutil", "Aborts install and deletes unverified .part download"],
+                        ["Resumable Downloads", "Uses curl -C - --retry 3 with parallel UpFlow worker pool", "Retries transient drops cleanly without corrupting live binaries"],
+                        ["Tar-Slip & Zip-Slip Guard", "Inspects every archive entry for ../, absolute paths, drive letters, and escaping symlinks before extraction", "Rejects malicious archive before a single file is unpacked"],
+                        ["Transactional Rollback", "Atomic swap of versioned binary + snapshot backup of prior version", "Restores previous version cleanly with zero partial residue"]
+                    ]
+                }
             }
         ]
     },
     {
         slug: "doctor-diagnostics",
-        group: "Operations",
+        group: "Diagnostics & Operations",
         title: "bun doctor Diagnostics",
-        description: "Run an end-to-end health report covering OS details, UTF-8 locale, PATH, GitHub connectivity, package managers, Git identity, SSH keys, fonts, and runtimes.",
+        description: "Run 22 automated workstation health checks across OS locale, PATH, network, package managers, Git/SSH identity, fonts, and compilers — with --fix auto-repair.",
+        commands: ["bun doctor", "bun doctor --fix", "bun doctor --strict --offline --json"],
+        related: ["troubleshooting", "installation", "enterprise-mdm", "quick-start"],
         sections: [
             {
-                id: "doctor-overview",
-                heading: "5 Diagnostic Sections",
-                body: "bun doctor groups 22 automated checks into five logical sections so new engineers and IT teams can confirm a workstation is ready in seconds.",
+                id: "doctor-sections",
+                heading: "5 Diagnostic Sections (22 Automated Checks)",
+                body: "bun doctor gives engineers and IT helpdesks a deterministic pass/warn/fail scorecard in about 2 seconds, reusing parallel probe results instead of invoking every binary twice.",
                 table: {
-                    headers: ["Section", "Checks Performed"],
+                    headers: ["Section", "Automated Checks Performed"],
                     rows: [
-                        ["System & Platform", "Operating system & arch, terminal UTF-8 locale, ~/.local/bin in PATH, HTTPS reachability to github.com"],
-                        ["Package Managers & Toolchains", "Xcode CLI Tools (macOS), Homebrew / apt / winget availability, Git version, global Git identity, SSH key presence"],
-                        ["Terminal, Shell & Fonts", "MesloLGS NF Nerd Font installation, active login shell, Oh My Zsh revision, Powerlevel10k and zoxide hooks in ~/.zshrc"],
-                        ["Runtimes, Compilers & Editors", "Go compiler, Python 3, Node.js, C/C++ compiler (Clang/GCC), Ultimate Vim Runtime, VS Code CLI (code) link"],
-                        ["Bundle & Update Status", "Total supported bundled packages installed and count of outdated packages requiring bun update"]
+                        ["1. System & Platform", "OS & CPU arch, terminal UTF-8 locale (or CodePage 65001), ~/.local/bin in PATH, HTTPS reachability to github.com"],
+                        ["2. Package Managers & Toolchains", "Xcode CLI Tools (macOS), Homebrew / apt / dnf / apk / winget availability, Git version, global Git user.name/email, SSH key in ~/.ssh"],
+                        ["3. Terminal, Shell & Fonts", "MesloLGS NF Nerd Font installation, active login shell, Oh My Zsh status, Powerlevel10k and zoxide hooks in ~/.zshrc"],
+                        ["4. Runtimes, Compilers & Editors", "up compiler, Go, Python 3, Node.js, C/C++ compiler (Clang/GCC), Ultimate Vim Runtime, VS Code CLI (code) link"],
+                        ["5. Bundle & Update Status", "Total supported catalog packages installed and count of outdated packages requiring bun upgrade --outdated"]
                     ]
                 }
             },
             {
-                id: "doctor-sample",
-                heading: "Live bun doctor Walkthrough",
-                body: "A healthy workstation finishes with zero warnings and zero issues across all five diagnostic sections.",
+                id: "doctor-live-walkthrough",
+                heading: "Live bun doctor Walkthrough & Actionable Next Steps",
+                body: "At the bottom of every report, Coffee Bun synthesizes exact copy-pasteable Recommended Next Steps tailored to your machine's warnings.",
                 castKey: "doctor",
-                codeTitle: "shell",
+                castCaption: "Real Apple Silicon macOS recording via termrec: bun doctor --offline inspecting 22 checks and printing Recommended Next Steps.",
+                codeTitle: "interactive & CI doctor commands",
                 codeLang: "bash",
-                code: `# Run full 22 point workstation diagnostics with actionable fix hints
+                code: `# Full 22-point workstation diagnostics
 bun doctor
 
-# CI/MDM health gate (exits non-zero on critical issues, skips network probe)
-bun doctor --strict --offline --json
+# Offline mode (skips github.com network probe for air-gapped or fast CI runs)
+bun doctor --offline
 
-# Scaffold a starter bun.yaml manifest in one command
-bun init`
+# Strict CI / MDM compliance gate emitting machine-readable JSON
+bun doctor --strict --offline --json`,
+                outputTitle: "actual output (macOS arm64 --offline)",
+                output: `  [System & Platform]
+  ────────────────────────────────────────────────────────────────────
+  [OK]    Operating System           macOS (darwin)
+  [OK]    Terminal Locale            en_US.UTF-8 (UTF-8 ready)
+  [OK]    Local Bin PATH             ~/.local/bin is in PATH
+  [OK]    Network (github.com)       Skipped (--offline mode)
+
+  Diagnostic Summary: 16 passed, 7 warning(s), 0 issue(s)
+  [WARN] Workstation operational with 7 advisory notice(s).
+
+  Recommended Next Steps:
+    $ bun install --dry-run   # preview missing packages, then run: bun install
+    $ bun upgrade --outdated`
+            },
+            {
+                id: "doctor-autofix",
+                heading: "Automatic Remediation with bun doctor --fix",
+                body: "Pass --fix to let Coffee Bun automatically repair common workstation Paper Cuts: missing ~/.local/bin and shims PATH entries in your shell profile, non-executable shim permissions (chmod +x), and broken symlinks inside ~/.local/bin.",
+                codeTitle: "auto-repair common environment issues",
+                codeLang: "bash",
+                code: `# Repair missing PATH exports, executable bits, and broken symlinks
+bun doctor --fix`,
+                outputTitle: "actual output",
+                output: `  [FIX] Added ~/.local/bin and ~/.local/share/coffee-bun/shims to ~/.zshrc (idempotent block)
+  [FIX] Repaired executable permissions on 2 shim(s)
+  [FIX] Removed 1 broken symlink(s) in ~/.local/bin
+  [OK] Auto-fix completed — re-running diagnostics...`,
+                callout: {
+                    title: "Idempotent shell profile edits",
+                    text: "bun doctor --fix wraps its PATH exports inside # >>> coffee-bun >>> ... # <<< coffee-bun <<< markers across bash, zsh, fish, and PowerShell, so running it repeatedly never creates duplicate lines."
+                }
+            }
+        ]
+    },
+    {
+        slug: "troubleshooting",
+        group: "Diagnostics & Operations",
+        title: "Troubleshooting",
+        description: "Fast fixes for PATH issues, sudo/Xcode prompts, corporate HTTPS proxies, Windows PowerShell execution policies, bun.yaml line:col parse errors, and rollback inspection.",
+        commands: ["bun doctor --fix", "bun validate", "bun cleanup"],
+        related: ["doctor-diagnostics", "installation", "enterprise-yaml", "package-managers"],
+        sections: [
+            {
+                id: "path-permissions",
+                heading: "Command Not Found, PATH Order & Sudo Prompts",
+                body: "Most first-run friction comes from an outdated shell PATH or an elevated system prerequisite that has not been acknowledged yet.",
+                table: {
+                    headers: ["Symptom", "Root Cause", "Verified Fix"],
+                    rows: [
+                        ["bun: command not found", "~/.local/bin is not yet exported in the current shell", "Run ~/.local/bin/bun doctor --fix && source ~/.zshrc (or restart PowerShell)"],
+                        ["Wrong bun binary runs (JS runtime)", "JavaScript Bun appears earlier in PATH than ~/.local/bin", "Use the coffee-bun alias (identical CLI) or place ~/.local/bin first"],
+                        ["macOS Xcode CLI popup / compiler missing", "Command Line Tools not installed or license unaccepted", "Run xcode-select --install and sudo xcodebuild -license accept"],
+                        ["Linux apt-get lock / permission denied", "Another apt process holds /var/lib/dpkg/lock or sudo timed out", "Wait for unattended-upgrades, run sudo -v, then retry bun install"]
+                    ]
+                }
+            },
+            {
+                id: "proxy-windows",
+                heading: "Corporate Proxies, Private TLS & Windows PowerShell",
+                paragraphs: [
+                    "Inside corporate networks with SSL inspection or outbound proxies, curl and Homebrew need explicit proxy and certificate environment variables. Coffee Bun automatically forwards your active environment to curl, git, brew, and winget.",
+                    "On Windows 10/11, ensure PowerShell allows running the current-process bootstrap script and uses UTF-8 output encoding so TUI borders and diagnostic tables render cleanly."
+                ],
+                codeTitle: "proxy & Windows PowerShell fixes",
+                codeLang: "bash",
+                code: `# macOS / Linux behind a corporate HTTPS proxy with custom root CA
+export HTTPS_PROXY="http://proxy.corp.internal:8080"
+export NO_PROXY="localhost,127.0.0.1,.corp.internal"
+export SSL_CERT_FILE="/etc/ssl/certs/corp-root-ca.pem"
+bun doctor
+
+# Windows PowerShell: allow session script execution & UTF-8 console
+# Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+# [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+# chcp 65001`,
+                outputTitle: "actual output (typo suggestion helper)",
+                output: `$ bun doctro
+  [FAIL] Unknown command: doctro. Did you mean 'doctor'? (run bun help)`
+            },
+            {
+                id: "yaml-diagnostics",
+                heading: "Reading bun.yaml & bun.toml Syntax Errors",
+                body: "When a manifest contains tab indentation, unclosed quotes, unknown keys, or duplicate package IDs, bun validate prints the exact filename, 1-based line and column number, source snippet, and a concrete fix example.",
+                codeTitle: "diagnosing a broken manifest",
+                codeLang: "bash",
+                code: `# Validate a manifest and inspect line:col diagnostics
+bun -C ./bad.yaml validate`,
+                outputTitle: "actual output (real parser diagnostic)",
+                output: `  Catalog Validation
+  ────────────────────────────────────────────────────────────────────
+  Config overlay: ./bad.yaml
+  Checked 35 package(s) across 7 group(s)
+  [FAIL] indent [./bad.yaml:3:1] (line 3): Tab indentation is not allowed in YAML
+         | - id: mytool
+         Fix: Replace leading tabs with 2 spaces, e.g. '  - id: lazygit'
+  ────────────────────────────────────────────────────────────────────
+  [FAIL] Found 1 error(s) and 0 warning(s)`
             }
         ]
     },
     {
         slug: "enterprise-yaml",
-        group: "Reference",
-        title: "Enterprise Customization (bun.yaml & MDM)",
-        description: "Add internal CLIs, corporate VPN profiles, private registries, and zero-touch MDM onboarding with declarative YAML and zero source code changes.",
+        group: "Configuration & Enterprise",
+        title: "bun.yaml Schema & Customization",
+        description: "Layer personal or team packages, lifecycle hooks, dependency edges, and core recipe overrides using declarative bun.yaml or bun.toml with zero source code edits.",
+        commands: ["bun init", "bun validate", "bun -C ./bun.yaml check"],
+        related: ["enterprise-mdm", "dry-run", "lockfile-version-pinning", "contributing-tools"],
         sections: [
             {
                 id: "config-precedence",
-                heading: "Configuration Resolution Precedence",
-                body: "Coffee Bun automatically discovers and merges declarative configuration files from highest to lowest priority so teams can layer repository settings on top of IT-provisioned defaults.",
-                castKey: "pr",
+                heading: "4-Tier Configuration Resolution Precedence",
+                paragraphs: [
+                    "Coffee Bun discovers and merges manifests from lowest (system IT defaults) to highest (explicit CLI flag) priority. Both YAML (bun.yaml) and TOML (bun.toml) are natively supported.",
+                    "When a package entry in your manifest matches an existing built-in ID (for example node or zoxide), Coffee Bun overrides that recipe cleanly without duplicating it in the Tree TUI."
+                ],
                 table: {
                     headers: ["Priority", "Location / Flag", "Typical Use Case"],
                     rows: [
-                        ["1 (Highest)", "bun --config /path/to/custom.yaml or BUN_CONFIG", "Explicit one-off runs or CI pipelines"],
-                        ["2", "./bun.yaml, ./.bun.yaml, or ./coffee-bun.yaml", "Project or repository developer onboarding"],
-                        ["3", "~/.config/coffee-bun/bun.yaml or ~/.bun.yaml", "Personal developer profile overrides"],
-                        ["4 (System)", "/etc/coffee-bun/bun.yaml or /etc/coffee-bun/config.yaml", "Enterprise IT / MDM deployment via Jamf, Kandji, or Fleet"]
+                        ["1 (Highest)", "bun --config /path/file.yaml (-C) or BUN_CONFIG", "Explicit one-off runs, PR prototyping, and CI pipelines"],
+                        ["2", "./bun.yaml, ./.bun.yaml, ./bun.toml, or ./coffee-bun.yaml", "Repository-specific developer onboarding manifests"],
+                        ["3", "~/.config/coffee-bun/bun.yaml or ~/.bun.yaml", "Personal workstation preferences and dotfile overrides"],
+                        ["4 (System)", "/etc/coffee-bun/bun.yaml or /etc/coffee-bun/config.yaml", "Organization-wide defaults deployed via MDM (Jamf/Kandji/Fleet)"]
                     ]
                 }
             },
             {
-                id: "yaml-schema",
-                heading: "Declarative bun.yaml Example",
-                body: "Declare lifecycle hooks (pre_install, post_install), custom tree groups, and package entries supporting Homebrew formulae, casks, shell scripts, Git repositories, or core package overrides.",
-                codeTitle: "bun.yaml",
+                id: "scaffold-and-schema",
+                heading: "Scaffolding & Declarative Schema Example",
+                body: "Run bun init to scaffold a validated starter bun.yaml, then customize hooks, groups, packages, depends_on, conflicts_with, and direct SHA-256 artifact URLs.",
+                codeTitle: "bun init & custom bun.yaml",
                 codeLang: "yaml",
                 code: `version: "1.0"
+
 hooks:
+  pre_install: "echo '[bun] preparing workstation...'"
   post_install: |
-    git config --global user.email "$(whoami)@acme.corp"
+    git config --global pull.rebase true
 
 groups:
   - category: "Acme Internal"
     title: "Corporate Developer Tools"
+    icon: "[corp]"
     packages:
       - acme-cli
       - acme-vpn
@@ -263,6 +900,7 @@ packages:
     type: "brew_formula"
     brew_name: "acme-corp/tap/acme-cli"
     binary_name: "acme"
+    depends_on: [git]
 
   - id: acme-vpn
     name: "Corporate WireGuard VPN"
@@ -271,94 +909,206 @@ packages:
     type: "script"
     check_cmd: "scutil --nc status 'AcmeVPN'"
     install_cmd: "curl -fsSL https://internal.acme.corp/vpn.sh | bash"
-    requires_sudo: true`
+    requires_sudo: true`,
+                outputTitle: "actual output (bun init && bun validate -C bun.yaml)",
+                output: `  [OK] Created starter manifest -> bun.yaml
+  Next: bun -C bun.yaml validate && bun -C bun.yaml --dry-run install
+
+  Catalog Validation
+  ────────────────────────────────────────────────────────────────────
+  Config overlay: bun.yaml
+  Checked 36 package(s) across 8 group(s)
+  ────────────────────────────────────────────────────────────────────
+  [OK] Catalog is valid (0 warning(s))`
             },
             {
                 id: "schema-fields",
-                heading: "Package Field Reference",
-                body: "Matching an existing core package ID in packages overrides that package without modifying any source code.",
+                heading: "Complete Package Field Reference",
+                body: "All package fields are validated by bun validate before any install runs.",
                 table: {
                     headers: ["Field", "Type", "Description"],
                     rows: [
-                        ["id", "string", "Unique package identifier; overrides core package if ID matches"],
-                        ["name / description", "string", "Human-readable title and description displayed in the TUI and reports"],
-                        ["category", "string", "Domain group name; custom categories automatically render group headers"],
-                        ["type", "string", "brew_formula, brew_cask, script, command, git_repo, font, or custom"],
-                        ["brew_name / is_cask", "string / bool", "Homebrew formula or cask identifier (supports private taps)"],
-                        ["binary_name / app_path", "string", "Executable looked up in PATH or macOS .app bundle path"],
-                        ["git_url / install_path", "string", "Remote Git repository URL and local checkout destination (supports ~)"],
-                        ["check_cmd / check_file", "string", "Shell probe (exit 0 captures stdout line 1 as version) or file existence check"],
-                        ["install_cmd / update_cmd", "string", "Shell commands executed with live streaming output during install or update"],
-                        ["requires_sudo / sudo_snippet", "bool / string", "Triggers the prerequisite watcher with an exact copyable elevated command"]
+                        ["id", "string (kebab-case)", "Unique identifier; overrides a built-in package if the ID matches"],
+                        ["name / description", "string", "Display title and summary rendered in the Tree TUI and bun list"],
+                        ["category", "string", "Tree group category; unknown categories create new group sections automatically"],
+                        ["type", "enum", "brew_formula, brew_cask, script, command, git_repo, font, vim_runtime, iterm_config, or custom"],
+                        ["supported_os", "string[]", "Optional platform filter: darwin, linux, windows (defaults to all)"],
+                        ["brew_name / apt_name / winget_id / choco_name", "string", "Native package identifiers for macOS, Linux, and Windows"],
+                        ["binary_name / app_path", "string", "Executable resolved in PATH or macOS .app bundle path"],
+                        ["git_url / install_path", "string", "Git clone URL and destination path (supports ~ expansion)"],
+                        ["artifact_url / sha256", "string", "Direct tarball/zip download URL with mandatory SHA-256 verification"],
+                        ["depends_on / conflicts_with", "string[]", "DAG prerequisites (auto-installed first) and mutually exclusive package IDs"],
+                        ["check_cmd / check_file", "string", "Custom version probe (stdout line 1 captured) or file existence check"],
+                        ["install_cmd / update_cmd", "string", "Custom shell commands executed during install or bun upgrade"],
+                        ["requires_sudo / sudo_snippet", "bool / string", "Triggers the TUI prerequisite watcher with an exact copyable elevated command"]
                     ]
                 }
             },
             {
-                id: "mdm-zero-touch",
-                heading: "MDM Zero-Touch Provisioning",
-                body: "Push /etc/coffee-bun/bun.yaml through Jamf Pro, Kandji, or Fleet, then run bun install all and bun doctor during onboarding. Every newly provisioned laptop inherits private npm/pip/Go registry settings and internal CLIs automatically.",
-                codeTitle: "mdm onboarding script",
+                id: "yaml-inline-builder",
+                heading: "Live bun.yaml Generator & Schema Preview",
+                body: "Add an optional custom package ID and toggle domains below to watch a valid bun.yaml manifest generate live.",
+                inlineConfigurator: "yaml"
+            }
+        ]
+    },
+    {
+        slug: "enterprise-mdm",
+        group: "Configuration & Enterprise",
+        title: "Enterprise MDM & Team Rollouts",
+        description: "Deploy Coffee Bun fleet-wide with Jamf Pro, Kandji, Fleet, or Microsoft Intune using /etc/coffee-bun/bun.yaml, private taps, frozen lockfiles, and JSON health gates.",
+        commands: ["bun install all --config /etc/coffee-bun/bun.yaml", "bun sync --frozen", "bun doctor --strict --json"],
+        related: ["enterprise-yaml", "lockfile-version-pinning", "doctor-diagnostics", "troubleshooting"],
+        sections: [
+            {
+                id: "zero-touch-architecture",
+                heading: "Zero-Touch Laptop Onboarding Architecture",
+                paragraphs: [
+                    "Platform engineering and IT teams deploy a single system manifest to /etc/coffee-bun/bun.yaml via Jamf Pro, Kandji, Fleet, or Microsoft Intune. Because Coffee Bun merges system config at priority 4 and repository config at priority 2, corporate security tools and private registries apply globally while individual engineering squads can still layer service-specific CLIs in their repo's ./bun.yaml.",
+                    "Combining bun.yaml with a committed bun.lock eliminates 'works on my laptop' drift across macOS, Linux, and Windows fleets."
+                ],
+                steps: [
+                    { title: "1. Deploy binary & system manifest", detail: "Push Coffee Bun and /etc/coffee-bun/bun.yaml via your MDM enrollment policy." },
+                    { title: "2. Validate before rollout", detail: "Gate manifest changes in Git with bun -C ./fleet-bun.yaml validate --json." },
+                    { title: "3. Provision unattended", detail: "Run bun install all (or bun sync --frozen for pinned release artifacts) during first login." },
+                    { title: "4. Collect compliance telemetry", detail: "Run bun doctor --strict --offline --json and ingest exit code + JSON summary into MDM." }
+                ]
+            },
+            {
+                id: "mdm-scripts",
+                heading: "MDM Provisioning & Compliance Gate Script",
+                body: "Use this idempotent script inside Jamf, Kandji, Fleet, or GitHub Actions runner image builds. Notice how --no-color and --json ensure clean log ingestion with zero ANSI noise.",
+                codeTitle: "zero-touch onboarding script",
                 codeLang: "bash",
-                code: `# 1. MDM profile writes /etc/coffee-bun/bun.yaml
-# 2. Unattended install of standard + corporate packages
-bun install all
+                code: `#!/usr/bin/env bash
+set -euo pipefail
 
-# 3. Verify health and exit status
-bun doctor`
+# 1. Validate the MDM-deployed manifest first
+bun --no-color -C /etc/coffee-bun/bun.yaml validate --json
+
+# 2. Preview plan in enrollment logs, then install unattended
+bun --no-color -C /etc/coffee-bun/bun.yaml --dry-run install all
+bun --no-color -C /etc/coffee-bun/bun.yaml install all
+
+# 3. Emit structured compliance scorecard (non-zero on critical issues)
+bun doctor --strict --offline --json > /var/log/coffee-bun-doctor.json`,
+                outputTitle: "actual output (compliance JSON excerpt)",
+                output: `{"valid":true,"configPath":"/etc/coffee-bun/bun.yaml","packageCount":36,"groupCount":8,"errorCount":0,"warningCount":0,"issues":[]}
+{"platform":"linux","summary":{"passed":11,"warnings":11,"failed":0,"healthy":true},"remediations":["bun install --dry-run   # preview missing packages, then run: bun install"]}`
+            },
+            {
+                id: "mdm-platform-matrix",
+                heading: "MDM & Fleet Deployment Matrix",
+                body: "Reference paths and recommended rollout patterns across macOS, Linux, and Windows enterprise fleets.",
+                table: {
+                    headers: ["Platform", "MDM / Config Tool", "System Manifest Path", "Private Registry Pattern"],
+                    rows: [
+                        ["macOS", "Jamf Pro, Kandji, Fleet", "/etc/coffee-bun/bun.yaml", "Private Homebrew tap (brew_name: corp/tap/tool) + SSH/PAT helper"],
+                        ["Linux / Cloud Devboxes", "Ansible, Devcontainers, Nix/Docker", "/etc/coffee-bun/bun.yaml", "Internal artifact_url + mandatory sha256 or private apt mirror"],
+                        ["Windows", "Microsoft Intune, Winget DSC", "%ProgramData%\\coffee-bun\\bun.yaml", "Private winget REST source or signed internal artifact_url + sha256"]
+                    ]
+                },
+                callout: {
+                    title: "Air-gapped & proxy-restricted environments",
+                    text: "Pass --offline to bun doctor in air-gapped networks so the github.com reachability check is skipped rather than raising a false failure, and host internal tools via artifact_url + sha256 on your intranet artifact server."
+                }
             }
         ]
     },
     {
         slug: "package-catalog",
-        group: "Reference",
+        group: "Reference & Community",
         title: "Supported Package Catalog",
-        description: "All 32 bundled components organized across seven self-documenting domains.",
+        description: "Complete reference of all 35 built-in packages across 7 domains, including exact package IDs, OS availability, and native manager mappings.",
+        commands: ["bun list", "bun list --json", "bun brew brewfile"],
+        related: ["package-managers", "installing-packages", "contributing-tools"],
         sections: [
             {
+                id: "catalog-inspect-cli",
+                heading: "Browsing the Live Catalog with bun list",
+                body: "Run bun list on any machine to view the exact packages filtered for your active OS, alongside their package IDs and native backend mappings. Adding a bun.yaml overlay appends your custom groups directly into the table.",
+                codeTitle: "list packages for current OS",
+                codeLang: "bash",
+                code: `# Human-readable grouped catalog for the current OS
+bun list
+
+# Machine-readable full catalog inventory
+bun list --json`,
+                outputTitle: "actual output (bun list excerpt on Linux)",
+                output: `  Coffee Bun Package Catalog (linux)
+  ──────────────────────────────────────────────────────────────────────────
+  [sys] System & Toolchains (3)
+    build-essential          Build Essential (C/C++ Make) lin          apt:build-essential
+    brew                     Homebrew                   mac/lin      custom
+    git                      Git                        mac/lin/win  brew:git, apt:git, winget
+  [cli] Modern CLI Power Utilities (8)
+    zoxide                   Zoxide                     mac/lin/win  brew:zoxide, apt:zoxide, winget
+    ripgrep                  Ripgrep                    mac/lin/win  brew:ripgrep, apt:ripgrep, winget
+  ──────────────────────────────────────────────────────────────────────────
+  Total: 29 package(s) across 7 group(s)`
+            },
+            {
                 id: "catalog-system-terminal",
-                heading: "System, Toolchains & Terminal",
-                body: "Core OS toolchains, Nerd Fonts, terminal presets, and interactive Zsh frameworks.",
+                heading: "System, Toolchains & Terminal (14 Packages)",
+                body: "Core OS compilers, native package managers, Nerd Fonts, terminal presets, and interactive Zsh frameworks.",
                 table: {
-                    headers: ["Category", "Component", "Integration"],
+                    headers: ["Package ID", "Domain", "OS Support", "Native Mapping / Integration"],
                     rows: [
-                        ["System & Toolchains", "Xcode Command Line Tools", "macOS compilers and SDK headers via xcode-select (macOS)"],
-                        ["System & Toolchains", "Homebrew", "Native macOS / Linuxbrew package manager"],
-                        ["System & Toolchains", "Git", "Distributed version control across macOS, Linux, and Windows"],
-                        ["Terminal & Shell", "iTerm2 + Font + Brogrammer", "macOS terminal configured with MesloLGS-NF-Regular 16 and Brogrammer preset"],
-                        ["Terminal & Shell", "MesloLGS NF Font", "Powerlevel10k Nerd Font installed into the OS user fonts directory"],
-                        ["Terminal & Shell", "Oh My Zsh & Powerlevel10k", "Zsh framework and fast prompt theme (macOS & Linux/WSL)"],
-                        ["Terminal & Shell", "zsh-autosuggestions & highlighting", "Fish-style autosuggestions and real-time syntax highlighting (macOS & Linux/WSL)"]
+                        ["xcode-select", "System & Toolchains", "darwin", "xcode-select --install (macOS compilers & SDK headers)"],
+                        ["build-essential", "System & Toolchains", "linux", "apt:build-essential (GNU C/C++ compilers & make)"],
+                        ["brew", "System & Toolchains", "darwin, linux", "Official Homebrew / Linuxbrew bootstrapper"],
+                        ["winget", "System & Toolchains", "windows", "Microsoft Windows Package Manager"],
+                        ["git", "System & Toolchains", "darwin, linux, windows", "brew:git, apt:git, winget:Git.Git, choco:git"],
+                        ["iterm2", "Terminal & Shell", "darwin", "brew cask:iterm2 (/Applications/iTerm.app)"],
+                        ["windows-terminal", "Terminal & Shell", "windows", "winget:Microsoft.WindowsTerminal, choco:microsoft-windows-terminal"],
+                        ["meslo-font", "Terminal & Shell", "darwin, linux, windows", "MesloLGS NF 4 weights installed into OS user fonts dir"],
+                        ["iterm2-font-config", "Terminal & Shell", "darwin", "Configures iTerm2 default profile to MesloLGS-NF-Regular 16"],
+                        ["brogrammer-theme", "Terminal & Shell", "darwin", "High-contrast Brogrammer color preset for iTerm2"],
+                        ["oh-my-zsh", "Terminal & Shell", "darwin, linux", "Oh My Zsh framework installed to ~/.oh-my-zsh"],
+                        ["powerlevel10k", "Terminal & Shell", "darwin, linux", "Git clone -> ~/.oh-my-zsh/custom/themes/powerlevel10k (depends_on: oh-my-zsh)"],
+                        ["zsh-autosuggestions", "Terminal & Shell", "darwin, linux", "Git clone -> ~/.oh-my-zsh/custom/plugins/zsh-autosuggestions (depends_on: oh-my-zsh)"],
+                        ["zsh-syntax-highlighting", "Terminal & Shell", "darwin, linux", "Git clone -> ~/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting (depends_on: oh-my-zsh)"]
                     ]
                 }
             },
             {
-                id: "catalog-cloud-editors",
-                heading: "Cloud CLIs & Editors",
-                body: "Multi-cloud CLIs, preconfigured Vim runtime, and Visual Studio Code with PATH linking.",
+                id: "catalog-cloud-editors-lang",
+                heading: "Cloud CLIs, Editors & Languages (11 Packages)",
+                body: "Multi-cloud CLIs, curated Vim runtime, VS Code with PATH linking, and five primary language runtimes.",
                 table: {
-                    headers: ["Category", "Component", "Integration"],
+                    headers: ["Package ID", "Domain", "OS Support", "Native Mapping / Integration"],
                     rows: [
-                        ["Cloud & DevOps CLIs", "AWS CLI", "Unified command-line interface for AWS services"],
-                        ["Cloud & DevOps CLIs", "Google Cloud SDK", "gcloud CLI tools and libraries"],
-                        ["Cloud & DevOps CLIs", "Azure CLI", "az command-line tools for Microsoft Azure"],
-                        ["Editors & Vim", "Ultimate Vim Runtime", "amix/vimrc configuration and curated plugin bundle"],
-                        ["Editors & Vim", "Visual Studio Code", "Code editor with automatic code CLI PATH linking"],
-                        ["Editors & Vim", "VS Code CLI (code)", "Verifies and links the code executable into PATH"]
+                        ["aws", "Cloud & DevOps CLIs", "darwin, linux, windows", "brew:awscli, apt:awscli, winget:Amazon.AWSCLI"],
+                        ["gcloud", "Cloud & DevOps CLIs", "darwin, linux, windows", "brew cask:google-cloud-sdk, apt:google-cloud-cli, winget:Google.CloudSDK"],
+                        ["azure", "Cloud & DevOps CLIs", "darwin, linux, windows", "brew:azure-cli, apt:azure-cli, winget:Microsoft.AzureCLI"],
+                        ["vim-runtime", "Editors & Vim Runtime", "darwin, linux, windows", "Git clone amix/vimrc -> ~/.vim_runtime"],
+                        ["vscode", "Editors & Vim Runtime", "darwin, linux, windows", "brew cask:visual-studio-code, winget:Microsoft.VisualStudioCode"],
+                        ["code-cli", "Editors & Vim Runtime", "darwin, linux, windows", "Verifies and symlinks code CLI into PATH"],
+                        ["go", "Compilers & Runtimes", "darwin, linux, windows", "brew:go, apt:golang-go, winget:GoLang.Go"],
+                        ["python", "Compilers & Runtimes", "darwin, linux, windows", "brew:python, apt:python3, winget:Python.Python.3.12"],
+                        ["java", "Compilers & Runtimes", "darwin, linux, windows", "brew:openjdk (with java_home watcher), apt:default-jdk, winget:Microsoft.OpenJDK.21"],
+                        ["gcc", "Compilers & Runtimes", "darwin, linux, windows", "brew:gcc, apt:gcc, winget:BrechtSanders.WinLibs.POSIX.UCRT"],
+                        ["node", "Compilers & Runtimes", "darwin, linux, windows", "brew:node, apt:nodejs, winget:OpenJS.NodeJS.LTS"]
                     ]
                 }
             },
             {
-                id: "catalog-languages-cli",
-                heading: "Compilers, Languages, Modern CLIs & Apps",
-                body: "Multi-language runtimes, modern terminal utilities, and essential desktop browser defaults.",
+                id: "catalog-cli-apps",
+                heading: "Modern CLI Power Utilities & Desktop Apps (10 Packages)",
+                body: "Fast Rust/C terminal utilities and browser defaults with automatic shell hook integration for zoxide.",
                 table: {
-                    headers: ["Category", "Component", "Integration"],
+                    headers: ["Package ID", "Domain", "OS Support", "Native Mapping / Integration"],
                     rows: [
-                        ["Compilers & Languages", "Go, Python 3, Java (OpenJDK)", "Go toolchain, Python + pip, OpenJDK with macOS java_home guidance"],
-                        ["Compilers & Languages", "GCC / Clang & Node.js", "C/C++ compiler toolchain and Node.js LTS bundled with npm"],
-                        ["Modern CLI Tools", "zoxide, fzf, ripgrep (rg)", "Frecency directory jumper, fuzzy finder, and fast recursive search"],
-                        ["Modern CLI Tools", "eza, bat, jq, tree, htop", "Modern ls and cat replacements, JSON processor, tree listing, process monitor"],
-                        ["Essential Apps", "Google Chrome & Default Browser", "Installs Google Chrome and sets it as the default macOS browser"]
+                        ["zoxide", "Modern CLI Utilities", "darwin, linux, windows", "brew:zoxide, apt:zoxide, winget:ajeetdsouza.zoxide (+ ~/.zshrc hook)"],
+                        ["htop", "Modern CLI Utilities", "darwin, linux", "brew:htop, apt:htop"],
+                        ["fzf", "Modern CLI Utilities", "darwin, linux, windows", "brew:fzf, apt:fzf, winget:junegunn.fzf"],
+                        ["ripgrep", "Modern CLI Utilities", "darwin, linux, windows", "brew:ripgrep, apt:ripgrep, winget:BurntSushi.ripgrep.MSVC (binary: rg)"],
+                        ["eza", "Modern CLI Utilities", "darwin, linux, windows", "brew:eza, apt:eza, winget:eza-community.eza"],
+                        ["tree", "Modern CLI Utilities", "darwin, linux", "brew:tree, apt:tree"],
+                        ["jq", "Modern CLI Utilities", "darwin, linux, windows", "brew:jq, apt:jq, winget:jqlang.jq"],
+                        ["bat", "Modern CLI Utilities", "darwin, linux, windows", "brew:bat, apt:bat, winget:sharkdp.bat"],
+                        ["chrome", "Essential Desktop Apps", "darwin, linux, windows", "brew cask:google-chrome, winget:Google.Chrome"],
+                        ["chrome-default", "Essential Desktop Apps", "darwin", "Sets Google Chrome as default macOS browser (depends_on: chrome)"]
                     ]
                 }
             }
@@ -366,68 +1116,117 @@ bun doctor`
     },
     {
         slug: "contributing-tools",
-        group: "Reference",
-        title: "Contributing a New Tool (PR Guide)",
-        description: "Add a new CLI, runtime, or desktop app to the built-in Coffee Bun catalog in 4 steps, or request one with a GitHub Issue.",
+        group: "Reference & Community",
+        title: "Contributing New Recipes & PR Guide",
+        description: "Prototype a new tool with bun.yaml in 60 seconds, add it to the canonical catalog, pass bun validate and real-binary E2E gates, or request one via GitHub Issues.",
+        commands: ["bun -C ./tool.yaml validate", "make validate", "up test --coverage --min-coverage 95", "make e2e"],
+        related: ["package-catalog", "enterprise-yaml", "dry-run"],
         sections: [
             {
-                id: "pr-workflow",
-                heading: "4 Step Tool Contribution Workflow",
-                body: "Every tool in Coffee Bun lives in a single declarative module (src/registry.up). Adding one package specification and one group ID automatically integrates your tool into the Tree TUI, bun check, bun install, bun upgrade, bun list, and Brewfile export.",
+                id: "prototype-first",
+                heading: "Step 1: Prototype Locally with bun.yaml",
+                paragraphs: [
+                    "Before touching any source file, prototype your tool in a standalone YAML file and verify its validation, dry-run install plan, and upgrade behavior with bun -C. If you prefer not to write code, open a 'Request a New Tool' GitHub Issue and maintainers will add the recipe for you."
+                ],
                 castKey: "pr",
-                codeTitle: "prototype with bun.yaml",
+                castCaption: "Real Apple Silicon macOS recording via termrec: validating lazygit.yaml and previewing --dry-run install and upgrade.",
+                codeTitle: "prototype with lazygit.yaml",
                 codeLang: "bash",
-                code: `# Prototype and validate a new tool locally before opening a PR
-bun -C ./my-new-tool.yaml validate
-bun -C ./my-new-tool.yaml check
-bun -C ./my-new-tool.yaml --dry-run install lazygit`
-            },
-            {
-                id: "edit-registry",
-                heading: "Registering a Tool in src/registry.up",
-                body: "Add the lowercase kebab-case package ID to the matching domain group in allDefaultGroups(), then append its cross-platform Package entry in allDefaultPackages().",
-                codeTitle: "src/registry.up",
-                codeLang: "up",
-                code: `# 1. Add the package ID to allDefaultGroups() so it appears in the Tree TUI
-cliIds.push("lazygit")
+                code: `# Validate syntax, IDs, group mapping, and dependency graph
+bun -C ./lazygit.yaml validate
 
-# 2. Add the Package specification to allDefaultPackages()
-pkgs.push(makePkg(
-    "lazygit",
-    "Lazygit",
-    "Simple terminal UI for git commands",
-    CAT_CLI_TOOLS,
-    TYPE_BREW_FORMULA,
-    "lazygit",               # Homebrew formula/cask
-    "lazygit",               # apt / dnf / apk
-    "JesseDuffield.lazygit", # Windows winget ID
-    "lazygit",               # Chocolatey
-    "lazygit"                # Binary on PATH
-))`
+# Preview OS-specific install and upgrade plans safely
+bun -C ./lazygit.yaml --dry-run install lazygit
+bun -C ./lazygit.yaml --dry-run upgrade lazygit`,
+                outputTitle: "actual output (macOS arm64)",
+                output: `  Catalog Validation
+  ────────────────────────────────────────────────────────────────────
+  Config overlay: ./lazygit.yaml
+  Checked 36 package(s) across 7 group(s)
+  ────────────────────────────────────────────────────────────────────
+  [OK] Catalog is valid (0 warning(s))
+
+  [dry-run] Planned install for 1 package(s) on darwin:
+  [..] Lazygit: [dry-run] brew install lazygit
+  [INFO] Dry run complete — 1 planned step(s), no changes were made.`
             },
             {
-                id: "validate-and-e2e",
-                heading: "Automated Validation & Real-Binary E2E Tests",
-                body: "Run bun validate (via make validate) and the real-binary E2E suite (make e2e) locally before pushing. GitHub Actions enforces these exact gates on every Pull Request.",
-                codeTitle: "verification commands",
+                id: "edit-canonical-catalog",
+                heading: "Step 2: Register in catalog/default-catalog.yaml & src/catalog_data.up",
+                body: "Coffee Bun keeps a canonical YAML catalog (catalog/default-catalog.yaml) synchronized with the compiled built-in builder (src/catalog_data.up). Automated tests enforce 100% parity between both files on every Pull Request.",
+                codeTitle: "catalog/default-catalog.yaml & src/catalog_data.up",
+                codeLang: "yaml",
+                code: `# 1. Add 'lazygit' to the matching group in catalog/default-catalog.yaml
+  - category: "Modern CLI Utilities"
+    packages: [zoxide, htop, fzf, ripgrep, eza, tree, jq, bat, lazygit]
+
+# 2. Add the package recipe with cross-platform mappings
+  - id: lazygit
+    name: "Lazygit"
+    description: "Simple terminal UI for git commands"
+    category: "Modern CLI Utilities"
+    type: "brew_formula"
+    brew_name: "lazygit"
+    apt_name: "lazygit"
+    winget_id: "JesseDuffield.lazygit"
+    choco_name: "lazygit"
+    binary_name: "lazygit"`,
+                outputTitle: "what bun validate automatically enforces on every PR",
+                output: `  - Lowercase kebab-case package IDs with zero duplicates
+  - Every package ID appears in exactly one Tree TUI group (no ghost or orphan IDs)
+  - Valid type and supported_os values with at least one detection & install strategy
+  - Acyclic depends_on graph with valid target IDs
+  - Exact parity between catalog/default-catalog.yaml and src/catalog_data.up`
+            },
+            {
+                id: "pr-quality-gates",
+                heading: "Step 3: Run Lint, 95%+ Coverage & Real-Binary E2E Gates",
+                body: "Run the exact same local verification commands that GitHub Actions runs on every Pull Request across Linux, macOS (ARM64 & Intel), and Windows.",
+                codeTitle: "local PR verification suite",
                 codeLang: "bash",
-                code: `# Lint, validate catalog integrity, and run >= 90% coverage tests
+                code: `# 1. Static lint (must report 0 issues)
 up lint src/ tests/
-make validate
-up test --coverage --min-coverage 90 tests/
 
-# Run real-binary install, upgrade, and PR flow E2E tests
-make e2e`
+# 2. Native tests with >= 95% coverage & 0-byte leak verification
+up test --coverage --min-coverage 95 --no-color --no-cache tests/
+
+# 3. Validate built-in catalog & run all 8 real-binary sandbox E2E suites
+make validate
+make e2e`,
+                outputTitle: "actual output (passing PR gates)",
+                output: `  up lint: 37 file(s) checked, 0 issues
+  up test: 28 passed, 0 failed — 95.1% line coverage (0 leaked bytes)
+  make validate: [OK] Catalog is valid (0 warning(s))
+  make e2e: 8/8 real-binary sandbox E2E suites passed`
             }
         ]
     }
 ]
 
 export func findDocChapter(slug) {
+    if !slug || slug === "" {
+        return DOC_CHAPTERS[0]
+    }
     for (let i = 0; i < DOC_CHAPTERS.length; i = i + 1) {
         if DOC_CHAPTERS[i].slug === slug {
             return DOC_CHAPTERS[i]
         }
     }
     return DOC_CHAPTERS[0]
+}
+
+export func resolveRelatedChapters(slugs) {
+    if !slugs || slugs.length === 0 {
+        return []
+    }
+    const list = []
+    for (let i = 0; i < slugs.length; i = i + 1) {
+        for (let j = 0; j < DOC_CHAPTERS.length; j = j + 1) {
+            if DOC_CHAPTERS[j].slug === slugs[i] {
+                list.push(DOC_CHAPTERS[j])
+                break
+            }
+        }
+    }
+    return list
 }

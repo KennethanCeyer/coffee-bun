@@ -31,25 +31,28 @@ func buildIndex() {
     ]
     for (let i = 0; i < DOC_CHAPTERS.length; i = i + 1) {
         const ch = DOC_CHAPTERS[i]
+        const cmdText = ch.commands ? ch.commands.join(" ") : ""
         items.push({
             id: "ch-" + ch.slug,
             icon: "ri-book-open-line",
             title: ch.title,
             crumb: "Docs / " + ch.group,
             excerpt: cleanText(ch.description),
-            searchText: (ch.title + " " + ch.group + " " + ch.description).toLowerCase(),
+            searchText: (ch.title + " " + ch.group + " " + ch.description + " " + cmdText).toLowerCase(),
             path: "/docs/" + ch.slug,
             hash: ""
         })
         for (let j = 0; j < ch.sections.length; j = j + 1) {
             const sec = ch.sections[j]
+            const paraText = sec.paragraphs ? sec.paragraphs.join(" ") : ""
+            const secBody = sec.body || paraText || ch.description
             items.push({
                 id: "sec-" + ch.slug + "-" + sec.id,
                 icon: "ri-hashtag",
                 title: sec.heading,
                 crumb: ch.title,
-                excerpt: cleanText(sec.body || ch.description).slice(0, 115),
-                searchText: (ch.title + " " + sec.heading + " " + (sec.body || "")).toLowerCase(),
+                excerpt: cleanText(secBody).slice(0, 115),
+                searchText: (ch.title + " " + sec.heading + " " + secBody + " " + (sec.code || "")).toLowerCase(),
                 path: "/docs/" + ch.slug,
                 hash: sec.id
             })

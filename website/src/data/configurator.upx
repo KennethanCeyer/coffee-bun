@@ -419,3 +419,109 @@ export func generateDoctorReport(osId, selectedIds, customName) {
 
     return lines.join("\n")
 }
+
+export func generateDryRunPreview(osId, selectedIds, customName) {
+    const customId = sanitizePkgId(customName || "")
+    const platform = osId === "macos" ? "darwin" : (osId === "windows" ? "windows" : "linux")
+    const activeGroups = PACKAGE_GROUPS.filter((g) => hasId(selectedIds, g.id) && isGroupSupportedOnOs(g, osId))
+
+    if activeGroups.length === 0 && customId === "" {
+        return "$ bun --dry-run install\n\n  [INFO] No groups selected — choose at least one group to preview planned steps."
+    }
+
+    const steps = []
+    const cmdPrefix = generateOneLineInstallCmd(osId, selectedIds, customName).replace("bun install", "bun --dry-run install")
+
+    if hasId(selectedIds, "core-toolchains") {
+        if osId === "macos" {
+            steps.push("  [..] Git: [dry-run] brew install git")
+        } else if osId === "linux" {
+            steps.push("  [..] Build Essential: [dry-run] sudo apt-get install -y build-essential")
+            steps.push("  [..] Git: [dry-run] sudo apt-get install -y git")
+        } else {
+            steps.push("  [..] Git: [dry-run] winget install --id Git.Git -e --accept-package-agreements")
+        }
+    }
+
+    if hasId(selectedIds, "nerd-fonts") {
+        const fontDir = osId === "macos"
+            ? "~/Library/Fonts"
+            : (osId === "windows" ? "%LOCALAPPDATA%\\Microsoft\\Windows\\Fonts" : "~/.local/share/fonts")
+        steps.push("  [..] MesloLGS NF Font: [dry-run] download 4 TTF weights -> " + fontDir)
+    }
+
+    if osId !== "windows" && hasId(selectedIds, "omz-p10k") {
+        steps.push("  [..] Oh My Zsh: [dry-run] (auto-dep) RUNZSH=no CHSH=no sh -c \"$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)\"")
+        steps.push("  [..] Powerlevel10k: [dry-run] git clone --depth 1 'https://github.com/romkatv/powerlevel10k.git' '~/.oh-my-zsh/custom/themes/powerlevel10k'")
+        steps.push("  [..] Zsh Autosuggestions: [dry-run] git clone --depth 1 'https://github.com/zsh-users/zsh-autosuggestions.git' '~/.oh-my-zsh/custom/plugins/zsh-autosuggestions'")
+    }
+
+    if hasId(selectedIds, "vim-runtime") {
+        steps.push("  [..] Ultimate Vim Runtime: [dry-run] git clone --depth 1 'https://github.com/amix/vimrc.git' '~/.vim_runtime'")
+    }
+
+    if hasId(selectedIds, "languages") {
+        if osId === "macos" {
+            steps.push("  [..] Go: [dry-run] brew install go")
+            steps.push("  [..] Python 3: [dry-run] brew install python")
+            steps.push("  [..] Node.js: [dry-run] brew install node")
+        } else if osId === "linux" {
+            steps.push("  [..] Go: [dry-run] sudo apt-get install -y golang-go")
+            steps.push("  [..] Python 3: [dry-run] sudo apt-get install -y python3")
+            steps.push("  [..] Node.js: [dry-run] sudo apt-get install -y nodejs")
+        } else {
+            steps.push("  [..] Go: [dry-run] winget install --id GoLang.Go -e --accept-package-agreements")
+            steps.push("  [..] Python 3: [dry-run] winget install --id Python.Python.3.12 -e --accept-package-agreements")
+            steps.push("  [..] Node.js: [dry-run] winget install --id OpenJS.NodeJS.LTS -e --accept-package-agreements")
+        }
+    }
+
+    if hasId(selectedIds, "cloud-cli") {
+        if osId === "macos" {
+            steps.push("  [..] Zoxide: [dry-run] brew install zoxide")
+            steps.push("  [..] Ripgrep: [dry-run] brew install ripgrep")
+            steps.push("  [..] Fzf: [dry-run] brew install fzf")
+            steps.push("  [..] Bat: [dry-run] brew install bat")
+        } else if osId === "linux" {
+            steps.push("  [..] Zoxide: [dry-run] sudo apt-get install -y zoxide")
+            steps.push("  [..] Ripgrep: [dry-run] sudo apt-get install -y ripgrep")
+            steps.push("  [..] Fzf: [dry-run] sudo apt-get install -y fzf")
+            steps.push("  [..] Bat: [dry-run] sudo apt-get install -y bat")
+        } else {
+            steps.push("  [..] Zoxide: [dry-run] winget install --id ajeetdsouza.zoxide -e --accept-package-agreements")
+            steps.push("  [..] Ripgrep: [dry-run] winget install --id BurntSushi.ripgrep.MSVC -e --accept-package-agreements")
+            steps.push("  [..] Fzf: [dry-run] winget install --id junegunn.fzf -e --accept-package-agreements")
+            steps.push("  [..] Bat: [dry-run] winget install --id sharkdp.bat -e --accept-package-agreements")
+        }
+    }
+
+    if hasId(selectedIds, "desktop-apps") {
+        if osId === "macos" {
+            steps.push("  [..] iTerm2: [dry-run] brew install --cask iterm2")
+            steps.push("  [..] Visual Studio Code: [dry-run] brew install --cask visual-studio-code")
+        } else if osId === "linux" {
+            steps.push("  [..] Visual Studio Code: [dry-run] link code CLI into ~/.local/bin/code")
+        } else {
+            steps.push("  [..] Windows Terminal: [dry-run] winget install --id Microsoft.WindowsTerminal -e")
+            steps.push("  [..] Visual Studio Code: [dry-run] winget install --id Microsoft.VisualStudioCode -e")
+        }
+    }
+
+    if customId !== "" {
+        steps.push("  [..] " + customName.trim() + ": [dry-run] brew install corp/tap/" + customId)
+    }
+
+    const lines = [
+        "$ " + cmdPrefix,
+        "",
+        "  [dry-run] Planned install for " + steps.length + " package(s) on " + platform + ":",
+        ""
+    ]
+    for (let i = 0; i < steps.length; i = i + 1) {
+        lines.push(steps[i])
+    }
+    lines.push("")
+    lines.push("  [INFO] Dry run complete — " + steps.length + " planned step(s), no changes were made.")
+    return lines.join("\n")
+}
+

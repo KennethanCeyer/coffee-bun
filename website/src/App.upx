@@ -33,7 +33,7 @@ export func getRouteMeta(route) {
         }
     }
     if p === "/docs" || p.startsWith("/docs/") {
-        const slug = p === "/docs" ? "tree-tui" : p.slice(6)
+        const slug = p === "/docs" ? "quick-start" : p.slice(6)
         for (let i = 0; i < DOC_CHAPTERS.length; i = i + 1) {
             if DOC_CHAPTERS[i].slug === slug {
                 return {
@@ -140,7 +140,7 @@ export func App({ initialPath }) {
     } else if route === "/playground" {
         page = <PlaygroundPage navigate={navigate} />
     } else if route === "/docs" || route.startsWith("/docs/") {
-        const slug = route === "/docs" ? "tree-tui" : route.slice(6)
+        const slug = route === "/docs" ? "quick-start" : route.slice(6)
         page = <DocsPage slug={slug} navigate={navigate} />
     }
 

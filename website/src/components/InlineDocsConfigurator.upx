@@ -1,0 +1,209 @@
+import { useState } from 'react'
+import { CodeBlock } from './CodeBlock.upx'
+import {
+    CONFIG_PRESETS,
+    OS_TARGETS,
+    PACKAGE_GROUPS,
+    generateBunYaml,
+    generateDryRunPreview,
+    generateInstallCli,
+    generateOneLineInstallCmd,
+    isGroupSupportedOnOs
+} from '../data/configurator.upx'
+
+func includesId(list, id) {
+    for (let i = 0; i < list.length; i = i + 1) {
+        if list[i] === id { return true }
+    }
+    return false
+}
+
+export func InlineDocsConfigurator({ mode, navigate }) {
+    const initialTab = mode === "yaml" ? "yaml" : (mode === "install" ? "cli" : "dryrun")
+    const [osId, setOsId] = useState("macos")
+    const [selectedIds, setSelectedIds] = useState(["core-toolchains", "omz-p10k", "languages", "cloud-cli"])
+    const [customPkg, setCustomPkg] = useState(mode === "yaml" ? "acme-cli" : "")
+    const [activeTab, setActiveTab] = useState(initialTab)
+    const [copiedCmd, setCopiedCmd] = useState(false)
+
+    const toggleGroup = (id) => {
+        if includesId(selectedIds, id) {
+            setSelectedIds(selectedIds.filter((x) => x !== id))
+        } else {
+            setSelectedIds([...selectedIds, id])
+        }
+    }
+
+    const applyPreset = (preset) => {
+        setSelectedIds([...preset.groups])
+    }
+
+    const oneLineCmd = generateOneLineInstallCmd(osId, selectedIds, customPkg)
+    const dryRunText = generateDryRunPreview(osId, selectedIds, customPkg)
+    const yamlText = generateBunYaml(osId, selectedIds, customPkg, "brew_formula")
+    const cliText = generateInstallCli(osId, selectedIds, customPkg)
+
+    const copyOneLine = () => {
+        const textToCopy = activeTab === "dryrun"
+            ? oneLineCmd.replace("bun install", "bun --dry-run install")
+            : oneLineCmd
+        if typeof navigator !== "undefined" && navigator.clipboard {
+            navigator.clipboard.writeText(textToCopy).catch(() => {})
+        }
+        setCopiedCmd(true)
+        setTimeout(() => setCopiedCmd(false), 1600)
+    }
+
+    const goPlayground = (e) => {
+        e.preventDefault()
+        if navigate {
+            navigate("/playground")
+        }
+    }
+
+    const activeCode = activeTab === "yaml"
+        ? yamlText
+        : (activeTab === "cli" ? cliText : dryRunText)
+    const activeLang = activeTab === "yaml"
+        ? "yaml"
+        : (activeTab === "cli" ? (osId === "windows" ? "powershell" : "bash") : "text")
+    const activeTitle = activeTab === "yaml"
+        ? "bun.yaml (live generated)"
+        : (activeTab === "cli" ? "provisioning commands" : "live --dry-run preview")
+
+    const barCmd = activeTab === "dryrun"
+        ? oneLineCmd.replace("bun install", "bun --dry-run install")
+        : oneLineCmd
+
+    return <div className="docs-inline-cfg" aria-label="Interactive Coffee Bun configurator">
+        <div className="docs-inline-cfg-head">
+            <div>
+                <p className="docs-inline-cfg-eyebrow">Interactive Preview</p>
+                <p className="docs-inline-cfg-title">
+                    {mode === "yaml"
+                        ? "Live bun.yaml Schema & Dry-Run Builder"
+                        : (mode === "install"
+                            ? "Live Package Profile & Install Command Builder"
+                            : "Live Cross-Platform Dry-Run Simulator")}
+                </p>
+            </div>
+            <a href="/playground" className="docs-inline-cfg-link" onClick={goPlayground}>
+                <span>Full Configurator</span>
+                <i className="ri-arrow-right-up-line" aria-hidden="true" />
+            </a>
+        </div>
+
+        <div className="docs-inline-cfg-controls">
+            <div className="docs-inline-cfg-row" role="group" aria-label="Target operating system">
+                <span className="docs-inline-cfg-label">OS</span>
+                <div className="docs-inline-cfg-pills">
+                    {OS_TARGETS.map((t) => <button
+                        key={t.id}
+                        type="button"
+                        aria-pressed={osId === t.id}
+                        className={osId === t.id ? "docs-cfg-pill is-active" : "docs-cfg-pill"}
+                        onClick={() => setOsId(t.id)}
+                    >
+                        {t.label}
+                    </button>)}
+                </div>
+            </div>
+
+            <div className="docs-inline-cfg-row" role="group" aria-label="Profile presets">
+                <span className="docs-inline-cfg-label">Preset</span>
+                <div className="docs-inline-cfg-pills">
+                    {CONFIG_PRESETS.map((p) => <button
+                        key={p.id}
+                        type="button"
+                        className="docs-cfg-pill"
+                        onClick={() => applyPreset(p)}
+                    >
+                        {p.label}
+                    </button>)}
+                </div>
+            </div>
+
+            <div className="docs-inline-cfg-row" role="group" aria-label="Package groups">
+                <span className="docs-inline-cfg-label">Domains</span>
+                <div className="docs-inline-cfg-pills">
+                    {PACKAGE_GROUPS.map((g) => {
+                        const supported = isGroupSupportedOnOs(g, osId)
+                        const selected = includesId(selectedIds, g.id)
+                        return <button
+                            key={g.id}
+                            type="button"
+                            disabled={!supported}
+                            aria-pressed={supported && selected}
+                            className={(supported && selected) ? "docs-cfg-pill is-active" : "docs-cfg-pill"}
+                            onClick={() => toggleGroup(g.id)}
+                        >
+                            <span>{g.cliTarget}</span>
+                            {!supported && <span className="docs-cfg-pill-note"> (Unix)</span>}
+                        </button>
+                    })}
+                </div>
+            </div>
+
+            {mode === "yaml" && <div className="docs-inline-cfg-row">
+                <label className="docs-inline-cfg-label" htmlFor="inline-cfg-custom">Custom ID</label>
+                <input
+                    id="inline-cfg-custom"
+                    type="text"
+                    className="docs-inline-cfg-input"
+                    value={customPkg}
+                    placeholder="e.g. acme-cli"
+                    onChange={(e) => setCustomPkg(e.target.value)}
+                    aria-label="Optional custom package identifier"
+                />
+            </div>}
+        </div>
+
+        <div className="docs-inline-cfg-cmdbar">
+            <code className="docs-inline-cfg-cmd">$ {barCmd}</code>
+            <button
+                type="button"
+                className={copiedCmd ? "code-action-btn is-copied" : "code-action-btn"}
+                onClick={copyOneLine}
+                aria-label="Copy generated Coffee Bun command"
+            >
+                <i className={copiedCmd ? "ri-check-line" : "ri-file-copy-line"} aria-hidden="true" />
+                <span>{copiedCmd ? "Copied" : "Copy"}</span>
+            </button>
+            <span className="sr-only" role="status" aria-live="polite">
+                {copiedCmd ? "Copied generated command to clipboard" : ""}
+            </span>
+        </div>
+
+        <div className="docs-inline-cfg-tabs" role="tablist" aria-label="Preview output mode">
+            <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "dryrun"}
+                className={activeTab === "dryrun" ? "docs-cfg-tab is-active" : "docs-cfg-tab"}
+                onClick={() => setActiveTab("dryrun")}
+            >
+                Dry-Run Plan
+            </button>
+            <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "yaml"}
+                className={activeTab === "yaml" ? "docs-cfg-tab is-active" : "docs-cfg-tab"}
+                onClick={() => setActiveTab("yaml")}
+            >
+                bun.yaml
+            </button>
+            <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "cli"}
+                className={activeTab === "cli" ? "docs-cfg-tab is-active" : "docs-cfg-tab"}
+                onClick={() => setActiveTab("cli")}
+            >
+                Install CLI
+            </button>
+        </div>
+
+        <CodeBlock title={activeTitle} lang={activeLang} code={activeCode} />
+    </div>
+}

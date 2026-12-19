@@ -1,24 +1,60 @@
 import { useState } from 'react'
-import { DOC_CHAPTERS, DOC_GROUPS, findDocChapter } from '../data/docs.upx'
+import { DOC_CHAPTERS, DOC_GROUPS, findDocChapter, resolveRelatedChapters } from '../data/docs.upx'
 import { CodeBlock } from '../components/CodeBlock.upx'
 import { TermrecCastPlayer } from '../components/TermrecCastPlayer.upx'
-import { COFFEE_BUN_DOCTOR_CAST, COFFEE_BUN_HERO_CAST, COFFEE_BUN_PR_CAST, COFFEE_BUN_TUI_CAST } from '../data/casts.upx'
+import { InlineDocsConfigurator } from '../components/InlineDocsConfigurator.upx'
+import {
+    COFFEE_BUN_DOCTOR_CAST,
+    COFFEE_BUN_DRYRUN_CAST,
+    COFFEE_BUN_HERO_CAST,
+    COFFEE_BUN_INSTALL_CAST,
+    COFFEE_BUN_LOCK_CAST,
+    COFFEE_BUN_PR_CAST,
+    COFFEE_BUN_TUI_CAST
+} from '../data/casts.upx'
+
+func resolveCast(castKey) {
+    if castKey === "tui" { return { cast: COFFEE_BUN_TUI_CAST, title: "bun | interactive tree (macOS arm64)" } }
+    if castKey === "doctor" { return { cast: COFFEE_BUN_DOCTOR_CAST, title: "bun doctor --offline (macOS arm64)" } }
+    if castKey === "hero" { return { cast: COFFEE_BUN_HERO_CAST, title: "coffee-bun | dry-run & upgrade (macOS arm64)" } }
+    if castKey === "install" { return { cast: COFFEE_BUN_INSTALL_CAST, title: "coffee-bun | bootstrap & brew status (macOS arm64)" } }
+    if castKey === "pr" { return { cast: COFFEE_BUN_PR_CAST, title: "coffee-bun | bun.yaml validation (macOS arm64)" } }
+    if castKey === "lock" { return { cast: COFFEE_BUN_LOCK_CAST, title: "coffee-bun | init, pin & lock" } }
+    if castKey === "dryrun" { return { cast: COFFEE_BUN_DRYRUN_CAST, title: "coffee-bun | --dry-run & --json" } }
+    return null
+}
+
+func matchesChapter(ch, q) {
+    if q === "" { return true }
+    if ch.title.toLowerCase().indexOf(q) >= 0 { return true }
+    if ch.description.toLowerCase().indexOf(q) >= 0 { return true }
+    if ch.group.toLowerCase().indexOf(q) >= 0 { return true }
+    if ch.commands {
+        for (let i = 0; i < ch.commands.length; i = i + 1) {
+            if ch.commands[i].toLowerCase().indexOf(q) >= 0 { return true }
+        }
+    }
+    for (let i = 0; i < ch.sections.length; i = i + 1) {
+        const sec = ch.sections[i]
+        if sec.heading.toLowerCase().indexOf(q) >= 0 { return true }
+        if sec.body && sec.body.toLowerCase().indexOf(q) >= 0 { return true }
+        if sec.paragraphs {
+            for (let p = 0; p < sec.paragraphs.length; p = p + 1) {
+                if sec.paragraphs[p].toLowerCase().indexOf(q) >= 0 { return true }
+            }
+        }
+    }
+    return false
+}
 
 export func DocsPage({ slug, navigate }) {
     const [query, setQuery] = useState("")
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-    const chapter = findDocChapter(slug || "tree-tui")
+    const chapter = findDocChapter(slug || "quick-start")
+    const relatedChapters = resolveRelatedChapters(chapter.related)
 
     const q = query.trim().toLowerCase()
-    const filtered = DOC_CHAPTERS.filter((ch) => {
-        if q === "" { return true }
-        if ch.title.toLowerCase().indexOf(q) >= 0 { return true }
-        if ch.description.toLowerCase().indexOf(q) >= 0 { return true }
-        for (let i = 0; i < ch.sections.length; i = i + 1) {
-            if ch.sections[i].heading.toLowerCase().indexOf(q) >= 0 { return true }
-        }
-        return false
-    })
+    const filtered = DOC_CHAPTERS.filter((ch) => matchesChapter(ch, q))
 
     let curIdx = 0
     for (let i = 0; i < DOC_CHAPTERS.length; i = i + 1) {
@@ -35,14 +71,6 @@ export func DocsPage({ slug, navigate }) {
         navigate("/docs/" + targetSlug)
     }
 
-    const resolveCast = (castKey) => {
-        if castKey === "tui" { return { cast: COFFEE_BUN_TUI_CAST, title: "bun | interactive tree" } }
-        if castKey === "doctor" { return { cast: COFFEE_BUN_DOCTOR_CAST, title: "bun doctor" } }
-        if castKey === "hero" { return { cast: COFFEE_BUN_HERO_CAST, title: "coffee-bun" } }
-        if castKey === "pr" { return { cast: COFFEE_BUN_PR_CAST, title: "coffee-bun | bun.yaml" } }
-        return null
-    }
-
     return <div className="docs-shell">
         <aside className="docs-sidebar" aria-label="Documentation chapters">
             <div className="docs-search-box">
@@ -50,14 +78,14 @@ export func DocsPage({ slug, navigate }) {
                 <input
                     type="search"
                     className="docs-search-input"
-                    placeholder="Filter chapters..."
+                    placeholder="Filter 15 chapters..."
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     aria-label="Filter documentation chapters"
                 />
             </div>
 
-            {DOC_GROUPS.map((grp) => {
+            {filtered.length === 0 ? <p className="docs-search-empty">No matching chapters for "{query}".</p> : DOC_GROUPS.map((grp) => {
                 const items = filtered.filter((c) => c.group === grp)
                 if items.length === 0 { return null }
                 return <div key={grp} className="docs-group">
@@ -66,6 +94,7 @@ export func DocsPage({ slug, navigate }) {
                         key={item.slug}
                         type="button"
                         className={item.slug === chapter.slug ? "docs-nav-btn is-active" : "docs-nav-btn"}
+                        aria-current={item.slug === chapter.slug ? "page" : undefined}
                         onClick={() => goDoc(item.slug)}
                     >
                         {item.title}
@@ -80,20 +109,32 @@ export func DocsPage({ slug, navigate }) {
                     type="button"
                     className="docs-mobile-toggle"
                     aria-expanded={mobileMenuOpen}
+                    aria-controls="docs-mobile-drawer"
                     onClick={() => setMobileMenuOpen((v) => !v)}
                 >
                     <span className="docs-mobile-toggle-left">
                         <i className="ri-menu-2-line" aria-hidden="true" />
-                        <span>Chapters</span>
+                        <span>Chapters ({DOC_CHAPTERS.length})</span>
                     </span>
                     <span className="docs-mobile-toggle-right">
-                        <span>{chapter.title}</span>
+                        <span className="docs-mobile-current">{chapter.title}</span>
                         <i className={mobileMenuOpen ? "ri-arrow-up-s-line" : "ri-arrow-down-s-line"} aria-hidden="true" />
                     </span>
                 </button>
-                {mobileMenuOpen && <div className="docs-mobile-drawer">
-                    {DOC_GROUPS.map((grp) => {
-                        const items = DOC_CHAPTERS.filter((c) => c.group === grp)
+                {mobileMenuOpen && <div id="docs-mobile-drawer" className="docs-mobile-drawer">
+                    <div className="docs-search-box" style={{ marginBottom: "12px" }}>
+                        <i className="ri-search-line" aria-hidden="true" />
+                        <input
+                            type="search"
+                            className="docs-search-input"
+                            placeholder="Filter chapters..."
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                            aria-label="Filter mobile documentation chapters"
+                        />
+                    </div>
+                    {filtered.length === 0 ? <p className="docs-search-empty">No matching chapters.</p> : DOC_GROUPS.map((grp) => {
+                        const items = filtered.filter((c) => c.group === grp)
                         if items.length === 0 { return null }
                         return <div key={grp} className="docs-group">
                             <p className="docs-group-label">{grp}</p>
@@ -112,14 +153,28 @@ export func DocsPage({ slug, navigate }) {
 
             <p className="section-eyebrow">{chapter.group}</p>
             <h1>{chapter.title}</h1>
-            <p>{chapter.description}</p>
+            <p className="docs-lead">{chapter.description}</p>
+
+            {chapter.commands && chapter.commands.length > 0 && <div className="docs-cmd-strip" aria-label="Commands covered on this page">
+                {chapter.commands.map((cmd) => <code key={cmd} className="docs-cmd-chip">{cmd}</code>)}
+            </div>}
 
             {chapter.sections.map((sec) => {
                 const castCfg = sec.castKey ? resolveCast(sec.castKey) : null
-                return <section key={sec.id}>
+                return <section key={sec.id} className="docs-section">
                     <h2 id={sec.id}>{sec.heading}</h2>
-                    <p>{sec.body}</p>
-                    {castCfg && <div className="termrec-shell" style={{ margin: "16px 0" }}>
+
+                    {sec.body && <p>{sec.body}</p>}
+                    {sec.paragraphs && sec.paragraphs.map((para, pIdx) => <p key={pIdx}>{para}</p>)}
+
+                    {sec.steps && sec.steps.length > 0 && <ol className="docs-steps">
+                        {sec.steps.map((st, sIdx) => <li key={sIdx} className="docs-step-item">
+                            <span className="docs-step-title">{st.title}</span>
+                            <span className="docs-step-detail">{st.detail}</span>
+                        </li>)}
+                    </ol>}
+
+                    {castCfg && <div className="termrec-shell" style={{ margin: "18px 0" }}>
                         <TermrecCastPlayer
                             cast={castCfg.cast}
                             title={castCfg.title}
@@ -128,14 +183,27 @@ export func DocsPage({ slug, navigate }) {
                             fontSize={12}
                         />
                         <p className="termrec-caption">
-                            Powered by <a href="https://github.com/KennethanCeyer/termrec" target="_blank" rel="noopener noreferrer">termrec</a> (.cast)
+                            {sec.castCaption ? sec.castCaption + " — " : ""}Powered by <a href="https://github.com/KennethanCeyer/termrec" target="_blank" rel="noopener noreferrer">termrec</a> (.cast)
                         </p>
                     </div>}
+
                     {sec.code && <CodeBlock
                         title={sec.codeTitle}
                         lang={sec.codeLang || "bash"}
                         code={sec.code}
                     />}
+
+                    {sec.output && <div className="docs-output-block" aria-label={sec.outputTitle || "Command output"}>
+                        <div className="docs-output-head">
+                            <span className="docs-output-title">
+                                <i className="ri-terminal-box-line" aria-hidden="true" />
+                                <span>{sec.outputTitle || "actual output"}</span>
+                            </span>
+                            <span className="docs-output-tag">output</span>
+                        </div>
+                        <pre className="docs-output-pre" tabIndex={0}><code>{sec.output}</code></pre>
+                    </div>}
+
                     {sec.table && <div className="table-wrap">
                         <table className="docs-table">
                             <thead>
@@ -152,8 +220,34 @@ export func DocsPage({ slug, navigate }) {
                             </tbody>
                         </table>
                     </div>}
+
+                    {sec.inlineConfigurator && <InlineDocsConfigurator
+                        mode={sec.inlineConfigurator}
+                        navigate={navigate}
+                    />}
+
+                    {sec.callout && <div className="callout-flat docs-callout">
+                        <p className="docs-callout-title">{sec.callout.title}</p>
+                        <p className="docs-callout-text">{sec.callout.text}</p>
+                    </div>}
                 </section>
             })}
+
+            {relatedChapters.length > 0 && <section className="docs-related" aria-labelledby="related-docs">
+                <h2 id="related-docs">Related Guides</h2>
+                <div className="docs-related-grid">
+                    {relatedChapters.map((rel) => <button
+                        key={rel.slug}
+                        type="button"
+                        className="docs-related-card"
+                        onClick={() => goDoc(rel.slug)}
+                    >
+                        <span className="docs-related-group">{rel.group}</span>
+                        <span className="docs-related-title">{rel.title}</span>
+                        <span className="docs-related-desc">{rel.description}</span>
+                    </button>)}
+                </div>
+            </section>}
 
             <div className="docs-contrib-bar">
                 <a
@@ -181,7 +275,7 @@ export func DocsPage({ slug, navigate }) {
                     <span className="docs-pager-dir">Previous</span>
                     <span className="docs-pager-title">{prevCh.title}</span>
                 </button> : <span />}
-                {nextCh ? <button type="button" className="docs-pager-btn" style={{ textAlign: "right" }} onClick={() => goDoc(nextCh.slug)}>
+                {nextCh ? <button type="button" className="docs-pager-btn docs-pager-next" onClick={() => goDoc(nextCh.slug)}>
                     <span className="docs-pager-dir">Next</span>
                     <span className="docs-pager-title">{nextCh.title}</span>
                 </button> : <span />}
@@ -193,6 +287,9 @@ export func DocsPage({ slug, navigate }) {
             {chapter.sections.map((sec) => <a key={sec.id} href={"#" + sec.id} className="docs-toc-link">
                 {sec.heading}
             </a>)}
+            {relatedChapters.length > 0 && <a href="#related-docs" className="docs-toc-link">
+                Related Guides
+            </a>}
         </aside>
     </div>
 }
