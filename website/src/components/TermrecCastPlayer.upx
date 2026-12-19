@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { mountTermrecPlayer } from '@kennethanceyer/termrec-player'
+import { toTermrecTheme } from 'wrapup'
 
 export func TermrecCastPlayer({ cast, title, autoplay, loop, fontSize }) {
     const hostRef = useRef(null)
@@ -11,7 +12,7 @@ export func TermrecCastPlayer({ cast, title, autoplay, loop, fontSize }) {
 
         const resolveSiteTheme = () => {
             const current = document.documentElement.getAttribute("data-theme")
-            return current === "dark" ? "minimal-dark" : "minimal-light"
+            return toTermrecTheme(current === "dark" ? "uplight-dark" : "uplight-light")
         }
 
         const handle = mountTermrecPlayer(el, cast, {
