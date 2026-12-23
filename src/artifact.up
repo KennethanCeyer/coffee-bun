@@ -2,12 +2,13 @@
 
 import crypto
 import file
+import http
 import os
 import path
 import process
 import time
-import Package, InstallEvent, STATUS_SUCCESS, STATUS_FAILED, shellQuote, subStr from model
-import ExecEnv, runCaptureOnceLive from exec_env
+import Package, InstallEvent, STATUS_SUCCESS, STATUS_FAILED, subStr from model
+import ExecEnv from exec_env
 import SnapshotTransaction, atomicSwapBinary, removeDirRecursive, snapshotPackageTargets from tx_rollback
 
 const DOWNLOAD_BATCH_SIZE = 4
@@ -28,41 +29,13 @@ func isValidSha256Hex(s: str) -> bool {
     return true
 }
 
-func extractFirstHex64(raw: str) -> str {
-    lines = raw.replace("\r\n", "\n").split("\n")
-    for i in range(len(lines)) {
-        toks = lines[i].trim().split(" ")
-        for j in range(len(toks)) {
-            t = toks[j].trim()
-            if isValidSha256Hex(t) {
-                return t.toLower()
-            }
-        }
-    }
-    return ""
-}
-
 ## Computes the binary-safe lowercase SHA-256 hex digest of a file on disk.
 func computeFileSha256(filePath: str, plat: str) -> str {
+    _ = plat
     if !file.exists(filePath) || file.isDir(filePath) {
         return ""
     }
-    if plat == "windows" {
-        res = runCaptureOnceLive(plat, "certutil -hashfile \"" + filePath + "\" SHA256", 15)
-        h = extractFirstHex64(res.output)
-        if h != "" { return h }
-    } else {
-        cmd = "sha256sum " + shellQuote(filePath)
-        if plat == "darwin" || !file.exists("/usr/bin/sha256sum") {
-            cmd = "shasum -a 256 " + shellQuote(filePath)
-        }
-        res = runCaptureOnceLive(plat, cmd, 15)
-        if res.exitCode == 0 {
-            h = extractFirstHex64(res.output)
-            if h != "" { return h }
-        }
-    }
-    return crypto.sha256(file.readAll(filePath)).toLower()
+    return crypto.sha256File(filePath).toLower()
 }
 
 ## Verifies that `filePath` matches `expectedSha` (case-insensitive 64-hex SHA-256).
@@ -127,18 +100,19 @@ func validateArchiveListing(entries: List<str>) -> str {
 
 ## Inspects a tar archive's member paths and symlink targets before extraction.
 func inspectTarSafety(archivePath: str, plat: str) -> str {
-    res = runCaptureOnceLive(plat, "tar -tf " + shellQuote(archivePath), 15)
-    if res.exitCode != 0 {
+    _ = plat
+    res = process.run(["tar", "-tf", archivePath], "", "", 15000)
+    if !res.ok() {
         return "Failed to inspect tar archive: " + archivePath
     }
-    lines = res.output.replace("\r\n", "\n").split("\n")
+    lines = res.stdout().replace("\r\n", "\n").split("\n")
     err = validateArchiveListing(lines)
     if err != "" { return err }
 
     # Also inspect verbose tar output to catch symlink targets escaping extraction root
-    vres = runCaptureOnceLive(plat, "tar -tvf " + shellQuote(archivePath), 15)
-    if vres.exitCode == 0 {
-        vlines = vres.output.replace("\r\n", "\n").split("\n")
+    vres = process.run(["tar", "-tvf", archivePath], "", "", 15000)
+    if vres.ok() {
+        vlines = vres.stdout().replace("\r\n", "\n").split("\n")
         for i in range(len(vlines)) {
             vl = vlines[i]
             arrow = vl.indexOf(" -> ")
@@ -156,15 +130,16 @@ func inspectTarSafety(archivePath: str, plat: str) -> str {
 
 ## Inspects a zip archive's member paths before extraction.
 func inspectZipSafety(archivePath: str, plat: str) -> str {
-    cmd = "unzip -Z1 " + shellQuote(archivePath)
-    if !file.exists("/usr/bin/unzip") && !file.exists("/bin/unzip") {
-        cmd = "python3 -c \"import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); print('\\n'.join(z.namelist()))\" " + shellQuote(archivePath)
+    _ = plat
+    argv = ["unzip", "-Z1", archivePath]
+    if os.lookPath("unzip") == "" {
+        argv = ["python3", "-c", "import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); print('\\n'.join(z.namelist()))", archivePath]
     }
-    res = runCaptureOnceLive(plat, cmd, 15)
-    if res.exitCode != 0 {
+    res = process.run(argv, "", "", 15000)
+    if !res.ok() {
         return "Failed to inspect zip archive: " + archivePath
     }
-    lines = res.output.replace("\r\n", "\n").split("\n")
+    lines = res.stdout().replace("\r\n", "\n").split("\n")
     return validateArchiveListing(lines)
 }
 
@@ -180,9 +155,10 @@ func inspectArchiveSafety(archivePath: str, plat: str) -> str {
     return ""
 }
 
-## Downloads an artifact URL to `destPath` with retry and resume (`curl -C - --retry 3`).
+## Downloads an artifact URL to `destPath` using native `http.request` (with curl `-C -` resume for partial files).
 ## Returns `""` on success or an error message on failure.
 func downloadArtifactFile(url: str, destPath: str, plat: str) -> str {
+    _ = plat
     parent = path.dir(destPath)
     if parent != "" && parent != "." && !file.isDir(parent) {
         file.mkdirAll(parent)
@@ -193,8 +169,7 @@ func downloadArtifactFile(url: str, destPath: str, plat: str) -> str {
         if !file.exists(srcPath) {
             return "Local artifact not found: " + srcPath
         }
-        data = file.readBytes(srcPath)
-        if file.writeBytes(partPath, data) < 0 {
+        if !file.copy(srcPath, partPath) {
             return "Failed to stage local artifact: " + srcPath
         }
         if !file.rename(partPath, destPath) {
@@ -204,17 +179,26 @@ func downloadArtifactFile(url: str, destPath: str, plat: str) -> str {
         return ""
     }
 
-    # Attempt resumable download with retries first; fall back to clean download if server rejects Range/resume
-    resumeCmd = "curl -fsSL -C - --retry 3 --retry-delay 1 --connect-timeout 5 " + shellQuote(url) + " -o " + shellQuote(partPath)
-    rc = process.exec(resumeCmd + " 2>/dev/null")
-    if rc != 0 {
-        if file.exists(partPath) { file.remove(partPath) }
-        freshCmd = "curl -fsSL --retry 2 --retry-delay 1 --connect-timeout 5 " + shellQuote(url) + " -o " + shellQuote(partPath)
-        rc = process.exec(freshCmd + " 2>/dev/null")
-        if rc != 0 {
-            if file.exists(partPath) { file.remove(partPath) }
-            return "Download failed (curl exit " + str(rc) + ") for " + url
+    # Resume existing partial download via curl byte-range (-C -); use native http.request for fresh downloads
+    if file.exists(partPath) && os.lookPath("curl") != "" {
+        rRes = process.run(["curl", "-fsSL", "-C", "-", "--retry", "3", "--retry-delay", "1", "--connect-timeout", "5", url, "-o", partPath], "", "", 60000)
+        if rRes.ok() {
+            if !file.rename(partPath, destPath) {
+                if file.exists(partPath) { file.remove(partPath) }
+                return "Failed to finalize downloaded artifact: " + destPath
+            }
+            return ""
         }
+        file.remove(partPath)
+    }
+
+    resp = http.request("GET", url, Map<str, str>(), "", 30000)
+    if !resp.ok() {
+        return "Download failed (HTTP " + str(resp.status()) + ") for " + url
+    }
+    if file.writeBytes(partPath, resp.bodyBytes()) < 0 {
+        if file.exists(partPath) { file.remove(partPath) }
+        return "Failed to write downloaded artifact: " + partPath
     }
     if !file.rename(partPath, destPath) {
         if file.exists(partPath) { file.remove(partPath) }
@@ -263,20 +247,21 @@ func findExtractedBinary(stageDir: str, binName: str) -> str {
 }
 
 func extractVerifiedArchive(archivePath: str, stageDir: str, plat: str) -> str {
+    _ = plat
     file.mkdirAll(stageDir)
     low = archivePath.toLower()
     if low.endsWith(".tar.gz") || low.endsWith(".tgz") || low.endsWith(".tar") || low.endsWith(".tar.xz") {
-        rc = process.exec("tar -xf " + shellQuote(archivePath) + " -C " + shellQuote(stageDir))
-        if rc != 0 { return "Failed to extract tar archive (exit " + str(rc) + ")" }
+        tRes = process.run(["tar", "-xf", archivePath, "-C", stageDir])
+        if !tRes.ok() { return "Failed to extract tar archive (exit " + str(tRes.code()) + ")" }
         return ""
     }
     if low.endsWith(".zip") {
-        cmd = "unzip -q -o " + shellQuote(archivePath) + " -d " + shellQuote(stageDir)
-        if !file.exists("/usr/bin/unzip") && !file.exists("/bin/unzip") {
-            cmd = "python3 -c \"import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])\" " + shellQuote(archivePath) + " " + shellQuote(stageDir)
+        argv = ["unzip", "-q", "-o", archivePath, "-d", stageDir]
+        if os.lookPath("unzip") == "" {
+            argv = ["python3", "-c", "import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])", archivePath, stageDir]
         }
-        rc = process.exec(cmd)
-        if rc != 0 { return "Failed to extract zip archive (exit " + str(rc) + ")" }
+        zRes = process.run(argv)
+        if !zRes.ok() { return "Failed to extract zip archive (exit " + str(zRes.code()) + ")" }
         return ""
     }
     return ""

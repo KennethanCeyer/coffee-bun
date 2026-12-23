@@ -1,10 +1,12 @@
 ##! Comprehensive 22-point workstation diagnostics (bun doctor) with --fix auto-repair and JSON output.
 
 import file
+import http
 import path
 import process
+import strings
 import term
-import Package, DiagnosticReport, platformDisplayName, defaultFontsDir, jsonEscape, shellQuote from model
+import Package, DiagnosticReport, platformDisplayName, defaultFontsDir, jsonEscape from model
 import ExecEnv from exec_env
 import firstLine, checkAllPackages, detectLinuxPkgManager, detectWindowsPkgManager from checker
 import ShellConfigurator from shell_cfg
@@ -13,6 +15,11 @@ import shimsDir from version_mgr
 func findProbedBinVersion(probed: Map<str, str>, binName: str) -> str {
     if probed.has(binName) { return probed[binName] }
     return ""
+}
+
+## Checks whether an HTTP/HTTPS endpoint responds with a 2xx status using native `http.request`.
+func probeHttpReachable(url: str, timeoutMs: int) -> bool {
+    return http.request("HEAD", url, Map<str, str>(), "", timeoutMs).ok()
 }
 
 func checkDoctorSystemSection(env: ExecEnv, skipNetwork: bool, rep: DiagnosticReport) {
@@ -43,8 +50,8 @@ func checkDoctorSystemSection(env: ExecEnv, skipNetwork: bool, rep: DiagnosticRe
     if skipNetwork {
         rep.add(sec1, "ok", "Network (github.com)", "Skipped (--offline mode)")
     } else {
-        netRes = env.captureTimed("curl -fsSI --max-time 3 https://github.com", 4)
-        if netRes.exitCode == 0 {
+        reachable = env.mockMode ? (env.captureTimed("curl -fsSI --max-time 3 https://github.com", 4).exitCode == 0) : probeHttpReachable("https://github.com", 3000)
+        if reachable {
             rep.add(sec1, "ok", "Network (github.com)", "Reachable (HTTPS 200 OK)")
         } else {
             rep.add(sec1, "warn", "Network (github.com)", "Offline or unreachable")
@@ -232,24 +239,23 @@ func repairDirSymlinksAndPerms(dirPath: str, plat: str, rep: DoctorFixReport) {
     if plat == "windows" { return }
 
     # Detect and remove broken symlinks inside dirPath
-    brokenRes = process.capture("find " + shellQuote(dirPath) + " -maxdepth 1 -type l ! -exec test -e {} \\; -print 2>/dev/null")
-    blines = brokenRes.replace("\r\n", "\n").split("\n")
-    for i in range(len(blines)) {
-        bp = blines[i].trim()
-        if bp != "" {
-            process.exec("rm -f " + shellQuote(bp))
+    entries = file.listDir(dirPath)
+    for i in range(len(entries)) {
+        bp = path.join(dirPath, entries[i])
+        if file.isSymlink(bp) && !file.exists(bp) {
+            file.remove(bp)
             rep.brokenSymlinksRemoved += 1
             rep.actions.push("Removed broken symlink " + bp)
         }
     }
 
     # Repair missing executable bit on regular files in bin/shims directory
-    permRes = process.capture("find " + shellQuote(dirPath) + " -maxdepth 1 -type f ! -perm -111 -print 2>/dev/null")
-    plines = permRes.replace("\r\n", "\n").split("\n")
+    permRes = process.run(["find", dirPath, "-maxdepth", "1", "-type", "f", "!", "-perm", "-111", "-print"])
+    plines = permRes.stdout().replace("\r\n", "\n").split("\n")
     for i in range(len(plines)) {
         fp = plines[i].trim()
         if fp != "" {
-            process.exec("chmod +x " + shellQuote(fp))
+            file.chmod(fp, 0o755)
             rep.permissionsFixed += 1
             rep.actions.push("Restored executable permission on " + fp)
         }
@@ -280,15 +286,6 @@ func applyDoctorFixes(env: ExecEnv) -> DoctorFixReport {
     return fix
 }
 
-func padRightLocal(s: str, width: int) -> str {
-    n = len(s)
-    if n >= width { return s }
-    sb = StrBuf()
-    sb.append(s)
-    for i in range(width - n) { sb.append(" ") }
-    return sb.str()
-}
-
 ## Renders a DiagnosticReport as a styled terminal string.
 func formatDoctorReport(rep: DiagnosticReport) -> str {
     sb = StrBuf()
@@ -304,7 +301,7 @@ func formatDoctorReport(rep: DiagnosticReport) -> str {
         badge = term.bold(term.green("  [OK]   "))
         if r.status == "warn" { badge = term.bold(term.yellow("  [WARN] ")) }
         else if r.status == "fail" { badge = term.bold(term.red("  [FAIL] ")) }
-        sb.append(badge + " " + padRightLocal(r.label, 26) + " " + term.dim(r.detail) + "\n")
+        sb.append(badge + " " + strings.padRight(r.label, 26, " ") + " " + term.dim(r.detail) + "\n")
     }
 
     sb.append("\n  " + term.bold("Diagnostic Summary: ") + str(rep.passed) + " passed, " + str(rep.warnings) + " warning(s), " + str(rep.failed) + " issue(s)\n")

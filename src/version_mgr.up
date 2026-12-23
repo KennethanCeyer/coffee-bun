@@ -4,7 +4,6 @@ import file
 import json
 import os
 import path
-import process
 import time
 import BUN_VERSION, Package, jsonEscape, shellQuote, subStr, listContainsStr from model
 import ExecEnv from exec_env
@@ -72,16 +71,7 @@ func parseToolVersions(raw: str) -> Map<str, str> {
 ## Serializes a sorted `.tool-versions` map into deterministic lines.
 func serializeToolVersions(pins: Map<str, str>) -> str {
     keys = pins.keys()
-    # Simple bubble sort for deterministic output
-    for i in range(len(keys)) {
-        for j in range(i + 1, len(keys)) {
-            if keys[j] < keys[i] {
-                tmp = keys[i]
-                keys[i] = keys[j]
-                keys[j] = tmp
-            }
-        }
-    }
+    keys.sort()
     sb = StrBuf()
     for i in range(len(keys)) {
         k = keys[i]
@@ -222,7 +212,7 @@ func ensureToolShim(homeDir: str, tool: str, plat: str) -> str {
         "echo \"coffee-bun shim: '$TOOL' not found (pinned: ${PIN:-none})\" >&2\n" +
         "exit 127\n"
     atomicWriteText(shimPath, script)
-    process.exec("chmod +x " + shellQuote(shimPath))
+    file.chmod(shimPath, 0o755)
     return shimPath
 }
 

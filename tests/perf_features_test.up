@@ -12,7 +12,7 @@ import generateStarterBunYaml from yaml_config
 import ExecEnv, CmdResult, splitPathDirs, parseCapturedWithMarker, runCaptureOnceLive from exec_env
 import checkAllPackages, runLiveProbesParallel, applyCheckProbeResult, hasAnyBrewPackage, versionProbeCmd from checker
 import planDryRunInstallAnnotated, planDryRunUpdate from installer
-import runDoctorDiagnosticsWithOptions, formatDoctorReport, formatDoctorReportJson from doctor
+import runDoctorDiagnosticsWithOptions, formatDoctorReport, formatDoctorReportJson, probeHttpReachable from doctor
 import validateCatalog, formatValidationReportJson, renderCatalogListJson from catalog_validator
 import filterCheckPackages, renderCheckJson from ui
 import parseCliArgs from cli_args
@@ -67,6 +67,11 @@ test "ExecEnv PATH splitting, marker parsing, caching, and parallel UpFlow live 
     tRes = live.captureTimed("echo timed-ok", 2)
     assertEq(tRes.exitCode, 0)
     assertEq(tRes.output, "timed-ok")
+
+    # Native process.run timeout enforcement and HTTP reachability helper
+    tOut = runCaptureOnceLive("linux", "sleep 2", 1)
+    assertGt(tOut.exitCode, 0)
+    assertFalse(probeHttpReachable("http://127.0.0.1:1/unreachable", 300))
 
     # Pure parallel probe helper
     pCmds = List<str>()

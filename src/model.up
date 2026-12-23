@@ -2,6 +2,7 @@
 
 import os
 import file
+import json
 import path
 
 const BUN_VERSION = "1.0.0"
@@ -63,10 +64,8 @@ func platformDisplayName(plat: str) -> str {
 
 ## Returns the user's home directory, respecting `HOME` and `USERPROFILE`.
 func userHomeDir() -> str {
-    h = os.env("HOME")
+    h = os.homeDir()
     if h != "" { return h }
-    userProf = os.env("USERPROFILE")
-    if userProf != "" { return userProf }
     return file.tempDir()
 }
 
@@ -129,25 +128,11 @@ func listContainsStr(items: List<str>, target: str) -> bool {
 
 ## Escapes a string for safe embedding inside a JSON double-quoted string literal.
 func jsonEscape(s: str) -> str {
-    sb = StrBuf()
-    n = len(s)
-    for i in range(n) {
-        b = s.byteAt(i)
-        if b == 34 {
-            sb.append("\\\"")
-        } else if b == 92 {
-            sb.append("\\\\")
-        } else if b == 10 {
-            sb.append("\\n")
-        } else if b == 13 {
-            sb.append("\\r")
-        } else if b == 9 {
-            sb.append("\\t")
-        } else if b >= 32 {
-            sb.appendByte(byte(b))
-        }
+    q = json.quote(s)
+    if len(q) >= 2 {
+        return q.slice(1, len(q) - 1)
     }
-    return sb.str()
+    return q
 }
 
 ## Declarative specification for an installable developer workstation component.

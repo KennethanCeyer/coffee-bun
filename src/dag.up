@@ -91,16 +91,16 @@ func dfsVisit(
 
 ## Checks mutual and asymmetric `conflicts_with` declarations between `planned` and already-installed packages.
 func detectPackageConflicts(pkgs: List<Package>, planned: List<Package>, res: DagResult) {
-    activeIds = Map<str, bool>()
+    activeIds = Set<str>()
     for i in range(len(pkgs)) {
         if pkgs[i].installed {
-            activeIds[pkgs[i].id] = true
+            activeIds.add(pkgs[i].id)
         }
     }
-    plannedIds = Map<str, bool>()
+    plannedIds = Set<str>()
     for i in range(len(planned)) {
-        plannedIds[planned[i].id] = true
-        activeIds[planned[i].id] = true
+        plannedIds.add(planned[i].id)
+        activeIds.add(planned[i].id)
     }
 
     # Check outgoing conflicts from every planned package

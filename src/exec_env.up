@@ -2,9 +2,8 @@
 
 import os
 import file
-import path
 import process
-import currentPlatform, userHomeDir, shellQuote, subStr from model
+import currentPlatform, userHomeDir, subStr from model
 
 const CAPTURE_RC_MARKER = "__BUN_RC__:"
 
@@ -69,37 +68,38 @@ func parseCapturedWithMarker(raw: str) -> CmdResult {
     return CmdResult(rc, body)
 }
 
-## Pure, Sendable-return single-invocation live command capture usable inside `UpFlow<str>` workers.
-func runCaptureRawLive(plat: str, cmd: str, timeoutSec: int) -> str {
+## Pure, thread-safe single-invocation live command capture returning a structured CmdResult via native `process.run`.
+func runCaptureOnceLive(plat: str, cmd: str, timeoutSec: int) -> CmdResult {
+    timeoutMs = 0
+    if timeoutSec > 0 {
+        timeoutMs = timeoutSec * 1000
+    }
+    argv = List<str>()
     if plat == "windows" {
-        out = process.capture(cmd + " 2>NUL").trim()
-        rc = 0
-        if out == "" {
-            rc = process.exec(cmd + " >NUL 2>&1")
-        }
-        return out + "\n" + CAPTURE_RC_MARKER + str(rc)
+        argv.push("cmd")
+        argv.push("/C")
+        argv.push(cmd)
+    } else {
+        argv.push("sh")
+        argv.push("-c")
+        argv.push(cmd)
     }
-
-    execPart = cmd
-    if timeoutSec > 0 && plat == "linux" {
-        if file.exists("/usr/bin/timeout") {
-            execPart = "/usr/bin/timeout " + str(timeoutSec) + "s sh -c " + shellQuote(cmd)
-        } else if file.exists("/bin/timeout") {
-            execPart = "/bin/timeout " + str(timeoutSec) + "s sh -c " + shellQuote(cmd)
-        }
+    res = process.run(argv, "", "", timeoutMs)
+    out = res.stdout().trim()
+    if cmd == "java -version" && out == "" {
+        out = res.stderr().trim()
     }
-
-    redir = " 2>/dev/null"
-    if cmd == "java -version" {
-        redir = " 2>&1"
+    rc = res.code()
+    if res.timedOut() && rc == 0 {
+        rc = 124
     }
-    wrapped = "( " + execPart + " )" + redir + "; printf '\\n" + CAPTURE_RC_MARKER + "%d' \"$?\""
-    return process.capture(wrapped)
+    return CmdResult(rc, out)
 }
 
-## Pure, thread-safe single-invocation live command capture returning a structured CmdResult.
-func runCaptureOnceLive(plat: str, cmd: str, timeoutSec: int) -> CmdResult {
-    return parseCapturedWithMarker(runCaptureRawLive(plat, cmd, timeoutSec))
+## Pure, Sendable-return single-invocation live command capture usable inside `UpFlow<str>` workers.
+func runCaptureRawLive(plat: str, cmd: str, timeoutSec: int) -> str {
+    res = runCaptureOnceLive(plat, cmd, timeoutSec)
+    return res.output + "\n" + CAPTURE_RC_MARKER + str(res.exitCode)
 }
 
 ## Encapsulates shell execution, cached binary lookup, and platform context.
@@ -115,8 +115,6 @@ class ExecEnv {
     mockEnvVars: Map<str, str>
     executedCmds: List<str>
     binCache: Map<str, bool>
-    pathDirs: List<str>
-    pathLoaded: bool
 
     func init(plat: str, homeDir: str, workDir: str) {
         this.plat = plat
@@ -130,22 +128,11 @@ class ExecEnv {
         this.mockEnvVars = Map<str, str>()
         this.executedCmds = List<str>()
         this.binCache = Map<str, bool>()
-        this.pathDirs = List<str>()
-        this.pathLoaded = false
     }
 
     ## Clears memoized PATH binary lookup cache (called after mutating commands).
     func invalidateCache() {
         this.binCache = Map<str, bool>()
-        this.pathLoaded = false
-    }
-
-    func ensurePathLoaded() {
-        if this.pathLoaded {
-            return
-        }
-        this.pathDirs = splitPathDirs(os.env("PATH"), this.plat)
-        this.pathLoaded = true
     }
 
     ## Registers a mocked command response when running in deterministic test mode.
@@ -211,38 +198,7 @@ class ExecEnv {
         if this.binCache.has(binName) {
             return this.binCache[binName]
         }
-
-        found = false
-        if binName.contains("/") || (this.plat == "windows" && binName.contains("\\")) {
-            found = file.exists(binName) && !file.isDir(binName)
-            this.binCache[binName] = found
-            return found
-        }
-
-        this.ensurePathLoaded()
-        if len(this.pathDirs) > 0 {
-            for i in range(len(this.pathDirs)) {
-                cand = path.join(this.pathDirs[i], binName)
-                if file.exists(cand) && !file.isDir(cand) {
-                    found = true
-                    break
-                }
-                if this.plat == "windows" {
-                    if file.exists(cand + ".exe") || file.exists(cand + ".cmd") || file.exists(cand + ".bat") || file.exists(cand + ".com") {
-                        found = true
-                        break
-                    }
-                }
-            }
-            this.binCache[binName] = found
-            return found
-        }
-
-        if this.plat == "windows" {
-            found = process.exec("where " + binName + " >NUL 2>&1") == 0
-        } else {
-            found = process.exec("command -v " + shellQuote(binName) + " >/dev/null 2>&1") == 0
-        }
+        found = os.lookPath(binName) != ""
         this.binCache[binName] = found
         return found
     }

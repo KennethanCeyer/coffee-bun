@@ -1,5 +1,6 @@
 ##! Catalog integrity validation (dependencies, conflicts, artifacts, located syntax errors) and catalog listing.
 
+import strings
 import term
 import Package, PackageGroup, BunConfig, TYPE_BREW_FORMULA, TYPE_BREW_CASK, TYPE_GIT_REPO, TYPE_FONT, TYPE_ITERM_CONFIG, TYPE_VIM_RUNTIME, TYPE_SCRIPT, TYPE_COMMAND, TYPE_ARTIFACT, TYPE_CUSTOM, jsonEscape from model
 import isValidSha256Hex from artifact
@@ -125,7 +126,7 @@ func hasInstallStrategy(p: Package) -> bool {
 
 ## Detects whether package `startId` participates in a dependency cycle using O(1) index lookups.
 func hasDependencyCycle(pkgs: List<Package>, idToIdx: Map<str, int>, startId: str) -> bool {
-    visited = Map<str, bool>()
+    visited = Set<str>()
     stack = List<str>()
     stack.push(startId)
     while len(stack) > 0 {
@@ -137,7 +138,7 @@ func hasDependencyCycle(pkgs: List<Package>, idToIdx: Map<str, int>, startId: st
             dep = p.dependencies[di]
             if dep == startId { return true }
             if !visited.has(dep) {
-                visited[dep] = true
+                visited.add(dep)
                 stack.push(dep)
             }
         }
@@ -206,7 +207,7 @@ func validateCatalog(groups: List<PackageGroup>, pkgs: List<Package>) -> Validat
         }
     }
 
-    groupedMap = Map<str, bool>()
+    groupedSet = Set<str>()
     for gi in range(len(groups)) {
         g = groups[gi]
         if g.category.trim() == "" { rep.add("error", "<group>", "Group is missing a category name") }
@@ -215,13 +216,13 @@ func validateCatalog(groups: List<PackageGroup>, pkgs: List<Package>) -> Validat
             if !seenMap.has(pid) {
                 rep.add("error", pid, "Referenced in group '" + g.category + "' but not defined in packages")
             } else {
-                groupedMap[pid] = true
+                groupedSet.add(pid)
             }
         }
     }
     for i in range(len(pkgs)) {
         p = pkgs[i]
-        if p.id != "" && !groupedMap.has(p.id) {
+        if p.id != "" && !groupedSet.has(p.id) {
             rep.add("error", p.id, "Package is not listed in any PackageGroup (will be hidden in Tree TUI)")
         }
     }
@@ -295,14 +296,6 @@ func formatValidationReport(rep: ValidationReport, configPath: str) -> str {
     return sb.str()
 }
 
-func padListCol(s: str, width: int) -> str {
-    if len(s) >= width { return s }
-    sb = StrBuf()
-    sb.append(s)
-    for i in range(width - len(s)) { sb.append(" ") }
-    return sb.str()
-}
-
 func formatOsTag(p: Package) -> str {
     if len(p.supportedOs) == 0 { return "mac/lin/win" }
     parts = List<str>()
@@ -345,7 +338,7 @@ func renderCatalogList(groups: List<PackageGroup>, pkgs: List<Package>, plat: st
             pid = g.packageIds[pi]
             if !idToIdx.has(pid) { continue }
             p = pkgs[idToIdx[pid]]
-            sb.append("    " + term.cyan(padListCol(p.id, 24)) + " " + padListCol(p.name, 26) + " " + term.dim(padListCol(formatOsTag(p), 12)) + " " + term.dim(formatManagersTag(p)) + "\n")
+            sb.append("    " + term.cyan(strings.padRight(p.id, 24, " ")) + " " + strings.padRight(p.name, 26, " ") + " " + term.dim(strings.padRight(formatOsTag(p), 12, " ")) + " " + term.dim(formatManagersTag(p)) + "\n")
         }
     }
 

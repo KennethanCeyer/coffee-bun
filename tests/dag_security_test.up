@@ -310,6 +310,12 @@ test "Tar-Slip and Zip-Slip path traversal defense blocks malicious archives and
     assertEq(computeFileSha256(path.join(root, "nope.bin"), "linux"), "")
     assertTrue(downloadArtifactFile("http://127.0.0.1:1/unreachable.bin", path.join(root, "u.bin"), "linux").contains("Download failed"))
 
+    # Stale .part file triggers resume attempt and falls back cleanly on unreachable server
+    staleDest = path.join(root, "stale-resume.bin")
+    file.writeAll(staleDest + ".part", "partial-bytes")
+    assertTrue(downloadArtifactFile("http://127.0.0.1:1/unreachable.bin", staleDest, "linux").contains("Download failed"))
+    assertFalse(file.exists(staleDest + ".part"))
+
     # Real local HTTP server artifact download + resume + SHA-256 verification
     httpPortFile = path.join(root, "http.port")
     httpPidFile = path.join(root, "http.pid")

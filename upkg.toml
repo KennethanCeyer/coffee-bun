@@ -9,4 +9,4 @@ license = "MIT"
 [dev]
 
 [toolchain]
-up = "0.4.2"
+up = "0.5.0"

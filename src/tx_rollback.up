@@ -3,9 +3,8 @@
 import os
 import file
 import path
-import process
 import time
-import Package, shellQuote from model
+import Package from model
 import ExecEnv from exec_env
 
 ## Tracks a single file, binary, or directory snapshot for automatic rollback.
@@ -32,10 +31,8 @@ func atomicCopyFile(srcPath: str, dstPath: str) -> bool {
     if parent != "" && parent != "." && !file.isDir(parent) {
         file.mkdirAll(parent)
     }
-    data = file.readBytes(srcPath)
     tmpPath = dstPath + ".bun." + str(os.pid()) + ".tmp"
-    wrote = file.writeBytes(tmpPath, data)
-    if wrote < 0 {
+    if !file.copy(srcPath, tmpPath) {
         if file.exists(tmpPath) { file.remove(tmpPath) }
         return false
     }
@@ -48,26 +45,29 @@ func atomicCopyFile(srcPath: str, dstPath: str) -> bool {
 
 ## Recursively removes a directory tree safely.
 func removeDirRecursive(dirPath: str, plat: str) {
+    _ = plat
     if dirPath == "" || !file.exists(dirPath) {
         return
     }
-    if plat == "windows" {
-        process.exec("rmdir /s /q \"" + dirPath + "\" >NUL 2>&1")
-    } else {
-        process.exec("rm -rf " + shellQuote(dirPath))
-    }
+    file.removeAll(dirPath)
 }
 
 ## Recursively copies a directory tree.
 func copyDirRecursive(srcDir: str, dstDir: str, plat: str) -> bool {
-    parent = path.dir(dstDir)
-    if parent != "" && parent != "." && !file.isDir(parent) {
-        file.mkdirAll(parent)
+    if !file.isDir(srcDir) { return false }
+    if !file.mkdirAll(dstDir) { return false }
+    entries = file.listDir(srcDir)
+    for i in range(len(entries)) {
+        name = entries[i]
+        s = path.join(srcDir, name)
+        d = path.join(dstDir, name)
+        if file.isDir(s) {
+            if !copyDirRecursive(s, d, plat) { return false }
+        } else if !file.copy(s, d) {
+            return false
+        }
     }
-    if plat == "windows" {
-        return process.exec("xcopy /E /I /Y /Q \"" + srcDir + "\" \"" + dstDir + "\" >NUL 2>&1") == 0
-    }
-    return process.exec("cp -R " + shellQuote(srcDir) + " " + shellQuote(dstDir)) == 0
+    return true
 }
 
 ## Atomically replaces `targetPath` with `newBinaryPath`, backing up the prior file and rolling back on failure.
@@ -94,7 +94,7 @@ func atomicSwapBinary(newBinaryPath: str, targetPath: str, backupDir: str, plat:
         return false
     }
     if plat != "windows" {
-        process.exec("chmod +x " + shellQuote(stagePath))
+        file.chmod(stagePath, 0o755)
     }
     if file.rename(stagePath, targetPath) {
         if backupPath != "" && file.exists(backupPath) { file.remove(backupPath) }
@@ -113,7 +113,7 @@ class SnapshotTransaction {
     backupRoot: str
     plat: str
     records: List<BackupRecord>
-    tracked: Map<str, bool>
+    tracked: Set<str>
 
     func init(homeDir: str, plat: str) {
         base = file.tempDir()
@@ -123,7 +123,7 @@ class SnapshotTransaction {
         this.backupRoot = path.join(base, "rollback-" + str(os.pid()) + "-" + str(time.nowMs()))
         this.plat = plat
         this.records = List<BackupRecord>()
-        this.tracked = Map<str, bool>()
+        this.tracked = Set<str>()
     }
 
     ## Captures a pre-mutation backup of `targetPath` (or registers a non-existent path for partial cleanup).
@@ -131,7 +131,7 @@ class SnapshotTransaction {
         if targetPath == "" || this.tracked.has(targetPath) {
             return
         }
-        this.tracked[targetPath] = true
+        this.tracked.add(targetPath)
         if !file.exists(targetPath) {
             this.records.push(BackupRecord(targetPath, "", false, false))
             return
@@ -172,7 +172,7 @@ class SnapshotTransaction {
                 } else if file.exists(rec.backupPath) {
                     if atomicCopyFile(rec.backupPath, rec.targetPath) {
                         if this.plat != "windows" && rec.targetPath.contains("/bin/") {
-                            process.exec("chmod +x " + shellQuote(rec.targetPath) + " 2>/dev/null || true")
+                            file.chmod(rec.targetPath, 0o755)
                         }
                         restored += 1
                     }

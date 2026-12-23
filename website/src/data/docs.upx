@@ -124,7 +124,7 @@ bun version --json`,
                         ["install.sh", "macOS (arm64/x64), Linux (arm64/x64), WSL", "~/.local/bin/{bun,coffee-bun}", "Automatic SHA-256 against release SHA256SUMS.txt"],
                         ["Homebrew Tap", "macOS (Apple Silicon & Intel), Linuxbrew", "/opt/homebrew/bin or /usr/local/bin", "Verified by Formula/coffee-bun.rb sha256 blocks"],
                         ["install.ps1", "Windows 10 / 11 (x86_64 PowerShell)", "%USERPROFILE%\\.local\\bin\\bun.exe", "Get-FileHash SHA-256 verification + User PATH update"],
-                        ["Source (make install)", "Any platform with up >= 0.4.2", "~/.local/bin/{bun,coffee-bun}", "Compiles optimized -O2 native binary locally"]
+                        ["Source (make install)", "Any platform with up >= 0.5.0", "~/.local/bin/{bun,coffee-bun}", "Compiles optimized -O2 native binary locally"]
                     ]
                 },
                 codeTitle: "Homebrew & Windows PowerShell",
@@ -683,7 +683,7 @@ bun sync --frozen`,
 bun pin ripgrep 14.1.1
 
 # Pin a global default across all directories
-bun pin up 0.4.2 --global
+bun pin up 0.5.0 --global
 
 # Remove a project-level pin
 bun unpin ripgrep`,

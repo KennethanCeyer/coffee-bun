@@ -32,13 +32,13 @@ class Catalog {
 ## Filters groups and packages to those supported on `plat` in O(N) time.
 func filterCatalogForOs(groups: List<PackageGroup>, pkgs: List<Package>, plat: str) -> Catalog {
     norm = normalizePlatform(plat)
-    supportedSet = Map<str, bool>()
+    supportedSet = Set<str>()
     keptPkgs = List<Package>()
 
     for i in range(len(pkgs)) {
         p = pkgs[i]
         if p.isSupportedOn(norm) {
-            supportedSet[p.id] = true
+            supportedSet.add(p.id)
             keptPkgs.push(p.clone())
         }
     }
@@ -79,14 +79,14 @@ func resolveCategoryAlias(token: str) -> str {
 ## Returns any CLI target tokens that match neither `all`/`everything`, a category, nor a package ID/name.
 func findUnknownTargets(pkgs: List<Package>, args: List<str>) -> List<str> {
     unknown = List<str>()
-    idMap = Map<str, bool>()
-    nameMap = Map<str, bool>()
-    catMap = Map<str, bool>()
+    idSet = Set<str>()
+    nameSet = Set<str>()
+    catSet = Set<str>()
     for i in range(len(pkgs)) {
         p = pkgs[i]
-        idMap[p.id.toLower()] = true
-        nameMap[p.name.toLower()] = true
-        catMap[p.category.toLower()] = true
+        idSet.add(p.id.toLower())
+        nameSet.add(p.name.toLower())
+        catSet.add(p.category.toLower())
     }
     for a in range(len(args)) {
         raw = args[a].trim()
@@ -97,7 +97,7 @@ func findUnknownTargets(pkgs: List<Package>, args: List<str>) -> List<str> {
         if resolveCategoryAlias(low) != "" {
             continue
         }
-        if !idMap.has(low) && !nameMap.has(low) && !catMap.has(low) {
+        if !idSet.has(low) && !nameSet.has(low) && !catSet.has(low) {
             unknown.push(raw)
         }
     }
@@ -110,14 +110,14 @@ func resolveInstallDependencies(pkgs: List<Package>, selected: List<Package>) ->
     return dag.ordered
 }
 
-func matchesTargetToken(p: Package, wantedCats: Map<str, bool>, wantedNames: Map<str, bool>) -> bool {
+func matchesTargetToken(p: Package, wantedCats: Set<str>, wantedNames: Set<str>) -> bool {
     return wantedCats.has(p.category) ||
         wantedNames.has(p.id.toLower()) ||
         wantedNames.has(p.name.toLower()) ||
         wantedNames.has(p.category.toLower())
 }
 
-func collectWantedFilters(args: List<str>, wantedCats: Map<str, bool>, wantedNames: Map<str, bool>) -> bool {
+func collectWantedFilters(args: List<str>, wantedCats: Set<str>, wantedNames: Set<str>) -> bool {
     for a in range(len(args)) {
         low = args[a].toLower().trim()
         if low == "all" || low == "everything" {
@@ -125,9 +125,9 @@ func collectWantedFilters(args: List<str>, wantedCats: Map<str, bool>, wantedNam
         }
         cat = resolveCategoryAlias(low)
         if cat != "" {
-            wantedCats[cat] = true
+            wantedCats.add(cat)
         } else if low != "" {
-            wantedNames[low] = true
+            wantedNames.add(low)
         }
     }
     return false
@@ -138,8 +138,8 @@ func selectCandidatePackagesForCheck(pkgs: List<Package>, args: List<str>, inclu
     if includeAll || len(args) == 0 {
         return pkgs
     }
-    wantedCats = Map<str, bool>()
-    wantedNames = Map<str, bool>()
+    wantedCats = Set<str>()
+    wantedNames = Set<str>()
     if collectWantedFilters(args, wantedCats, wantedNames) {
         return pkgs
     }
@@ -164,8 +164,8 @@ func selectInstallTargets(pkgs: List<Package>, args: List<str>, installAll: bool
         return resolveInstallDependencies(pkgs, selected)
     }
 
-    wantedCats = Map<str, bool>()
-    wantedNames = Map<str, bool>()
+    wantedCats = Set<str>()
+    wantedNames = Set<str>()
     if collectWantedFilters(args, wantedCats, wantedNames) {
         for i in range(len(pkgs)) {
             if !pkgs[i].installed { selected.push(pkgs[i]) }
@@ -204,8 +204,8 @@ func selectOutdatedUpdateTargets(pkgs: List<Package>, args: List<str>, outdatedO
         return out
     }
 
-    wantedCats = Map<str, bool>()
-    wantedNames = Map<str, bool>()
+    wantedCats = Set<str>()
+    wantedNames = Set<str>()
     hasAll = collectWantedFilters(args, wantedCats, wantedNames)
 
     for i in range(len(pkgs)) {

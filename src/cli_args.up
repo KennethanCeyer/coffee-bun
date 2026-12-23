@@ -1,5 +1,6 @@
 ##! CLI argument parser, help text, typo suggestion engine, and 4-shell completion generator.
 
+import strings
 import term
 import Package, normalizePlatform, subStr from model
 import renderAsciiHeader from ui
@@ -51,37 +52,9 @@ func formatHelpText() -> str {
         "    --no-color / --color       Disable or force ANSI colors (respects NO_COLOR & non-TTY)\n"
 }
 
-## Computes Levenshtein edit distance between two ASCII strings for typo suggestions.
+## Computes Levenshtein edit distance between two strings for typo suggestions.
 func editDistance(a: str, b: str) -> int {
-    la = len(a)
-    lb = len(b)
-    if la == 0 { return lb }
-    if lb == 0 { return la }
-
-    prev = List<int>()
-    curr = List<int>()
-    for j in range(lb + 1) {
-        prev.push(j)
-        curr.push(0)
-    }
-
-    for i in range(la) {
-        curr[0] = i + 1
-        ca = a.byteAt(i)
-        for j in range(lb) {
-            cost = 1
-            if ca == b.byteAt(j) { cost = 0 }
-            delCost = prev[j + 1] + 1
-            insCost = curr[j] + 1
-            subCost = prev[j] + cost
-            best = delCost
-            if insCost < best { best = insCost }
-            if subCost < best { best = subCost }
-            curr[j + 1] = best
-        }
-        for j in range(lb + 1) { prev[j] = curr[j] }
-    }
-    return prev[lb]
+    return strings.levenshtein(a, b)
 }
 
 ## Returns the closest candidate within `maxDist` edits of `input`, or `""` if none match closely.
