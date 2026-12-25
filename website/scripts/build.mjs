@@ -265,13 +265,12 @@ async function main() {
       "index.html",
       "--public-dir",
       "public",
-      "--no-check",
     ],
     { cwd: rootDir, stdio: "inherit" }
   );
 
   console.log("[build] emitting SSR modules via emit-js");
-  execFileSync(bundlerBin, ["emit-js", "src", "-o", ".ssr", "--no-check"], {
+  execFileSync(bundlerBin, ["emit-js", "src", "-o", ".ssr"], {
     cwd: rootDir,
     stdio: "inherit",
   });
