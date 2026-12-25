@@ -107,9 +107,8 @@ class ShellConfigurator {
     ## Creates a timestamped backup of ~/.zshrc when present and returns the backup path.
     func backupZshrc() -> str {
         if !file.exists(this.zshrcPath) { return "" }
-        content = file.readAll(this.zshrcPath)
         backupPath = this.zshrcPath + ".bun." + str(time.nowMs()) + ".bak"
-        file.writeAll(backupPath, content)
+        _ = file.copy(this.zshrcPath, backupPath)
         return backupPath
     }
 

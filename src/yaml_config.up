@@ -170,12 +170,12 @@ func mergeWithDefaults(defaultGroups: List<PackageGroup>, defaultPkgs: List<Pack
     }
     mergedGroups = List<PackageGroup>()
     groupIdxMap = Map<str, int>()
-    groupedPkgMap = Map<str, bool>()
+    groupedPkgMap = Set<str>()
     for gi in range(len(defaultGroups)) {
         cg = defaultGroups[gi].clone()
         groupIdxMap[cg.category] = len(mergedGroups)
         for pi in range(len(cg.packageIds)) {
-            groupedPkgMap[cg.packageIds[pi]] = true
+            groupedPkgMap.add(cg.packageIds[pi])
         }
         mergedGroups.push(cg)
     }
@@ -211,7 +211,7 @@ func mergeWithDefaults(defaultGroups: List<PackageGroup>, defaultPkgs: List<Pack
                 if !listContainsStr(mergedGroups[gIdx].packageIds, pid) {
                     mergedGroups[gIdx].packageIds.push(pid)
                 }
-                groupedPkgMap[pid] = true
+                groupedPkgMap.add(pid)
             }
             if cg.title != "" { mergedGroups[gIdx].title = cg.title }
             if cg.description != "" { mergedGroups[gIdx].description = cg.description }
@@ -221,7 +221,7 @@ func mergeWithDefaults(defaultGroups: List<PackageGroup>, defaultPkgs: List<Pack
             if ng.title == "" { ng.title = ng.category }
             groupIdxMap[ng.category] = len(mergedGroups)
             for pidIdx in range(len(ng.packageIds)) {
-                groupedPkgMap[ng.packageIds[pidIdx]] = true
+                groupedPkgMap.add(ng.packageIds[pidIdx])
             }
             mergedGroups.push(ng)
         }
@@ -244,7 +244,7 @@ func mergeWithDefaults(defaultGroups: List<PackageGroup>, defaultPkgs: List<Pack
                 groupIdxMap[tCat] = len(mergedGroups)
                 mergedGroups.push(ng)
             }
-            groupedPkgMap[cid] = true
+            groupedPkgMap.add(cid)
         }
     }
 

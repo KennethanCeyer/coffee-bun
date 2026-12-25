@@ -1,8 +1,9 @@
 ##! Catalog integrity validation (dependencies, conflicts, artifacts, located syntax errors) and catalog listing.
 
+import json
 import strings
 import term
-import Package, PackageGroup, BunConfig, TYPE_BREW_FORMULA, TYPE_BREW_CASK, TYPE_GIT_REPO, TYPE_FONT, TYPE_ITERM_CONFIG, TYPE_VIM_RUNTIME, TYPE_SCRIPT, TYPE_COMMAND, TYPE_ARTIFACT, TYPE_CUSTOM, jsonEscape from model
+import Package, PackageGroup, BunConfig, TYPE_BREW_FORMULA, TYPE_BREW_CASK, TYPE_GIT_REPO, TYPE_FONT, TYPE_ITERM_CONFIG, TYPE_VIM_RUNTIME, TYPE_SCRIPT, TYPE_COMMAND, TYPE_ARTIFACT, TYPE_CUSTOM from model
 import isValidSha256Hex from artifact
 
 ## Single validation error or warning found in a package catalog or config overlay.
@@ -352,11 +353,11 @@ func formatValidationReportJson(rep: ValidationReport, configPath: str) -> str {
     sb = StrBuf()
     validStr = "false"
     if rep.isValid() { validStr = "true" }
-    sb.append("{\"valid\":" + validStr + ",\"configPath\":\"" + jsonEscape(configPath) + "\",\"packageCount\":" + str(rep.packageCount) + ",\"groupCount\":" + str(rep.groupCount) + ",\"errorCount\":" + str(rep.errorCount) + ",\"warningCount\":" + str(rep.warningCount) + ",\"issues\":[")
+    sb.append("{\"valid\":" + validStr + ",\"configPath\":" + json.quote(configPath) + ",\"packageCount\":" + str(rep.packageCount) + ",\"groupCount\":" + str(rep.groupCount) + ",\"errorCount\":" + str(rep.errorCount) + ",\"warningCount\":" + str(rep.warningCount) + ",\"issues\":[")
     for i in range(len(rep.issues)) {
         if i > 0 { sb.append(",") }
         iss = rep.issues[i]
-        sb.append("{\"severity\":\"" + jsonEscape(iss.severity) + "\",\"packageId\":\"" + jsonEscape(iss.packageId) + "\",\"file\":\"" + jsonEscape(iss.fileName) + "\",\"line\":" + str(iss.line) + ",\"col\":" + str(iss.col) + ",\"snippet\":\"" + jsonEscape(iss.snippet) + "\",\"message\":\"" + jsonEscape(iss.message) + "\",\"hint\":\"" + jsonEscape(iss.hint) + "\"}")
+        sb.append("{\"severity\":" + json.quote(iss.severity) + ",\"packageId\":" + json.quote(iss.packageId) + ",\"file\":" + json.quote(iss.fileName) + ",\"line\":" + str(iss.line) + ",\"col\":" + str(iss.col) + ",\"snippet\":" + json.quote(iss.snippet) + ",\"message\":" + json.quote(iss.message) + ",\"hint\":" + json.quote(iss.hint) + "}")
     }
     sb.append("]}\n")
     return sb.str()
@@ -365,14 +366,14 @@ func formatValidationReportJson(rep: ValidationReport, configPath: str) -> str {
 ## Renders a machine-readable JSON catalog listing for `bun list --json`.
 func renderCatalogListJson(groups: List<PackageGroup>, pkgs: List<Package>, plat: str, configPath: str) -> str {
     sb = StrBuf()
-    sb.append("{\"platform\":\"" + jsonEscape(plat) + "\",\"configPath\":\"" + jsonEscape(configPath) + "\",\"groups\":[")
+    sb.append("{\"platform\":" + json.quote(plat) + ",\"configPath\":" + json.quote(configPath) + ",\"groups\":[")
     for gi in range(len(groups)) {
         if gi > 0 { sb.append(",") }
         g = groups[gi]
-        sb.append("{\"category\":\"" + jsonEscape(g.category) + "\",\"title\":\"" + jsonEscape(g.title) + "\",\"icon\":\"" + jsonEscape(g.icon) + "\",\"packageIds\":[")
+        sb.append("{\"category\":" + json.quote(g.category) + ",\"title\":" + json.quote(g.title) + ",\"icon\":" + json.quote(g.icon) + ",\"packageIds\":[")
         for pi in range(len(g.packageIds)) {
             if pi > 0 { sb.append(",") }
-            sb.append("\"" + jsonEscape(g.packageIds[pi]) + "\"")
+            sb.append(json.quote(g.packageIds[pi]))
         }
         sb.append("]}")
     }
@@ -380,7 +381,7 @@ func renderCatalogListJson(groups: List<PackageGroup>, pkgs: List<Package>, plat
     for i in range(len(pkgs)) {
         if i > 0 { sb.append(",") }
         p = pkgs[i]
-        sb.append("{\"id\":\"" + jsonEscape(p.id) + "\",\"name\":\"" + jsonEscape(p.name) + "\",\"category\":\"" + jsonEscape(p.category) + "\",\"type\":\"" + jsonEscape(p.pkgType) + "\",\"os\":\"" + jsonEscape(formatOsTag(p)) + "\",\"managers\":\"" + jsonEscape(formatManagersTag(p)) + "\"}")
+        sb.append("{\"id\":" + json.quote(p.id) + ",\"name\":" + json.quote(p.name) + ",\"category\":" + json.quote(p.category) + ",\"type\":" + json.quote(p.pkgType) + ",\"os\":" + json.quote(formatOsTag(p)) + ",\"managers\":" + json.quote(formatManagersTag(p)) + "}")
     }
     sb.append("]}\n")
     return sb.str()

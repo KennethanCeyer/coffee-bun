@@ -1,6 +1,7 @@
 ##! Declarative bun.yaml starter generator and catalog YAML serializer.
 
-import Package, PackageGroup, jsonEscape from model
+import json
+import Package, PackageGroup from model
 
 ## Generates a clean, ready-to-customize starter bun.yaml manifest for `bun init`.
 func buildStarterBunYaml() -> str {
@@ -50,39 +51,39 @@ func serializeCatalogYaml(groups: List<PackageGroup>, pkgs: List<Package>) -> st
         "groups:\n")
     for gi in range(len(groups)) {
         g = groups[gi]
-        sb.append("  - category: \"" + jsonEscape(g.category) + "\"\n" +
-            "    title: \"" + jsonEscape(g.title) + "\"\n" +
-            "    description: \"" + jsonEscape(g.description) + "\"\n" +
-            "    icon: \"" + jsonEscape(g.icon) + "\"\n" +
+        sb.append("  - category: " + json.quote(g.category) + "\n" +
+            "    title: " + json.quote(g.title) + "\n" +
+            "    description: " + json.quote(g.description) + "\n" +
+            "    icon: " + json.quote(g.icon) + "\n" +
             "    packages: " + formatYamlInlineList(g.packageIds) + "\n")
     }
     sb.append("\npackages:\n")
     for pi in range(len(pkgs)) {
         p = pkgs[pi]
         sb.append("  - id: " + p.id + "\n" +
-            "    name: \"" + jsonEscape(p.name) + "\"\n" +
-            "    description: \"" + jsonEscape(p.description) + "\"\n" +
-            "    category: \"" + jsonEscape(p.category) + "\"\n" +
-            "    type: \"" + jsonEscape(p.pkgType) + "\"\n")
+            "    name: " + json.quote(p.name) + "\n" +
+            "    description: " + json.quote(p.description) + "\n" +
+            "    category: " + json.quote(p.category) + "\n" +
+            "    type: " + json.quote(p.pkgType) + "\n")
         if len(p.supportedOs) > 0 {
             sb.append("    supported_os: " + formatYamlInlineList(p.supportedOs) + "\n")
         }
-        if p.brewName != "" { sb.append("    brew_name: \"" + jsonEscape(p.brewName) + "\"\n") }
-        if p.aptName != "" { sb.append("    apt_name: \"" + jsonEscape(p.aptName) + "\"\n") }
-        if p.wingetId != "" { sb.append("    winget_id: \"" + jsonEscape(p.wingetId) + "\"\n") }
-        if p.chocoName != "" { sb.append("    choco_name: \"" + jsonEscape(p.chocoName) + "\"\n") }
+        if p.brewName != "" { sb.append("    brew_name: " + json.quote(p.brewName) + "\n") }
+        if p.aptName != "" { sb.append("    apt_name: " + json.quote(p.aptName) + "\n") }
+        if p.wingetId != "" { sb.append("    winget_id: " + json.quote(p.wingetId) + "\n") }
+        if p.chocoName != "" { sb.append("    choco_name: " + json.quote(p.chocoName) + "\n") }
         if p.isCask { sb.append("    is_cask: true\n") }
-        if p.binaryName != "" { sb.append("    binary_name: \"" + jsonEscape(p.binaryName) + "\"\n") }
-        if p.appPath != "" { sb.append("    app_path: \"" + jsonEscape(p.appPath) + "\"\n") }
-        if p.gitUrl != "" { sb.append("    git_url: \"" + jsonEscape(p.gitUrl) + "\"\n") }
-        if p.installPath != "" { sb.append("    install_path: \"" + jsonEscape(p.installPath) + "\"\n") }
-        if p.checkCmd != "" { sb.append("    check_cmd: \"" + jsonEscape(p.checkCmd) + "\"\n") }
-        if p.checkFile != "" { sb.append("    check_file: \"" + jsonEscape(p.checkFile) + "\"\n") }
-        if p.installCmd != "" { sb.append("    install_cmd: \"" + jsonEscape(p.installCmd) + "\"\n") }
-        if p.updateCmd != "" { sb.append("    update_cmd: \"" + jsonEscape(p.updateCmd) + "\"\n") }
-        if p.artifactUrl != "" { sb.append("    artifact_url: \"" + jsonEscape(p.artifactUrl) + "\"\n") }
-        if p.sha256 != "" { sb.append("    sha256: \"" + jsonEscape(p.sha256) + "\"\n") }
-        if p.pinnedVersion != "" { sb.append("    version: \"" + jsonEscape(p.pinnedVersion) + "\"\n") }
+        if p.binaryName != "" { sb.append("    binary_name: " + json.quote(p.binaryName) + "\n") }
+        if p.appPath != "" { sb.append("    app_path: " + json.quote(p.appPath) + "\n") }
+        if p.gitUrl != "" { sb.append("    git_url: " + json.quote(p.gitUrl) + "\n") }
+        if p.installPath != "" { sb.append("    install_path: " + json.quote(p.installPath) + "\n") }
+        if p.checkCmd != "" { sb.append("    check_cmd: " + json.quote(p.checkCmd) + "\n") }
+        if p.checkFile != "" { sb.append("    check_file: " + json.quote(p.checkFile) + "\n") }
+        if p.installCmd != "" { sb.append("    install_cmd: " + json.quote(p.installCmd) + "\n") }
+        if p.updateCmd != "" { sb.append("    update_cmd: " + json.quote(p.updateCmd) + "\n") }
+        if p.artifactUrl != "" { sb.append("    artifact_url: " + json.quote(p.artifactUrl) + "\n") }
+        if p.sha256 != "" { sb.append("    sha256: " + json.quote(p.sha256) + "\n") }
+        if p.pinnedVersion != "" { sb.append("    version: " + json.quote(p.pinnedVersion) + "\n") }
         if len(p.dependencies) > 0 {
             sb.append("    depends_on: " + formatYamlInlineList(p.dependencies) + "\n")
         }
@@ -90,7 +91,7 @@ func serializeCatalogYaml(groups: List<PackageGroup>, pkgs: List<Package>) -> st
             sb.append("    conflicts_with: " + formatYamlInlineList(p.conflictsWith) + "\n")
         }
         if p.requiresSudo { sb.append("    requires_sudo: true\n") }
-        if p.sudoSnippet != "" { sb.append("    sudo_snippet: \"" + jsonEscape(p.sudoSnippet) + "\"\n") }
+        if p.sudoSnippet != "" { sb.append("    sudo_snippet: " + json.quote(p.sudoSnippet) + "\n") }
     }
     return sb.str()
 }

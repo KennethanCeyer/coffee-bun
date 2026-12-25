@@ -3,9 +3,8 @@
 import os
 import file
 import path
-import process
 import term
-import CAT_SYSTEM, CAT_TERMINAL, CAT_CLI_TOOLS, TYPE_BREW_FORMULA, TYPE_FONT, TYPE_GIT_REPO, TYPE_CUSTOM, Package, shellQuote from model
+import CAT_SYSTEM, CAT_TERMINAL, CAT_CLI_TOOLS, TYPE_BREW_FORMULA, TYPE_FONT, TYPE_GIT_REPO, TYPE_CUSTOM, Package from model
 import allDefaultGroups, allDefaultPackages, filterCatalogForOs from registry
 import ShellConfigurator from shell_cfg
 import ExecEnv, liveExecEnv from exec_env
@@ -14,7 +13,7 @@ import runDoctorDiagnostics, formatDoctorReport from doctor
 
 func makeSandbox(tag: str) -> str {
     root = path.join(file.tempDir(), "cb_scd_" + tag + "_" + str(os.pid()))
-    process.exec("rm -rf " + shellQuote(root))
+    _ = file.removeAll(root)
     file.mkdirAll(root)
     return root
 }
@@ -66,7 +65,7 @@ test "ShellConfigurator creates, backs up, configures p10k, zoxide, plugins, and
     assertTrue(sc.ensureLocalBinPath())
     assertTrue(sc.hasHook(".local/bin"))
 
-    process.exec("rm -rf " + shellQuote(root))
+    _ = file.removeAll(root)
 }
 
 test "ExecEnv live and mock modes" {
@@ -321,5 +320,5 @@ test "doctor runs across macOS, Linux, and Windows and formats healthy, warning,
     repWinNo = runDoctorDiagnostics(winNo, pList)
     assertGt(repWinNo.warnings, 0)
 
-    process.exec("rm -rf " + shellQuote(root))
+    _ = file.removeAll(root)
 }

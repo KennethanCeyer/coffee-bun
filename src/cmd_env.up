@@ -2,9 +2,10 @@
 
 import file
 import io
+import json
 import path
 import term
-import BUN_VERSION, jsonEscape from model
+import BUN_VERSION from model
 import ExecEnv from exec_env
 import Catalog from registry
 import loadEffectiveCatalog, generateStarterBunYaml from yaml_config
@@ -23,7 +24,7 @@ func handlePinCmd(parsed: ParsedCli, env: ExecEnv, cat: Catalog) -> int {
             sb.append("{\"pins\":[")
             for i in range(len(pins)) {
                 if i > 0 { sb.append(",") }
-                sb.append("{\"tool\":\"" + jsonEscape(pins[i].tool) + "\",\"version\":\"" + jsonEscape(pins[i].version) + "\",\"source\":\"" + jsonEscape(pins[i].source) + "\"}")
+                sb.append("{\"tool\":" + json.quote(pins[i].tool) + ",\"version\":" + json.quote(pins[i].version) + ",\"source\":" + json.quote(pins[i].source) + "}")
             }
             sb.append("]}\n")
             io.print(sb.str())
@@ -45,7 +46,7 @@ func handlePinCmd(parsed: ParsedCli, env: ExecEnv, cat: Catalog) -> int {
     ver = parsed.rest[1].trim()
     tvPath = pinToolVersion(tool, ver, env.homeDir, env.workDir, parsed.globalFlag, env.plat)
     if parsed.jsonFlag {
-        io.print("{\"ok\":true,\"tool\":\"" + jsonEscape(tool) + "\",\"version\":\"" + jsonEscape(ver) + "\",\"file\":\"" + jsonEscape(tvPath) + "\"}\n")
+        io.print("{\"ok\":true,\"tool\":" + json.quote(tool) + ",\"version\":" + json.quote(ver) + ",\"file\":" + json.quote(tvPath) + "}\n")
     } else {
         io.print("  " + term.green("[OK]") + " Pinned " + tool + " -> " + ver + " (" + tvPath + ")\n")
     }
@@ -64,7 +65,7 @@ func handleUnpinCmd(parsed: ParsedCli, env: ExecEnv) -> int {
     if parsed.jsonFlag {
         remStr = "false"
         if removed { remStr = "true" }
-        io.print("{\"ok\":" + remStr + ",\"tool\":\"" + jsonEscape(tool) + "\"}\n")
+        io.print("{\"ok\":" + remStr + ",\"tool\":" + json.quote(tool) + "}\n")
     } else if removed {
         io.print("  " + term.green("[OK]") + " Unpinned " + tool + "\n")
     } else {
@@ -82,7 +83,7 @@ func handleExportCmd(parsed: ParsedCli, env: ExecEnv, cat: Catalog) -> int {
         outPath = parsed.rest[0]
         atomicWriteText(outPath, bundle)
         if parsed.jsonFlag {
-            io.print("{\"ok\":true,\"exported\":\"" + jsonEscape(outPath) + "\"}\n")
+            io.print("{\"ok\":true,\"exported\":" + json.quote(outPath) + "}\n")
         } else {
             io.print("  " + term.green("[OK]") + " Exported workstation profile -> " + outPath + "\n")
         }
@@ -101,13 +102,13 @@ func handleImportCmd(parsed: ParsedCli, env: ExecEnv) -> int {
     }
     inPath = parsed.rest[0]
     if !file.exists(inPath) || file.isDir(inPath) {
-        if parsed.jsonFlag { io.print("{\"ok\":false,\"error\":\"Bundle file not found: " + jsonEscape(inPath) + "\"}\n") }
+        if parsed.jsonFlag { io.print("{\"ok\":false,\"error\":" + json.quote("Bundle file not found: " + inPath) + "}\n") }
         else { io.print("  " + term.red("[FAIL]") + " Bundle file not found: " + inPath + "\n") }
         return 1
     }
     sum = importMachineProfile(file.readAll(inPath), env, parsed.dryRunFlag)
     if sum.error != "" {
-        if parsed.jsonFlag { io.print("{\"ok\":false,\"error\":\"" + jsonEscape(sum.error) + "\"}\n") }
+        if parsed.jsonFlag { io.print("{\"ok\":false,\"error\":" + json.quote(sum.error) + "}\n") }
         else { io.print("  " + term.red("[FAIL]") + " " + sum.error + "\n") }
         return 1
     }
@@ -131,18 +132,18 @@ func handleInitCmd(env: ExecEnv, subArgs: List<str>, dryRun: bool, force: bool, 
 
     content = generateStarterBunYaml()
     if dryRun {
-        if jsonMode { io.print("{\"ok\":true,\"dryRun\":true,\"path\":\"" + jsonEscape(targetPath) + "\"}\n") }
+        if jsonMode { io.print("{\"ok\":true,\"dryRun\":true,\"path\":" + json.quote(targetPath) + "}\n") }
         else { io.print(content) }
         return 0
     }
     if file.exists(targetPath) && !force {
-        if jsonMode { io.print("{\"ok\":false,\"error\":\"File already exists: " + jsonEscape(targetPath) + "\"}\n") }
+        if jsonMode { io.print("{\"ok\":false,\"error\":" + json.quote("File already exists: " + targetPath) + "}\n") }
         else { io.print("  " + term.red("[FAIL]") + " File already exists: " + targetPath + " (pass --force to overwrite)\n") }
         return 1
     }
     atomicWriteText(targetPath, content)
     if jsonMode {
-        io.print("{\"ok\":true,\"path\":\"" + jsonEscape(targetPath) + "\"}\n")
+        io.print("{\"ok\":true,\"path\":" + json.quote(targetPath) + "}\n")
     } else {
         io.print("  " + term.green("[OK]") + " Created starter manifest -> " + targetPath + "\n")
         io.print("  " + term.dim("Next: bun -C " + targetPath + " validate && bun -C " + targetPath + " --dry-run install") + "\n")
@@ -160,7 +161,7 @@ func handleBrewCmd(env: ExecEnv, subArgs: List<str>, configPath: str, jsonMode: 
         if jsonMode {
             instStr = "false"
             if st.installed { instStr = "true" }
-            io.print("{\"installed\":" + instStr + ",\"version\":\"" + jsonEscape(st.version) + "\",\"prefix\":\"" + jsonEscape(st.prefix) + "\",\"formulaCount\":" + str(st.formulaCount) + ",\"caskCount\":" + str(st.caskCount) + ",\"outdatedCount\":" + str(st.outdatedCount) + "}\n")
+            io.print("{\"installed\":" + instStr + ",\"version\":" + json.quote(st.version) + ",\"prefix\":" + json.quote(st.prefix) + ",\"formulaCount\":" + str(st.formulaCount) + ",\"caskCount\":" + str(st.caskCount) + ",\"outdatedCount\":" + str(st.outdatedCount) + "}\n")
         } else {
             io.print(formatBrewStatus(st))
         }

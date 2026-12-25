@@ -2,7 +2,6 @@
 
 import os
 import file
-import json
 import path
 
 const BUN_VERSION = "1.0.0"
@@ -124,15 +123,6 @@ func listContainsStr(items: List<str>, target: str) -> bool {
         }
     }
     return false
-}
-
-## Escapes a string for safe embedding inside a JSON double-quoted string literal.
-func jsonEscape(s: str) -> str {
-    q = json.quote(s)
-    if len(q) >= 2 {
-        return q.slice(1, len(q) - 1)
-    }
-    return q
 }
 
 ## Declarative specification for an installable developer workstation component.

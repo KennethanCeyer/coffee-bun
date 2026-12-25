@@ -3,7 +3,7 @@
 import json
 import path
 import Package, CheckSummary, TYPE_BREW_FORMULA, TYPE_BREW_CASK, TYPE_GIT_REPO, TYPE_FONT, TYPE_ITERM_CONFIG, TYPE_VIM_RUNTIME, TYPE_CUSTOM, shellQuote from model
-import ExecEnv, CmdResult, runCaptureRawLive, parseCapturedWithMarker from exec_env
+import ExecEnv, CmdResult, runCaptureJsonLive, parseCapturedJson from exec_env
 
 const PROBE_BATCH_SIZE = 8
 const PROBE_TIMEOUT_FAST = 2
@@ -320,10 +320,10 @@ func runLiveProbesParallel(plat: str, cmds: List<str>, timeouts: List<int>) -> L
         if endIdx > total { endIdx = total }
         flows = List<UpFlow<str>>()
         for j in range(idx, endIdx) {
-            flows.push(up runCaptureRawLive(plat, cmds[j], timeouts[j]))
+            flows.push(up runCaptureJsonLive(plat, cmds[j], timeouts[j]))
         }
         for k in range(len(flows)) {
-            out.push(parseCapturedWithMarker(down flows[k]))
+            out.push(parseCapturedJson(down flows[k]))
         }
         idx = endIdx
     }

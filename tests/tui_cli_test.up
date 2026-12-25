@@ -3,9 +3,8 @@
 import os
 import file
 import path
-import process
 import term
-import CAT_SYSTEM, CAT_CLI_TOOLS, TYPE_BREW_FORMULA, STATUS_SUCCESS, STATUS_FAILED, STATUS_WAITING_ACTION, STATUS_INSTALLING, Package, PackageGroup, CheckSummary, InstallEvent, shellQuote from model
+import CAT_SYSTEM, CAT_CLI_TOOLS, TYPE_BREW_FORMULA, STATUS_SUCCESS, STATUS_FAILED, STATUS_WAITING_ACTION, STATUS_INSTALLING, Package, PackageGroup, CheckSummary, InstallEvent from model
 import allDefaultGroups, allDefaultPackages, filterCatalogForOs from registry
 import ExecEnv from exec_env
 import asciiHeaderRaw, renderAsciiHeader, uiTruncate, uiPadRight, renderCheckTable, formatInstallEvents from ui
@@ -15,7 +14,7 @@ import cmdDispatchWithEnv from commands
 
 func makeCliSandbox(tag: str) -> str {
     root = path.join(file.tempDir(), "cb_tc_" + tag + "_" + str(os.pid()))
-    process.exec("rm -rf " + shellQuote(root))
+    _ = file.removeAll(root)
     file.mkdirAll(root)
     return root
 }
@@ -360,5 +359,5 @@ test "CLI argument parser and full command dispatch across all subcommands" {
     badCmd.push("unknown-cmd")
     assertEq(cmdDispatchWithEnv(badCmd, env, false), 1)
 
-    process.exec("rm -rf " + shellQuote(root))
+    _ = file.removeAll(root)
 }

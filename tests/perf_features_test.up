@@ -3,13 +3,12 @@
 import os
 import file
 import path
-import process
 import json
 import term
-import CAT_SYSTEM, CAT_TERMINAL, CAT_CLI_TOOLS, TYPE_BREW_FORMULA, TYPE_GIT_REPO, TYPE_FONT, TYPE_SCRIPT, TYPE_CUSTOM, Package, PackageGroup, CheckSummary, Hooks, jsonEscape, shellQuote from model
+import CAT_SYSTEM, CAT_TERMINAL, CAT_CLI_TOOLS, TYPE_BREW_FORMULA, TYPE_GIT_REPO, TYPE_FONT, TYPE_SCRIPT, TYPE_CUSTOM, Package, PackageGroup, CheckSummary, Hooks from model
 import allDefaultGroups, allDefaultPackages, selectCandidatePackagesForCheck, selectOutdatedUpdateTargets from registry
 import generateStarterBunYaml from yaml_config
-import ExecEnv, CmdResult, splitPathDirs, parseCapturedWithMarker, runCaptureOnceLive from exec_env
+import ExecEnv, CmdResult, splitPathDirs, parseCapturedJson, runCaptureOnceLive from exec_env
 import checkAllPackages, runLiveProbesParallel, applyCheckProbeResult, hasAnyBrewPackage, versionProbeCmd from checker
 import planDryRunInstallAnnotated, planDryRunUpdate from installer
 import runDoctorDiagnosticsWithOptions, formatDoctorReport, formatDoctorReportJson, probeHttpReachable from doctor
@@ -20,7 +19,7 @@ import cmdDispatchWithEnv from commands
 
 func makePerfSandbox(tag: str) -> str {
     root = path.join(file.tempDir(), "cb_pf_" + tag + "_" + str(os.pid()))
-    process.exec("rm -rf " + shellQuote(root))
+    _ = file.removeAll(root)
     file.mkdirAll(root)
     return root
 }
@@ -37,24 +36,18 @@ test "ExecEnv PATH splitting, marker parsing, caching, and parallel UpFlow live 
     assertEq(wDirs[1], "C:\\Tools")
     assertEq(len(splitPathDirs("", "linux")), 0)
 
-    # parseCapturedWithMarker edge cases
-    rOk = parseCapturedWithMarker("hello world\n__BUN_RC__:0")
+    # parseCapturedJson edge cases
+    rOk = parseCapturedJson("{\"rc\":0,\"out\":\"hello world\"}")
     assertEq(rOk.exitCode, 0)
     assertEq(rOk.output, "hello world")
 
-    rFail = parseCapturedWithMarker("err msg\n__BUN_RC__:42")
+    rFail = parseCapturedJson("{\"rc\":42,\"out\":\"err msg\"}")
     assertEq(rFail.exitCode, 42)
     assertEq(rFail.output, "err msg")
 
-    rNoMark = parseCapturedWithMarker("plain output")
-    assertEq(rNoMark.exitCode, 0)
-    assertEq(rNoMark.output, "plain output")
-
-    rBadCode = parseCapturedWithMarker("out\n__BUN_RC__:abc")
-    assertEq(rBadCode.exitCode, 1)
-
-    rEmptyCode = parseCapturedWithMarker("out\n__BUN_RC__:")
-    assertEq(rEmptyCode.exitCode, 1)
+    rNoJson = parseCapturedJson("plain output")
+    assertEq(rNoJson.exitCode, 0)
+    assertEq(rNoJson.output, "plain output")
 
     # Live ExecEnv PATH lookup caching + invalidation + absolute path
     live = ExecEnv("linux", root, root)
@@ -151,7 +144,7 @@ test "ExecEnv PATH splitting, marker parsing, caching, and parallel UpFlow live 
     applyCheckProbeResult(pDummy, "bin_ver", CmdResult(0, "v1.0.0"))
     assertEq(pDummy.version, "v1.0.0")
 
-    process.exec("rm -rf " + shellQuote(root))
+    _ = file.removeAll(root)
 }
 
 test "targeted candidate selection, outdated-only upgrades, and auto-dep dry-run annotations" {
@@ -230,16 +223,16 @@ test "targeted candidate selection, outdated-only upgrades, and auto-dep dry-run
     gitArgs.push("git")
     assertEq(len(selectOutdatedUpdateTargets(mix, gitArgs, true)), 0)
 
-    process.exec("rm -rf " + shellQuote(root))
+    _ = file.removeAll(root)
 }
 
 test "JSON serializers, check filters, doctor --strict/--offline/remediations, and bun init" {
     term.setColor(false)
     root = makePerfSandbox("json_init")
 
-    # jsonEscape covers quotes, backslashes, newlines, tabs, CR
-    esc = jsonEscape("a\"b\\c\nd\re\tf")
-    assertEq(esc, "a\\\"b\\\\c\\nd\\re\\tf")
+    # json.quote covers quotes, backslashes, newlines, tabs, CR
+    esc = json.quote("a\"b\\c\nd\re\tf")
+    assertEq(esc, "\"a\\\"b\\\\c\\nd\\re\\tf\"")
 
     # filterCheckPackages (--missing / --outdated)
     p1 = Package("git", "Git", "d", CAT_SYSTEM, TYPE_BREW_FORMULA)
@@ -392,5 +385,5 @@ test "JSON serializers, check filters, doctor --strict/--offline/remediations, a
     aUpdOutd.push("git")
     assertEq(cmdDispatchWithEnv(aUpdOutd, envOk, false), 0)
 
-    process.exec("rm -rf " + shellQuote(root))
+    _ = file.removeAll(root)
 }

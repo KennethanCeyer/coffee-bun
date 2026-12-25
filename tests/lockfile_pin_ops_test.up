@@ -19,7 +19,7 @@ import cmdDispatchWithEnv from commands
 
 func makeOpsSandbox(tag: str) -> str {
     root = path.join(file.tempDir(), "cb_ops_" + tag + "_" + str(os.pid()))
-    process.exec("rm -rf " + shellQuote(root))
+    _ = file.removeAll(root)
     file.mkdirAll(root)
     return root
 }
@@ -125,7 +125,7 @@ test "bun.lock serialization, frozen verification, drift detection, and reproduc
     edgeUnfroz = syncPackagesFromLockfile(lfEdge, edgePkgs, env, false, false)
     assertEq(edgeUnfroz[2].status, STATUS_FAILED)
 
-    process.exec("rm -rf " + shellQuote(root))
+    _ = file.removeAll(root)
 }
 
 test "version pin/unpin, upward .tool-versions discovery, and dynamic shim PATH version switching" {
@@ -185,7 +185,7 @@ test "version pin/unpin, upward .tool-versions discovery, and dynamic shim PATH 
     assertFalse(unpinToolVersion("demo", homeDir, projDir, false))
     assertEq(resolvePinnedVersion("demo", homeDir, nestedDir, cfgPins), "1.5.0")
 
-    process.exec("rm -rf " + shellQuote(root))
+    _ = file.removeAll(root)
 }
 
 test "cross-shell profile idempotency (bash, zsh, fish, pwsh), cleanup, doctor --fix, and export/import CLI" {
@@ -366,7 +366,7 @@ test "cross-shell profile idempotency (bash, zsh, fish, pwsh), cleanup, doctor -
     assertEq(cfgToml.packages[0].dependencies[0], "git")
     assertEq(cfgToml.packages[0].conflictsWith[0], "t2")
 
-    process.exec("rm -rf " + shellQuote(root))
+    _ = file.removeAll(root)
 }
 
 test "CLI subcommand text, JSON, and error branches for install/upgrade/remove/lock/sync/pin/export/import/cleanup/doctor-fix" {
@@ -595,5 +595,5 @@ test "CLI subcommand text, JSON, and error branches for install/upgrade/remove/l
     aDocFixTxt.push("doctor"); aDocFixTxt.push("--fix"); aDocFixTxt.push("--offline")
     assertEq(cmdDispatchWithEnv(aDocFixTxt, env, false), 0)
 
-    process.exec("rm -rf " + shellQuote(root))
+    _ = file.removeAll(root)
 }

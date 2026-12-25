@@ -5,7 +5,7 @@ import json
 import os
 import path
 import time
-import BUN_VERSION, Package, jsonEscape, shellQuote, subStr, listContainsStr from model
+import BUN_VERSION, Package, shellQuote, subStr, listContainsStr from model
 import ExecEnv from exec_env
 import atomicWriteText from shell_cfg
 import removeDirRecursive from tx_rollback
@@ -358,13 +358,13 @@ func exportMachineProfile(pkgs: List<Package>, env: ExecEnv, configPins: Map<str
     sb = StrBuf()
     sb.append("{\n" +
         "  \"formatVersion\": \"1\",\n" +
-        "  \"bunVersion\": \"" + jsonEscape(BUN_VERSION) + "\",\n" +
-        "  \"platform\": \"" + jsonEscape(env.plat) + "\",\n" +
+        "  \"bunVersion\": " + json.quote(BUN_VERSION) + ",\n" +
+        "  \"platform\": " + json.quote(env.plat) + ",\n" +
         "  \"exportedAt\": \"" + str(time.nowSec()) + "\",\n" +
         "  \"pins\": {")
     for i in range(len(pins)) {
         if i > 0 { sb.append(",") }
-        sb.append("\"" + jsonEscape(pins[i].tool) + "\":\"" + jsonEscape(pins[i].version) + "\"")
+        sb.append(json.quote(pins[i].tool) + ":" + json.quote(pins[i].version))
     }
     sb.append("},\n")
     sb.append("  \"installed\": [")
@@ -372,7 +372,7 @@ func exportMachineProfile(pkgs: List<Package>, env: ExecEnv, configPins: Map<str
     for i in range(len(pkgs)) {
         if !pkgs[i].installed { continue }
         if !firstInst { sb.append(",") }
-        sb.append("\"" + jsonEscape(pkgs[i].id) + "\"")
+        sb.append(json.quote(pkgs[i].id))
         firstInst = false
     }
     sb.append("],\n")

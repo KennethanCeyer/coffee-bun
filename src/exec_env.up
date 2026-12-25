@@ -2,10 +2,9 @@
 
 import os
 import file
+import json
 import process
-import currentPlatform, userHomeDir, subStr from model
-
-const CAPTURE_RC_MARKER = "__BUN_RC__:"
+import currentPlatform, userHomeDir from model
 
 ## Result of capturing a command's stdout and exit status.
 class CmdResult {
@@ -38,34 +37,19 @@ func splitPathDirs(pathEnv: str, plat: str) -> List<str> {
     return out
 }
 
-func parseNonNegInt(raw: str) -> int {
-    t = raw.trim()
-    if len(t) == 0 { return 1 }
-    val = 0
-    sawDigit = false
-    for i in range(len(t)) {
-        b = t.byteAt(i)
-        if b >= 48 && b <= 57 {
-            val = val * 10 + (b - 48)
-            sawDigit = true
-        } else {
-            break
+## Parses a JSON-encoded command capture payload returned across an `UpFlow<str>` boundary.
+func parseCapturedJson(raw: str) -> CmdResult {
+    try {
+        doc = json.parse(raw)
+        if doc.isValid() && doc.kind() == "object" {
+            rc = 0
+            out = ""
+            if doc.has("rc") { rc = doc.get("rc").asInt() }
+            if doc.has("out") { out = doc.get("out").asStr() }
+            return CmdResult(rc, out)
         }
-    }
-    if !sawDigit { return 1 }
-    return val
-}
-
-## Parses combined stdout + trailing `__BUN_RC__:<code>` sentinel emitted by single-exec POSIX capture.
-func parseCapturedWithMarker(raw: str) -> CmdResult {
-    idx = raw.lastIndexOf(CAPTURE_RC_MARKER)
-    if idx < 0 {
-        return CmdResult(0, raw.trim())
-    }
-    body = subStr(raw, 0, idx).trim()
-    codeStr = subStr(raw, idx + len(CAPTURE_RC_MARKER), len(raw)).trim()
-    rc = parseNonNegInt(codeStr)
-    return CmdResult(rc, body)
+    } catch _ {}
+    return CmdResult(0, raw.trim())
 }
 
 ## Pure, thread-safe single-invocation live command capture returning a structured CmdResult via native `process.run`.
@@ -97,9 +81,9 @@ func runCaptureOnceLive(plat: str, cmd: str, timeoutSec: int) -> CmdResult {
 }
 
 ## Pure, Sendable-return single-invocation live command capture usable inside `UpFlow<str>` workers.
-func runCaptureRawLive(plat: str, cmd: str, timeoutSec: int) -> str {
+func runCaptureJsonLive(plat: str, cmd: str, timeoutSec: int) -> str {
     res = runCaptureOnceLive(plat, cmd, timeoutSec)
-    return res.output + "\n" + CAPTURE_RC_MARKER + str(res.exitCode)
+    return "{\"rc\":" + str(res.exitCode) + ",\"out\":" + json.quote(res.output) + "}"
 }
 
 ## Encapsulates shell execution, cached binary lookup, and platform context.
@@ -110,11 +94,12 @@ class ExecEnv {
     mockMode: bool
     mockOutputs: Map<str, str>
     mockExitCodes: Map<str, int>
-    mockBins: Map<str, bool>
-    mockPaths: Map<str, bool>
+    mockBins: Set<str>
+    mockPaths: Set<str>
     mockEnvVars: Map<str, str>
     executedCmds: List<str>
-    binCache: Map<str, bool>
+    binFoundCache: Set<str>
+    binMissingCache: Set<str>
 
     func init(plat: str, homeDir: str, workDir: str) {
         this.plat = plat
@@ -123,16 +108,18 @@ class ExecEnv {
         this.mockMode = false
         this.mockOutputs = Map<str, str>()
         this.mockExitCodes = Map<str, int>()
-        this.mockBins = Map<str, bool>()
-        this.mockPaths = Map<str, bool>()
+        this.mockBins = Set<str>()
+        this.mockPaths = Set<str>()
         this.mockEnvVars = Map<str, str>()
         this.executedCmds = List<str>()
-        this.binCache = Map<str, bool>()
+        this.binFoundCache = Set<str>()
+        this.binMissingCache = Set<str>()
     }
 
     ## Clears memoized PATH binary lookup cache (called after mutating commands).
     func invalidateCache() {
-        this.binCache = Map<str, bool>()
+        this.binFoundCache = Set<str>()
+        this.binMissingCache = Set<str>()
     }
 
     ## Registers a mocked command response when running in deterministic test mode.
@@ -145,13 +132,21 @@ class ExecEnv {
     ## Marks a binary as available or missing in mock mode.
     func setMockBin(binName: str, available: bool) {
         this.mockMode = true
-        this.mockBins[binName] = available
+        if available {
+            this.mockBins.add(binName)
+        } else {
+            _ = this.mockBins.delete(binName)
+        }
     }
 
     ## Marks a filesystem path as existing or absent in mock mode.
     func setMockPath(p: str, exists: bool) {
         this.mockMode = true
-        this.mockPaths[p] = exists
+        if exists {
+            this.mockPaths.add(p)
+        } else {
+            _ = this.mockPaths.delete(p)
+        }
     }
 
     ## Sets a mocked environment variable value.
@@ -172,7 +167,7 @@ class ExecEnv {
     func pathExists(p: str) -> bool {
         if p == "" { return false }
         if this.mockMode && this.mockPaths.has(p) {
-            return this.mockPaths[p]
+            return true
         }
         return file.exists(p)
     }
@@ -181,7 +176,7 @@ class ExecEnv {
     func dirExists(p: str) -> bool {
         if p == "" { return false }
         if this.mockMode && this.mockPaths.has(p) {
-            return this.mockPaths[p]
+            return true
         }
         return file.isDir(p)
     }
@@ -190,16 +185,16 @@ class ExecEnv {
     func hasBin(binName: str) -> bool {
         if binName == "" { return false }
         if this.mockMode {
-            if this.mockBins.has(binName) {
-                return this.mockBins[binName]
-            }
-            return false
+            return this.mockBins.has(binName)
         }
-        if this.binCache.has(binName) {
-            return this.binCache[binName]
-        }
+        if this.binFoundCache.has(binName) { return true }
+        if this.binMissingCache.has(binName) { return false }
         found = os.lookPath(binName) != ""
-        this.binCache[binName] = found
+        if found {
+            this.binFoundCache.add(binName)
+        } else {
+            this.binMissingCache.add(binName)
+        }
         return found
     }
 

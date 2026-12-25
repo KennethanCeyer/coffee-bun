@@ -3,9 +3,8 @@
 import os
 import file
 import path
-import process
 import term
-import BUN_VERSION, CAT_SYSTEM, CAT_TERMINAL, CAT_CLI_TOOLS, CAT_APPS, TYPE_BREW_FORMULA, TYPE_BREW_CASK, TYPE_GIT_REPO, TYPE_FONT, TYPE_VIM_RUNTIME, TYPE_CUSTOM, TYPE_SCRIPT, STATUS_SUCCESS, STATUS_FAILED, STATUS_WAITING_ACTION, STATUS_SKIPPED, Package, Hooks, shellQuote from model
+import BUN_VERSION, CAT_SYSTEM, CAT_TERMINAL, CAT_CLI_TOOLS, CAT_APPS, TYPE_BREW_FORMULA, TYPE_BREW_CASK, TYPE_GIT_REPO, TYPE_FONT, TYPE_VIM_RUNTIME, TYPE_CUSTOM, TYPE_SCRIPT, STATUS_SUCCESS, STATUS_FAILED, STATUS_WAITING_ACTION, STATUS_SKIPPED, Package, Hooks from model
 import allDefaultGroups, allDefaultPackages, filterCatalogForOs from registry
 import ExecEnv from exec_env
 import planInstallCommand, planUpdateCommand, applyPostPackageShellConfig, installPackage, installPackages, updatePackages from installer
@@ -13,7 +12,7 @@ import FormulaChecksums, generateHomebrewFormula, generateBrewfile, inspectBrewE
 
 func makeInstSandbox(tag: str) -> str {
     root = path.join(file.tempDir(), "cb_ib_" + tag + "_" + str(os.pid()))
-    process.exec("rm -rf " + shellQuote(root))
+    _ = file.removeAll(root)
     file.mkdirAll(root)
     return root
 }
@@ -183,7 +182,7 @@ test "installer plans commands across macOS, Linux, and Windows and handles hook
     uEvsFail = updatePackages(mac, uList)
     assertEq(uEvsFail[0].status, STATUS_FAILED)
 
-    process.exec("rm -rf " + shellQuote(root))
+    _ = file.removeAll(root)
 }
 
 test "Homebrew formula generation, Brewfile export, environment status, and sync" {
@@ -259,5 +258,5 @@ test "Homebrew formula generation, Brewfile export, environment status, and sync
     smallPkgs.push(p2)
     macBrew.setMockCmd("brew install zoxide", 0, "ok")
     assertEq(syncBrewPackages(macBrew, smallPkgs), 1)
-    process.exec("rm -rf " + shellQuote(brewRoot))
+    _ = file.removeAll(brewRoot)
 }

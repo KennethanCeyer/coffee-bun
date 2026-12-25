@@ -3,14 +3,13 @@
 import os
 import file
 import path
-import process
 import BUN_VERSION, CAT_SYSTEM, CAT_TERMINAL, CAT_CLOUD, CAT_VIM, CAT_LANGUAGES, CAT_CLI_TOOLS, CAT_APPS, TYPE_BREW_FORMULA, TYPE_SCRIPT, Package, PackageGroup, BunConfig, DiagnosticReport, currentPlatform, normalizePlatform, platformDisplayName, userHomeDir, defaultFontsDir, expandHome, shellQuote, listContainsStr, subStr from model
 import allDefaultGroups, allDefaultPackages, filterCatalogForOs, selectInstallTargets from registry
 import defaultConfigCandidates, findConfigFile, parseBunYaml, loadConfigFile, overridePackage, mergeWithDefaults, loadEffectiveCatalog from yaml_config
 
 func makeTempDir(tag: str) -> str {
     root = path.join(file.tempDir(), "cb_mry_" + tag + "_" + str(os.pid()))
-    process.exec("rm -rf " + shellQuote(root))
+    _ = file.removeAll(root)
     file.mkdirAll(root)
     return root
 }
@@ -284,5 +283,5 @@ test "yaml_config parsing, discovery, overrides, and merging" {
     noCfg = loadEffectiveCatalog("", path.join(tmp, "empty_h"), path.join(tmp, "empty_w"), "linux")
     assertEq(noCfg.configPath, "")
 
-    process.exec("rm -rf " + shellQuote(tmp))
+    _ = file.removeAll(tmp)
 }

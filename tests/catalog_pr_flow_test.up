@@ -3,9 +3,8 @@
 import os
 import file
 import path
-import process
 import term
-import CAT_SYSTEM, CAT_TERMINAL, CAT_CLI_TOOLS, TYPE_BREW_FORMULA, TYPE_GIT_REPO, TYPE_SCRIPT, TYPE_CUSTOM, STATUS_SUCCESS, STATUS_FAILED, STATUS_INSTALLING, STATUS_WAITING_ACTION, STATUS_SKIPPED, Package, PackageGroup, Hooks, shellQuote from model
+import CAT_SYSTEM, CAT_TERMINAL, CAT_CLI_TOOLS, TYPE_BREW_FORMULA, TYPE_GIT_REPO, TYPE_SCRIPT, TYPE_CUSTOM, STATUS_SUCCESS, STATUS_FAILED, STATUS_INSTALLING, STATUS_WAITING_ACTION, STATUS_SKIPPED, Package, PackageGroup, Hooks from model
 import allDefaultGroups, allDefaultPackages, filterCatalogForOs, selectInstallTargets, selectUpdateTargets, findUnknownTargets, resolveInstallDependencies from registry
 import loadUnfilteredCatalog, loadEffectiveCatalog from yaml_config
 import validateCatalog, formatValidationReport, renderCatalogList, isValidPackageId, isValidPkgType, isValidOsName from catalog_validator
@@ -17,7 +16,7 @@ import cmdDispatchWithEnv from commands
 
 func makePrSandbox(tag: str) -> str {
     root = path.join(file.tempDir(), "cb_pr_" + tag + "_" + str(os.pid()))
-    process.exec("rm -rf " + shellQuote(root))
+    _ = file.removeAll(root)
     file.mkdirAll(root)
     return root
 }
@@ -238,7 +237,7 @@ test "install supports multi-category selection, dependency ordering, unknown ta
     assertEq(pLg.version, "0.43.0")
     assertEq(pLg.latestVersion, "0.44.1")
 
-    process.exec("rm -rf " + shellQuote(root))
+    _ = file.removeAll(root)
 }
 
 test "end-to-end contributor PR tool addition, upgrade alias, targeted update, and failure exit codes" {
@@ -425,5 +424,5 @@ test "end-to-end contributor PR tool addition, upgrade alias, targeted update, a
     aCat.push("system")
     assertEq(len(selectUpdateTargets(catAll.packages, aCat)), 1)
 
-    process.exec("rm -rf " + shellQuote(root))
+    _ = file.removeAll(root)
 }

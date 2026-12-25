@@ -52,11 +52,6 @@ func formatHelpText() -> str {
         "    --no-color / --color       Disable or force ANSI colors (respects NO_COLOR & non-TTY)\n"
 }
 
-## Computes Levenshtein edit distance between two strings for typo suggestions.
-func editDistance(a: str, b: str) -> int {
-    return strings.levenshtein(a, b)
-}
-
 ## Returns the closest candidate within `maxDist` edits of `input`, or `""` if none match closely.
 func suggestClosest(input: str, candidates: List<str>, maxDist: int) -> str {
     low = input.toLower().trim()
@@ -65,7 +60,7 @@ func suggestClosest(input: str, candidates: List<str>, maxDist: int) -> str {
     bestDist = maxDist + 1
     for i in range(len(candidates)) {
         cand = candidates[i]
-        d = editDistance(low, cand.toLower())
+        d = strings.levenshtein(low, cand.toLower())
         if d < bestDist {
             bestDist = d
             bestWord = cand

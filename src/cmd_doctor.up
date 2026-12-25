@@ -1,8 +1,8 @@
 ##! Subcommand handler for `bun doctor [--fix] [--strict] [--offline] [--json]`.
 
 import io
+import json
 import term
-import jsonEscape from model
 import ExecEnv from exec_env
 import Catalog from registry
 import runDoctorDiagnosticsWithOptions, applyDoctorFixes, formatDoctorReport, formatDoctorReportJson from doctor
@@ -18,7 +18,7 @@ func handleDoctorCmd(parsed: ParsedCli, env: ExecEnv, cat: Catalog) -> int {
             sb.append("{\"action\":\"doctor-fix\",\"brokenSymlinksRemoved\":" + str(fix.brokenSymlinksRemoved) + ",\"permissionsFixed\":" + str(fix.permissionsFixed) + ",\"profilesUpdated\":" + str(fix.profilesUpdated) + ",\"actions\":[")
             for i in range(len(fix.actions)) {
                 if i > 0 { sb.append(",") }
-                sb.append("\"" + jsonEscape(fix.actions[i]) + "\"")
+                sb.append(json.quote(fix.actions[i]))
             }
             sb.append("]}\n")
             io.print(sb.str())

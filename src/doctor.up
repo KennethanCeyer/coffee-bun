@@ -2,11 +2,12 @@
 
 import file
 import http
+import json
 import path
 import process
 import strings
 import term
-import Package, DiagnosticReport, platformDisplayName, defaultFontsDir, jsonEscape from model
+import Package, DiagnosticReport, platformDisplayName, defaultFontsDir from model
 import ExecEnv from exec_env
 import firstLine, checkAllPackages, detectLinuxPkgManager, detectWindowsPkgManager from checker
 import ShellConfigurator from shell_cfg
@@ -327,16 +328,16 @@ func formatDoctorReportJson(rep: DiagnosticReport, plat: str) -> str {
     healthyStr = "false"
     if rep.failed == 0 { healthyStr = "true" }
     sb = StrBuf()
-    sb.append("{\"platform\":\"" + jsonEscape(plat) + "\",\"summary\":{\"passed\":" + str(rep.passed) + ",\"warnings\":" + str(rep.warnings) + ",\"failed\":" + str(rep.failed) + ",\"healthy\":" + healthyStr + "},\"checks\":[")
+    sb.append("{\"platform\":" + json.quote(plat) + ",\"summary\":{\"passed\":" + str(rep.passed) + ",\"warnings\":" + str(rep.warnings) + ",\"failed\":" + str(rep.failed) + ",\"healthy\":" + healthyStr + "},\"checks\":[")
     for i in range(len(rep.rows)) {
         if i > 0 { sb.append(",") }
         r = rep.rows[i]
-        sb.append("{\"section\":\"" + jsonEscape(r.section) + "\",\"status\":\"" + jsonEscape(r.status) + "\",\"label\":\"" + jsonEscape(r.label) + "\",\"detail\":\"" + jsonEscape(r.detail) + "\"}")
+        sb.append("{\"section\":" + json.quote(r.section) + ",\"status\":" + json.quote(r.status) + ",\"label\":" + json.quote(r.label) + ",\"detail\":" + json.quote(r.detail) + "}")
     }
     sb.append("],\"remediations\":[")
     for j in range(len(rep.remediations)) {
         if j > 0 { sb.append(",") }
-        sb.append("\"" + jsonEscape(rep.remediations[j]) + "\"")
+        sb.append(json.quote(rep.remediations[j]))
     }
     sb.append("]}\n")
     return sb.str()

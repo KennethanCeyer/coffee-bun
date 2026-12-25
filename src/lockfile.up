@@ -4,7 +4,7 @@ import file
 import json
 import path
 import time
-import Package, InstallEvent, STATUS_SUCCESS, STATUS_FAILED, STATUS_INSTALLING, jsonEscape from model
+import Package, InstallEvent, STATUS_SUCCESS, STATUS_FAILED, STATUS_INSTALLING from model
 import ExecEnv from exec_env
 import atomicWriteText from shell_cfg
 import computeFileSha256, isValidSha256Hex, installArtifactPackage from artifact
@@ -69,21 +69,21 @@ class BunLockfile {
 func serializeLockfile(lf: BunLockfile) -> str {
     sb = StrBuf()
     sb.append("{\n" +
-        "  \"lockVersion\": \"" + jsonEscape(lf.lockVersion) + "\",\n" +
-        "  \"platform\": \"" + jsonEscape(lf.platform) + "\",\n" +
-        "  \"generatedAt\": \"" + jsonEscape(lf.generatedAt) + "\",\n" +
+        "  \"lockVersion\": " + json.quote(lf.lockVersion) + ",\n" +
+        "  \"platform\": " + json.quote(lf.platform) + ",\n" +
+        "  \"generatedAt\": " + json.quote(lf.generatedAt) + ",\n" +
         "  \"packages\": [\n")
     for i in range(len(lf.entries)) {
         e = lf.entries[i]
         comma = ","
         if i + 1 == len(lf.entries) { comma = "" }
         sb.append("    {\n" +
-            "      \"id\": \"" + jsonEscape(e.id) + "\",\n" +
-            "      \"version\": \"" + jsonEscape(e.version) + "\",\n" +
-            "      \"platform\": \"" + jsonEscape(e.platform) + "\",\n" +
-            "      \"artifactUrl\": \"" + jsonEscape(e.artifactUrl) + "\",\n" +
-            "      \"sha256\": \"" + jsonEscape(e.sha256) + "\",\n" +
-            "      \"installedAt\": \"" + jsonEscape(e.installedAt) + "\"\n" +
+            "      \"id\": " + json.quote(e.id) + ",\n" +
+            "      \"version\": " + json.quote(e.version) + ",\n" +
+            "      \"platform\": " + json.quote(e.platform) + ",\n" +
+            "      \"artifactUrl\": " + json.quote(e.artifactUrl) + ",\n" +
+            "      \"sha256\": " + json.quote(e.sha256) + ",\n" +
+            "      \"installedAt\": " + json.quote(e.installedAt) + "\n" +
             "    }" + comma + "\n")
     }
     sb.append("  ]\n}\n")

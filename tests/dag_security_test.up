@@ -17,7 +17,7 @@ import installPackages, removePackage from installer
 
 func makeSecSandbox(tag: str) -> str {
     root = path.join(file.tempDir(), "cb_sec_" + tag + "_" + str(os.pid()))
-    process.exec("rm -rf " + shellQuote(root))
+    _ = file.removeAll(root)
     file.mkdirAll(root)
     return root
 }
@@ -151,7 +151,7 @@ test "dependency DAG topological ordering, cycle path detection, conflicts_with,
     evNothing = removePackage(env, allPkgs, pLibB, true, false)
     assertEq(evNothing.status, STATUS_SKIPPED)
 
-    process.exec("rm -rf " + shellQuote(root))
+    _ = file.removeAll(root)
 }
 
 test "Tar-Slip and Zip-Slip path traversal defense blocks malicious archives and allows safe archives" {
@@ -339,7 +339,7 @@ test "Tar-Slip and Zip-Slip path traversal defense blocks malicious archives and
         }
     }
 
-    process.exec("rm -rf " + shellQuote(root))
+    _ = file.removeAll(root)
 }
 
 test "external catalog/default-catalog.yaml parses with zero diagnostics and matches built-in catalog 100%" {

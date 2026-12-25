@@ -1,8 +1,9 @@
 ##! Top-level CLI subcommand router delegating to modular command handler units.
 
 import io
+import json
 import term
-import BUN_VERSION, jsonEscape from model
+import BUN_VERSION from model
 import ExecEnv from exec_env
 import loadEffectiveCatalog from yaml_config
 import checkAllPackages from checker
@@ -26,7 +27,7 @@ func cmdDispatchWithEnv(args: List<str>, env: ExecEnv, allowTui: bool) -> int {
     }
     if parsed.versionFlag || parsed.subcmd == "version" {
         if parsed.jsonFlag {
-            io.print("{\"version\":\"" + jsonEscape(BUN_VERSION) + "\",\"platform\":\"" + jsonEscape(env.plat) + "\",\"runtime\":\"up\"}\n")
+            io.print("{\"version\":" + json.quote(BUN_VERSION) + ",\"platform\":" + json.quote(env.plat) + ",\"runtime\":\"up\"}\n")
         } else {
             io.print("\n" + renderAsciiHeader() + "\n\n")
             io.print("  Coffee Bun v" + BUN_VERSION + " (" + env.plat + ", built in up)\n\n")

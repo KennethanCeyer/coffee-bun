@@ -2,8 +2,9 @@
 
 import file
 import io
+import json
 import term
-import Package, InstallEvent, STATUS_FAILED, jsonEscape from model
+import Package, InstallEvent, STATUS_FAILED from model
 import ExecEnv from exec_env
 import Catalog, findUnknownTargets, selectCandidatePackagesForCheck, selectInstallTargets, selectOutdatedUpdateTargets from registry
 import checkAllPackages from checker
@@ -17,7 +18,7 @@ import renderAsciiHeader, formatInstallEvents, formatInstallEventsJson from ui
 func printUnknownTargetError(unknown: List<str>, pkgs: List<Package>, jsonMode: bool) {
     sugg = suggestPackageTarget(unknown[0], pkgs)
     if jsonMode {
-        io.print("{\"ok\":false,\"error\":\"Unknown package or category: " + jsonEscape(unknown.join(", ")) + "\",\"suggestion\":\"" + jsonEscape(sugg) + "\"}\n")
+        io.print("{\"ok\":false,\"error\":" + json.quote("Unknown package or category: " + unknown.join(", ")) + ",\"suggestion\":" + json.quote(sugg) + "}\n")
         return
     }
     if sugg != "" {
@@ -45,7 +46,7 @@ func handleInstallCmd(parsed: ParsedCli, env: ExecEnv, cat: Catalog) -> int {
     dag = resolveDependencyDag(cat.packages, targets, true)
     if !dag.isOk() {
         if parsed.jsonFlag {
-            io.print("{\"action\":\"install\",\"ok\":false,\"errors\":[\"" + jsonEscape(dag.errors.join("; ")) + "\"],\"conflicts\":[\"" + jsonEscape(dag.conflicts.join("; ")) + "\"]}\n")
+            io.print("{\"action\":\"install\",\"ok\":false,\"errors\":[" + json.quote(dag.errors.join("; ")) + "],\"conflicts\":[" + json.quote(dag.conflicts.join("; ")) + "]}\n")
         } else {
             for ei in range(len(dag.errors)) { io.print("  " + term.red("[FAIL]") + " " + dag.errors[ei] + "\n") }
             for ci in range(len(dag.conflicts)) { io.print("  " + term.red("[FAIL]") + " " + dag.conflicts[ci] + "\n") }
@@ -186,7 +187,7 @@ func handleLockCmd(parsed: ParsedCli, env: ExecEnv, cat: Catalog) -> int {
         writeLockfile(lockPath, lf)
     }
     if parsed.jsonFlag {
-        io.print("{\"action\":\"lock\",\"ok\":true,\"lockfile\":\"" + jsonEscape(lockPath) + "\",\"entries\":" + str(len(lf.entries)) + "}\n")
+        io.print("{\"action\":\"lock\",\"ok\":true,\"lockfile\":" + json.quote(lockPath) + ",\"entries\":" + str(len(lf.entries)) + "}\n")
     } else {
         io.print("  " + term.green("[OK]") + " Locked " + str(len(lf.entries)) + " package(s) -> " + lockPath + "\n")
     }
@@ -199,7 +200,7 @@ func handleSyncCmd(parsed: ParsedCli, env: ExecEnv, cat: Catalog) -> int {
     if lockPath == "" { lockPath = defaultLockfilePath(env.workDir) }
     if !file.exists(lockPath) {
         if parsed.jsonFlag {
-            io.print("{\"action\":\"sync\",\"ok\":false,\"error\":\"Lockfile not found: " + jsonEscape(lockPath) + "\"}\n")
+            io.print("{\"action\":\"sync\",\"ok\":false,\"error\":" + json.quote("Lockfile not found: " + lockPath) + "}\n")
         } else {
             io.print("  " + term.red("[FAIL]") + " Lockfile not found: " + lockPath + " (run `bun lock` first)\n")
         }
@@ -246,7 +247,7 @@ func handleCleanupCmd(parsed: ParsedCli, env: ExecEnv, cat: Catalog) -> int {
         sb.append("{\"action\":\"cleanup\",\"dryRun\":" + dryStr + ",\"removedCount\":" + str(len(rep.removedPaths)) + ",\"bytesReclaimed\":" + str(rep.bytesReclaimed) + ",\"paths\":[")
         for i in range(len(rep.removedPaths)) {
             if i > 0 { sb.append(",") }
-            sb.append("\"" + jsonEscape(rep.removedPaths[i]) + "\"")
+            sb.append(json.quote(rep.removedPaths[i]))
         }
         sb.append("]}\n")
         io.print(sb.str())

@@ -1,8 +1,9 @@
 ##! Coffee Bun 6-line ASCII banner, status tables, JSON serializers, and progress formatting.
 
+import json
 import strings
 import term
-import BUN_VERSION, Package, CheckSummary, InstallEvent, STATUS_SUCCESS, STATUS_FAILED, STATUS_WAITING_ACTION, subStr, jsonEscape from model
+import BUN_VERSION, Package, CheckSummary, InstallEvent, STATUS_SUCCESS, STATUS_FAILED, STATUS_WAITING_ACTION, subStr from model
 
 ## Resolves whether ANSI colors should be enabled respecting --no-color, --color, NO_COLOR, TERM=dumb, and TTY status.
 func resolveColorPreference(rawArgs: List<str>, noColorEnv: str, termEnv: str, stdoutIsTty: bool) -> bool {
@@ -161,7 +162,7 @@ func filterCheckPackages(pkgs: List<Package>, onlyMissing: bool, onlyOutdated: b
 ## Renders a machine-readable JSON status report for `bun check --json`.
 func renderCheckJson(pkgs: List<Package>, sum: CheckSummary, plat: str, configPath: str) -> str {
     sb = StrBuf()
-    sb.append("{\"platform\":\"" + jsonEscape(plat) + "\",\"configPath\":\"" + jsonEscape(configPath) + "\",\"summary\":{\"total\":" + str(sum.total) + ",\"installed\":" + str(sum.installed) + ",\"outdated\":" + str(sum.outdated) + ",\"missing\":" + str(sum.missing) + "},\"packages\":[")
+    sb.append("{\"platform\":" + json.quote(plat) + ",\"configPath\":" + json.quote(configPath) + ",\"summary\":{\"total\":" + str(sum.total) + ",\"installed\":" + str(sum.installed) + ",\"outdated\":" + str(sum.outdated) + ",\"missing\":" + str(sum.missing) + "},\"packages\":[")
     for i in range(len(pkgs)) {
         if i > 0 { sb.append(",") }
         p = pkgs[i]
@@ -169,7 +170,7 @@ func renderCheckJson(pkgs: List<Package>, sum: CheckSummary, plat: str, configPa
         if p.installed { instStr = "true" }
         outdStr = "false"
         if p.outdated { outdStr = "true" }
-        sb.append("{\"id\":\"" + jsonEscape(p.id) + "\",\"name\":\"" + jsonEscape(p.name) + "\",\"category\":\"" + jsonEscape(p.category) + "\",\"installed\":" + instStr + ",\"outdated\":" + outdStr + ",\"version\":\"" + jsonEscape(p.version) + "\",\"latestVersion\":\"" + jsonEscape(p.latestVersion) + "\",\"pinnedVersion\":\"" + jsonEscape(p.pinnedVersion) + "\"}")
+        sb.append("{\"id\":" + json.quote(p.id) + ",\"name\":" + json.quote(p.name) + ",\"category\":" + json.quote(p.category) + ",\"installed\":" + instStr + ",\"outdated\":" + outdStr + ",\"version\":" + json.quote(p.version) + ",\"latestVersion\":" + json.quote(p.latestVersion) + ",\"pinnedVersion\":" + json.quote(p.pinnedVersion) + "}")
     }
     sb.append("]}\n")
     return sb.str()
@@ -178,11 +179,11 @@ func renderCheckJson(pkgs: List<Package>, sum: CheckSummary, plat: str, configPa
 ## Renders a machine-readable JSON outdated packages report for `bun outdated --json`.
 func renderOutdatedJson(outdatedPkgs: List<Package>, plat: str, configPath: str) -> str {
     sb = StrBuf()
-    sb.append("{\"platform\":\"" + jsonEscape(plat) + "\",\"configPath\":\"" + jsonEscape(configPath) + "\",\"outdatedCount\":" + str(len(outdatedPkgs)) + ",\"packages\":[")
+    sb.append("{\"platform\":" + json.quote(plat) + ",\"configPath\":" + json.quote(configPath) + ",\"outdatedCount\":" + str(len(outdatedPkgs)) + ",\"packages\":[")
     for i in range(len(outdatedPkgs)) {
         if i > 0 { sb.append(",") }
         p = outdatedPkgs[i]
-        sb.append("{\"id\":\"" + jsonEscape(p.id) + "\",\"name\":\"" + jsonEscape(p.name) + "\",\"category\":\"" + jsonEscape(p.category) + "\",\"currentVersion\":\"" + jsonEscape(p.version) + "\",\"latestVersion\":\"" + jsonEscape(p.latestVersion) + "\",\"pinnedVersion\":\"" + jsonEscape(p.pinnedVersion) + "\"}")
+        sb.append("{\"id\":" + json.quote(p.id) + ",\"name\":" + json.quote(p.name) + ",\"category\":" + json.quote(p.category) + ",\"currentVersion\":" + json.quote(p.version) + ",\"latestVersion\":" + json.quote(p.latestVersion) + ",\"pinnedVersion\":" + json.quote(p.pinnedVersion) + "}")
     }
     sb.append("]}\n")
     return sb.str()
@@ -193,7 +194,7 @@ func renderStatusJson(pkgs: List<Package>, sum: CheckSummary, plat: str, configP
     sb = StrBuf()
     brewInstStr = "false"
     if brewInstalled { brewInstStr = "true" }
-    sb.append("{\"version\":\"" + jsonEscape(BUN_VERSION) + "\",\"platform\":\"" + jsonEscape(plat) + "\",\"configPath\":\"" + jsonEscape(configPath) + "\",\"summary\":{\"total\":" + str(sum.total) + ",\"installed\":" + str(sum.installed) + ",\"outdated\":" + str(sum.outdated) + ",\"missing\":" + str(sum.missing) + "},\"brew\":{\"installed\":" + brewInstStr + ",\"version\":\"" + jsonEscape(brewVersion) + "\",\"prefix\":\"" + jsonEscape(brewPrefix) + "\"},\"packages\":[")
+    sb.append("{\"version\":" + json.quote(BUN_VERSION) + ",\"platform\":" + json.quote(plat) + ",\"configPath\":" + json.quote(configPath) + ",\"summary\":{\"total\":" + str(sum.total) + ",\"installed\":" + str(sum.installed) + ",\"outdated\":" + str(sum.outdated) + ",\"missing\":" + str(sum.missing) + "},\"brew\":{\"installed\":" + brewInstStr + ",\"version\":" + json.quote(brewVersion) + ",\"prefix\":" + json.quote(brewPrefix) + "},\"packages\":[")
     for i in range(len(pkgs)) {
         if i > 0 { sb.append(",") }
         p = pkgs[i]
@@ -201,7 +202,7 @@ func renderStatusJson(pkgs: List<Package>, sum: CheckSummary, plat: str, configP
         if p.installed { instStr = "true" }
         outdStr = "false"
         if p.outdated { outdStr = "true" }
-        sb.append("{\"id\":\"" + jsonEscape(p.id) + "\",\"name\":\"" + jsonEscape(p.name) + "\",\"installed\":" + instStr + ",\"outdated\":" + outdStr + ",\"version\":\"" + jsonEscape(p.version) + "\",\"latestVersion\":\"" + jsonEscape(p.latestVersion) + "\",\"pinnedVersion\":\"" + jsonEscape(p.pinnedVersion) + "\"}")
+        sb.append("{\"id\":" + json.quote(p.id) + ",\"name\":" + json.quote(p.name) + ",\"installed\":" + instStr + ",\"outdated\":" + outdStr + ",\"version\":" + json.quote(p.version) + ",\"latestVersion\":" + json.quote(p.latestVersion) + ",\"pinnedVersion\":" + json.quote(p.pinnedVersion) + "}")
     }
     sb.append("]}\n")
     return sb.str()
@@ -240,11 +241,11 @@ func formatInstallEventsJson(action: str, events: List<InstallEvent>, dryRun: bo
     okStr = "false"
     if fails == 0 { okStr = "true" }
     sb = StrBuf()
-    sb.append("{\"action\":\"" + jsonEscape(action) + "\",\"dryRun\":" + dryStr + ",\"ok\":" + okStr + ",\"failedCount\":" + str(fails) + ",\"events\":[")
+    sb.append("{\"action\":" + json.quote(action) + ",\"dryRun\":" + dryStr + ",\"ok\":" + okStr + ",\"failedCount\":" + str(fails) + ",\"events\":[")
     for i in range(len(events)) {
         if i > 0 { sb.append(",") }
         ev = events[i]
-        sb.append("{\"packageId\":\"" + jsonEscape(ev.packageId) + "\",\"name\":\"" + jsonEscape(ev.name) + "\",\"status\":\"" + jsonEscape(ev.status) + "\",\"message\":\"" + jsonEscape(ev.message) + "\"}")
+        sb.append("{\"packageId\":" + json.quote(ev.packageId) + ",\"name\":" + json.quote(ev.name) + ",\"status\":" + json.quote(ev.status) + ",\"message\":" + json.quote(ev.message) + "}")
     }
     sb.append("]}\n")
     return sb.str()
