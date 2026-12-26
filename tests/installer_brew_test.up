@@ -3,6 +3,7 @@
 import os
 import file
 import path
+import process
 import term
 import BUN_VERSION, CAT_SYSTEM, CAT_TERMINAL, CAT_CLI_TOOLS, CAT_APPS, TYPE_BREW_FORMULA, TYPE_BREW_CASK, TYPE_GIT_REPO, TYPE_FONT, TYPE_VIM_RUNTIME, TYPE_CUSTOM, TYPE_SCRIPT, STATUS_SUCCESS, STATUS_FAILED, STATUS_WAITING_ACTION, STATUS_SKIPPED, Package, Hooks from model
 import allDefaultGroups, allDefaultPackages, filterCatalogForOs from registry
@@ -258,5 +259,29 @@ test "Homebrew formula generation, Brewfile export, environment status, and sync
     smallPkgs.push(p2)
     macBrew.setMockCmd("brew install zoxide", 0, "ok")
     assertEq(syncBrewPackages(macBrew, smallPkgs), 1)
+
+    # Live direct-argv git clone & pull execution (zero shell)
+    srcRepo = path.join(brewRoot, "src-repo")
+    cloneDst = path.join(brewRoot, "cloned-repo")
+    file.mkdirAll(srcRepo)
+    assertTrue(process.run(["git", "-C", srcRepo, "init", "-q"]).ok())
+    assertTrue(process.run(["git", "-C", srcRepo, "config", "user.name", "test"]).ok())
+    assertTrue(process.run(["git", "-C", srcRepo, "config", "user.email", "test@local"]).ok())
+    file.writeAll(path.join(srcRepo, "README.md"), "hello\n")
+    assertTrue(process.run(["git", "-C", srcRepo, "add", "README.md"]).ok())
+    assertTrue(process.run(["git", "-C", srcRepo, "commit", "-q", "-m", "init"]).ok())
+    liveEnv = ExecEnv("linux", brewRoot, brewRoot)
+    pLiveGit = Package("live-git", "Live Git", "d", CAT_TERMINAL, TYPE_GIT_REPO)
+    pLiveGit.gitUrl = srcRepo
+    pLiveGit.installPath = cloneDst
+    evClone = installPackage(liveEnv, pLiveGit)
+    assertEq(evClone.status, STATUS_SUCCESS)
+    assertTrue(file.exists(path.join(cloneDst, "README.md")))
+    updList = List<Package>()
+    updList.push(pLiveGit)
+    evsPull = updatePackages(liveEnv, updList)
+    assertEq(len(evsPull), 1)
+    assertEq(evsPull[0].status, STATUS_SUCCESS)
+
     _ = file.removeAll(brewRoot)
 }

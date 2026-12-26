@@ -1,5 +1,6 @@
 ##! Secure artifact downloader with retry/resume, mandatory SHA-256 verification, Tar/Zip-Slip defense, and parallel worker pool.
 
+import compress
 import crypto
 import file
 import http
@@ -98,49 +99,107 @@ func validateArchiveListing(entries: List<str>) -> str {
     return ""
 }
 
+func tarHeaderStr(b: Bytes, off: int, maxLen: int) -> str {
+    sb = StrBuf()
+    for i in range(maxLen) {
+        c = b.get(off + i)
+        if c == 0 { break }
+        sb.appendByte(byte(c))
+    }
+    return sb.str().trim()
+}
+
+func tarHeaderOctal(b: Bytes, off: int, maxLen: int) -> int {
+    val = 0
+    for i in range(maxLen) {
+        c = b.get(off + i)
+        if c == 0 || c == 32 {
+            if val > 0 { break }
+            continue
+        }
+        if c >= 48 && c <= 55 {
+            val = val * 8 + (c - 48)
+        }
+    }
+    return val
+}
+
+func readTarBytes(archivePath: str) -> Bytes {
+    raw = file.readBytes(archivePath)
+    if raw.len() == 0 { return raw }
+    low = archivePath.toLower()
+    if low.endsWith(".tar.gz") || low.endsWith(".tgz") {
+        try {
+            return compress.gzipDecompress(raw)
+        } catch _ {
+            return raw.slice(0, 0)
+        }
+    }
+    return raw
+}
+
+func inspectTarSymlinks(tarBytes: Bytes) -> str {
+    tLen = tarBytes.len()
+    off = 0
+    while off + 512 <= tLen {
+        if tarBytes.get(off) == 0 { break }
+        typeflag = tarBytes.get(off + 156)
+        if typeflag == 50 || typeflag == 49 {
+            target = tarHeaderStr(tarBytes, off + 157, 100)
+            tErr = validateArchiveEntryPath(target)
+            if tErr != "" {
+                return "Unsafe symlink target in tar archive: " + tErr
+            }
+        }
+        sz = tarHeaderOctal(tarBytes, off + 124, 12)
+        off = off + 512 + ((sz + 511) / 512) * 512
+    }
+    return ""
+}
+
 ## Inspects a tar archive's member paths and symlink targets before extraction.
 func inspectTarSafety(archivePath: str, plat: str) -> str {
     _ = plat
-    res = process.run(["tar", "-tf", archivePath], "", "", 15000)
-    if !res.ok() {
+    if archivePath.toLower().endsWith(".tar.xz") {
+        res = process.run(["tar", "-tf", archivePath], "", "", 15000)
+        if !res.ok() { return "Failed to inspect tar archive: " + archivePath }
+        return validateArchiveListing(res.stdout().replace("\r\n", "\n").split("\n"))
+    }
+    tarBytes = readTarBytes(archivePath)
+    if tarBytes.len() < 512 {
         return "Failed to inspect tar archive: " + archivePath
     }
-    lines = res.stdout().replace("\r\n", "\n").split("\n")
-    err = validateArchiveListing(lines)
-    if err != "" { return err }
-
-    # Also inspect verbose tar output to catch symlink targets escaping extraction root
-    vres = process.run(["tar", "-tvf", archivePath], "", "", 15000)
-    if vres.ok() {
-        vlines = vres.stdout().replace("\r\n", "\n").split("\n")
-        for i in range(len(vlines)) {
-            vl = vlines[i]
-            arrow = vl.indexOf(" -> ")
-            if arrow >= 0 {
-                target = subStr(vl, arrow + 4, len(vl)).trim()
-                tErr = validateArchiveEntryPath(target)
-                if tErr != "" {
-                    return "Unsafe symlink target in tar archive: " + tErr
-                }
-            }
-        }
+    entries = List<str>()
+    try {
+        entries = compress.tarList(tarBytes)
+    } catch _ {
+        return "Failed to inspect tar archive: " + archivePath
     }
-    return ""
+    if len(entries) == 0 {
+        return "Failed to inspect tar archive: " + archivePath
+    }
+    err = validateArchiveListing(entries)
+    if err != "" { return err }
+    return inspectTarSymlinks(tarBytes)
 }
 
 ## Inspects a zip archive's member paths before extraction.
 func inspectZipSafety(archivePath: str, plat: str) -> str {
     _ = plat
-    argv = ["unzip", "-Z1", archivePath]
-    if os.lookPath("unzip") == "" {
-        argv = ["python3", "-c", "import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); print('\\n'.join(z.namelist()))", archivePath]
-    }
-    res = process.run(argv, "", "", 15000)
-    if !res.ok() {
+    zipBytes = file.readBytes(archivePath)
+    if zipBytes.len() < 22 {
         return "Failed to inspect zip archive: " + archivePath
     }
-    lines = res.stdout().replace("\r\n", "\n").split("\n")
-    return validateArchiveListing(lines)
+    entries = List<str>()
+    try {
+        entries = compress.zipList(zipBytes)
+    } catch _ {
+        return "Failed to inspect zip archive: " + archivePath
+    }
+    if len(entries) == 0 {
+        return "Failed to inspect zip archive: " + archivePath
+    }
+    return validateArchiveListing(entries)
 }
 
 ## Inspects a tar or zip archive for path traversal before extraction; returns `""` if safe.
@@ -246,23 +305,55 @@ func findExtractedBinary(stageDir: str, binName: str) -> str {
     return ""
 }
 
+func extractNativeEntries(data: Bytes, entries: List<str>, isZip: bool, stageDir: str) -> str {
+    for i in range(len(entries)) {
+        entry = entries[i]
+        if entry == "" || entry.endsWith("/") { continue }
+        sErr = validateArchiveEntryPath(entry)
+        if sErr != "" { return sErr }
+        clean = entry.replace("\\", "/")
+        while clean.startsWith("./") {
+            clean = clean.readN(2, len(clean) - 2).toStr()
+        }
+        outPath = path.join(stageDir, clean)
+        parent = path.dir(outPath)
+        if parent != "" && parent != "." { file.mkdirAll(parent) }
+        content = data
+        try {
+            if isZip { content = compress.zipExtract(data, entry) }
+            else { content = compress.tarExtract(data, entry) }
+        } catch _ {
+            return "Failed to extract archive entry: " + entry
+        }
+        if file.writeBytes(outPath, content) < 0 {
+            return "Failed to write extracted archive entry: " + entry
+        }
+    }
+    return ""
+}
+
 func extractVerifiedArchive(archivePath: str, stageDir: str, plat: str) -> str {
     _ = plat
     file.mkdirAll(stageDir)
     low = archivePath.toLower()
-    if low.endsWith(".tar.gz") || low.endsWith(".tgz") || low.endsWith(".tar") || low.endsWith(".tar.xz") {
+    if low.endsWith(".tar.xz") {
         tRes = process.run(["tar", "-xf", archivePath, "-C", stageDir])
         if !tRes.ok() { return "Failed to extract tar archive (exit " + str(tRes.code()) + ")" }
         return ""
     }
+    if low.endsWith(".tar.gz") || low.endsWith(".tgz") || low.endsWith(".tar") {
+        tarBytes = readTarBytes(archivePath)
+        entries = List<str>()
+        try { entries = compress.tarList(tarBytes) } catch _ {}
+        if len(entries) == 0 { return "Failed to extract tar archive: empty or corrupt archive" }
+        return extractNativeEntries(tarBytes, entries, false, stageDir)
+    }
     if low.endsWith(".zip") {
-        argv = ["unzip", "-q", "-o", archivePath, "-d", stageDir]
-        if os.lookPath("unzip") == "" {
-            argv = ["python3", "-c", "import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])", archivePath, stageDir]
-        }
-        zRes = process.run(argv)
-        if !zRes.ok() { return "Failed to extract zip archive (exit " + str(zRes.code()) + ")" }
-        return ""
+        zipBytes = file.readBytes(archivePath)
+        entries = List<str>()
+        try { entries = compress.zipList(zipBytes) } catch _ {}
+        if len(entries) == 0 { return "Failed to extract zip archive: empty or corrupt archive" }
+        return extractNativeEntries(zipBytes, entries, true, stageDir)
     }
     return ""
 }

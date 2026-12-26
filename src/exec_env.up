@@ -52,12 +52,32 @@ func parseCapturedJson(raw: str) -> CmdResult {
     return CmdResult(0, raw.trim())
 }
 
-## Pure, thread-safe single-invocation live command capture returning a structured CmdResult via native `process.run`.
-func runCaptureOnceLive(plat: str, cmd: str, timeoutSec: int) -> CmdResult {
+## Pure, thread-safe direct-argv live command capture via native `process.run` (zero shell).
+func runCaptureArgvLive(argv: List<str>, cwd: str, timeoutSec: int) -> CmdResult {
     timeoutMs = 0
     if timeoutSec > 0 {
         timeoutMs = timeoutSec * 1000
     }
+    res = process.run(argv, cwd, "", timeoutMs)
+    out = res.stdout().trim()
+    if len(argv) >= 2 && argv[0] == "java" && argv[1] == "-version" && out == "" {
+        out = res.stderr().trim()
+    }
+    rc = res.code()
+    if res.timedOut() && rc == 0 {
+        rc = 124
+    }
+    return CmdResult(rc, out)
+}
+
+## Pure, Sendable-return direct-argv live command capture usable inside `UpFlow<str>` workers (Unit-Separator packed argv).
+func runCaptureArgvJsonLive(packedArgv: str, cwd: str, timeoutSec: int) -> str {
+    res = runCaptureArgvLive(packedArgv.split("\x1f"), cwd, timeoutSec)
+    return "{\"rc\":" + str(res.exitCode) + ",\"out\":" + json.quote(res.output) + "}"
+}
+
+## Pure, thread-safe single-invocation live command capture returning a structured CmdResult via native `process.run`.
+func runCaptureOnceLive(plat: str, cmd: str, timeoutSec: int) -> CmdResult {
     argv = List<str>()
     if plat == "windows" {
         argv.push("cmd")
@@ -68,16 +88,11 @@ func runCaptureOnceLive(plat: str, cmd: str, timeoutSec: int) -> CmdResult {
         argv.push("-c")
         argv.push(cmd)
     }
-    res = process.run(argv, "", "", timeoutMs)
-    out = res.stdout().trim()
-    if cmd == "java -version" && out == "" {
-        out = res.stderr().trim()
+    res = runCaptureArgvLive(argv, "", timeoutSec)
+    if cmd == "java -version" && res.output == "" {
+        return runCaptureArgvLive(["java", "-version"], "", timeoutSec)
     }
-    rc = res.code()
-    if res.timedOut() && rc == 0 {
-        rc = 124
-    }
-    return CmdResult(rc, out)
+    return res
 }
 
 ## Pure, Sendable-return single-invocation live command capture usable inside `UpFlow<str>` workers.
@@ -219,6 +234,26 @@ class ExecEnv {
         }
         this.executedCmds.push(cmd)
         return runCaptureOnceLive(this.plat, cmd, timeoutSec)
+    }
+
+    ## Executes a direct-argv command with an optional timeout budget (zero shell on live hosts).
+    func captureArgvTimed(argv: List<str>, cwd: str, mockKey: str, timeoutSec: int) -> CmdResult {
+        if this.mockMode {
+            return this.capture(mockKey)
+        }
+        this.executedCmds.push(mockKey)
+        return runCaptureArgvLive(argv, cwd, timeoutSec)
+    }
+
+    ## Executes a direct-argv command returning only its exit code (zero shell on live hosts).
+    func runArgv(argv: List<str>, cwd: str, mockKey: str) -> int {
+        if this.mockMode {
+            return this.run(mockKey)
+        }
+        this.executedCmds.push(mockKey)
+        rc = process.run(argv, cwd, "", 0).code()
+        this.invalidateCache()
+        return rc
     }
 
     ## Executes a command returning only its exit code and invalidates PATH cache.

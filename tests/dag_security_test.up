@@ -4,6 +4,8 @@ import os
 import file
 import path
 import process
+import bytes
+import compress
 import term
 import CAT_CLI_TOOLS, TYPE_SCRIPT, TYPE_ARTIFACT, STATUS_SUCCESS, STATUS_FAILED, STATUS_INSTALLING, STATUS_SKIPPED, Package, PackageGroup, Hooks, shellQuote from model
 import allDefaultGroups, allDefaultPackages from registry
@@ -11,7 +13,7 @@ import parseBunYamlWithSource from config_parser
 import serializeCatalogYaml from config_serialize
 import validateCatalog from catalog_validator
 import resolveDependencyDag, findReverseDependencies from dag
-import isValidSha256Hex, computeFileSha256, verifyFileSha256, validateArchiveEntryPath, validateArchiveListing, inspectArchiveSafety, downloadArtifactFile, downloadArtifactsParallel, installArtifactPackage from artifact
+import isValidSha256Hex, computeFileSha256, verifyFileSha256, validateArchiveEntryPath, validateArchiveListing, inspectArchiveSafety, extractVerifiedArchive, downloadArtifactFile, downloadArtifactsParallel, installArtifactPackage from artifact
 import ExecEnv from exec_env
 import installPackages, removePackage from installer
 
@@ -304,9 +306,20 @@ test "Tar-Slip and Zip-Slip path traversal defense blocks malicious archives and
     corruptTar = path.join(root, "corrupt.tar.gz")
     file.writeAll(corruptTar, "not-a-tarball")
     assertTrue(inspectArchiveSafety(corruptTar, "linux").contains("Failed to inspect tar"))
+    assertTrue(extractVerifiedArchive(corruptTar, path.join(root, "bad-tar-out"), "linux").contains("Failed to extract tar"))
     corruptZip = path.join(root, "corrupt.zip")
     file.writeAll(corruptZip, "not-a-zip")
     assertTrue(inspectArchiveSafety(corruptZip, "linux").contains("Failed to inspect zip"))
+    assertTrue(extractVerifiedArchive(corruptZip, path.join(root, "bad-zip-out"), "linux").contains("Failed to extract zip"))
+    # Plain .tar with leading ./ entry, unknown extension, and corrupt extraction paths
+    plainTar = path.join(root, "plain.tar")
+    file.writeBytes(plainTar, compress.tarPack(["./bin/plaint"], [bytes.fromStr("plain-ok")]))
+    assertEq(inspectArchiveSafety(plainTar, "linux"), "")
+    assertEq(extractVerifiedArchive(plainTar, path.join(root, "plain-out"), "linux"), "")
+    assertEq(file.readAll(path.join(root, "plain-out/bin/plaint")), "plain-ok")
+    assertEq(inspectArchiveSafety(path.join(root, "plain.bin"), "linux"), "")
+    assertEq(extractVerifiedArchive(path.join(root, "plain.bin"), path.join(root, "bin-out"), "linux"), "")
+    assertTrue(extractVerifiedArchive(badZip, path.join(root, "evil-zip-out"), "linux").contains("Parent directory traversal"))
     assertEq(computeFileSha256(path.join(root, "nope.bin"), "linux"), "")
     assertTrue(downloadArtifactFile("http://127.0.0.1:1/unreachable.bin", path.join(root, "u.bin"), "linux").contains("Download failed"))
 

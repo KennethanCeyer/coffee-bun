@@ -3,7 +3,7 @@
 import json
 import path
 import Package, CheckSummary, TYPE_BREW_FORMULA, TYPE_BREW_CASK, TYPE_GIT_REPO, TYPE_FONT, TYPE_ITERM_CONFIG, TYPE_VIM_RUNTIME, TYPE_CUSTOM, shellQuote from model
-import ExecEnv, CmdResult, runCaptureJsonLive, parseCapturedJson from exec_env
+import ExecEnv, CmdResult, runCaptureJsonLive, runCaptureArgvJsonLive, parseCapturedJson from exec_env
 
 const PROBE_BATCH_SIZE = 8
 const PROBE_TIMEOUT_FAST = 2
@@ -150,11 +150,19 @@ func detectWindowsPkgManager(env: ExecEnv) -> str {
     return ""
 }
 
+## Returns the direct argv for probing a binary's version on PATH.
+func versionProbeArgv(binName: str) -> List<str> {
+    if binName == "" { return List<str>() }
+    if binName == "go" { return ["go", "version"] }
+    if binName == "java" { return ["java", "-version"] }
+    return [binName, "--version"]
+}
+
 ## Extracts a concise version string from a binary on PATH.
 func probeBinaryVersion(env: ExecEnv, binName: str) -> str {
     if binName == "" { return "" }
     cmd = versionProbeCmd(binName)
-    res = env.captureTimed(cmd, PROBE_TIMEOUT_FAST)
+    res = env.captureArgvTimed(versionProbeArgv(binName), "", cmd, PROBE_TIMEOUT_FAST)
     return normalizeVersionLine(res.output)
 }
 
@@ -231,22 +239,22 @@ func checkPackage(env: ExecEnv, pkg: Package, brewOutdated: Map<str, OutdatedEnt
 
     # 3. Special macOS / cross-platform IDs
     if pkg.id == "xcode-select" {
-        applyCheckProbeResult(pkg, "xcode", env.captureTimed("xcode-select -p", PROBE_TIMEOUT_FAST))
+        applyCheckProbeResult(pkg, "xcode", env.captureArgvTimed(["xcode-select", "-p"], "", "xcode-select -p", PROBE_TIMEOUT_FAST))
         return
     }
 
     if pkg.id == "iterm2-font-config" {
-        applyCheckProbeResult(pkg, "iterm_font", env.captureTimed("defaults read com.googlecode.iterm2 \"New Bookmarks\"", PROBE_TIMEOUT_FAST))
+        applyCheckProbeResult(pkg, "iterm_font", env.captureArgvTimed(["defaults", "read", "com.googlecode.iterm2", "New Bookmarks"], "", "defaults read com.googlecode.iterm2 \"New Bookmarks\"", PROBE_TIMEOUT_FAST))
         return
     }
 
     if pkg.id == "brogrammer-theme" {
-        applyCheckProbeResult(pkg, "brogrammer", env.captureTimed("defaults read com.googlecode.iterm2 \"Custom Color Presets\"", PROBE_TIMEOUT_FAST))
+        applyCheckProbeResult(pkg, "brogrammer", env.captureArgvTimed(["defaults", "read", "com.googlecode.iterm2", "Custom Color Presets"], "", "defaults read com.googlecode.iterm2 \"Custom Color Presets\"", PROBE_TIMEOUT_FAST))
         return
     }
 
     if pkg.id == "chrome-default" {
-        applyCheckProbeResult(pkg, "chrome_def", env.captureTimed("defaults read com.apple.LaunchServices/com.apple.launchservices.secure LSHandlers", PROBE_TIMEOUT_FAST))
+        applyCheckProbeResult(pkg, "chrome_def", env.captureArgvTimed(["defaults", "read", "com.apple.LaunchServices/com.apple.launchservices.secure", "LSHandlers"], "", "defaults read com.apple.LaunchServices/com.apple.launchservices.secure LSHandlers", PROBE_TIMEOUT_FAST))
         return
     }
 
@@ -263,7 +271,7 @@ func checkPackage(env: ExecEnv, pkg: Package, brewOutdated: Map<str, OutdatedEnt
     if pkg.pkgType == TYPE_GIT_REPO || pkg.pkgType == TYPE_VIM_RUNTIME || pkg.id == "oh-my-zsh" {
         if pkg.installPath != "" && env.dirExists(pkg.installPath) {
             pkg.installed = true
-            rev = env.captureTimed("git -C " + shellQuote(pkg.installPath) + " rev-parse --short HEAD", PROBE_TIMEOUT_FAST)
+            rev = env.captureArgvTimed(["git", "-C", pkg.installPath, "rev-parse", "--short", "HEAD"], "", "git -C " + shellQuote(pkg.installPath) + " rev-parse --short HEAD", PROBE_TIMEOUT_FAST)
             applyCheckProbeResult(pkg, "git_rev", rev)
         }
         return
@@ -284,7 +292,7 @@ func checkPackage(env: ExecEnv, pkg: Package, brewOutdated: Map<str, OutdatedEnt
             localArtBin = path.join(env.homeDir, ".local/bin/" + pkg.binaryName)
             if env.pathExists(localArtBin) {
                 pkg.installed = true
-                pkg.version = normalizeVersionLine(env.captureTimed(shellQuote(localArtBin) + " --version", PROBE_TIMEOUT_FAST).output)
+                pkg.version = normalizeVersionLine(env.captureArgvTimed([localArtBin, "--version"], "", shellQuote(localArtBin) + " --version", PROBE_TIMEOUT_FAST).output)
             }
         }
     }
@@ -310,8 +318,8 @@ func summarizePackages(pkgs: List<Package>) -> CheckSummary {
     return summary
 }
 
-## Executes live probe commands concurrently in bounded `UpFlow<str>` waves.
-func runLiveProbesParallel(plat: str, cmds: List<str>, timeouts: List<int>) -> List<CmdResult> {
+## Executes live probe tasks concurrently in bounded `UpFlow<str>` waves, preferring direct argv over shell.
+func runLiveProbesWithArgvParallel(plat: str, argvs: List<List<str>>, cmds: List<str>, timeouts: List<int>) -> List<CmdResult> {
     out = List<CmdResult>()
     total = len(cmds)
     idx = 0
@@ -320,7 +328,11 @@ func runLiveProbesParallel(plat: str, cmds: List<str>, timeouts: List<int>) -> L
         if endIdx > total { endIdx = total }
         flows = List<UpFlow<str>>()
         for j in range(idx, endIdx) {
-            flows.push(up runCaptureJsonLive(plat, cmds[j], timeouts[j]))
+            if j < len(argvs) && len(argvs[j]) > 0 {
+                flows.push(up runCaptureArgvJsonLive(argvs[j].join("\x1f"), "", timeouts[j]))
+            } else {
+                flows.push(up runCaptureJsonLive(plat, cmds[j], timeouts[j]))
+            }
         }
         for k in range(len(flows)) {
             out.push(parseCapturedJson(down flows[k]))
@@ -330,12 +342,18 @@ func runLiveProbesParallel(plat: str, cmds: List<str>, timeouts: List<int>) -> L
     return out
 }
 
+## Executes live probe commands concurrently in bounded `UpFlow<str>` waves.
+func runLiveProbesParallel(plat: str, cmds: List<str>, timeouts: List<int>) -> List<CmdResult> {
+    return runLiveProbesWithArgvParallel(plat, List<List<str>>(), cmds, timeouts)
+}
+
 func enqueueLiveProbeForPkg(
     env: ExecEnv,
     idx: int,
     pkg: Package,
     taskPkgIdx: List<int>,
     taskKinds: List<str>,
+    taskArgvs: List<List<str>>,
     taskCmds: List<str>,
     taskTimeouts: List<int>
 ) {
@@ -347,6 +365,7 @@ func enqueueLiveProbeForPkg(
     if pkg.checkCmd != "" {
         taskPkgIdx.push(idx)
         taskKinds.push("check_cmd")
+        taskArgvs.push(List<str>())
         taskCmds.push(pkg.checkCmd)
         taskTimeouts.push(PROBE_TIMEOUT_FAST)
         return
@@ -361,6 +380,7 @@ func enqueueLiveProbeForPkg(
     if pkg.id == "xcode-select" {
         taskPkgIdx.push(idx)
         taskKinds.push("xcode")
+        taskArgvs.push(["xcode-select", "-p"])
         taskCmds.push("xcode-select -p")
         taskTimeouts.push(PROBE_TIMEOUT_FAST)
         return
@@ -368,21 +388,24 @@ func enqueueLiveProbeForPkg(
     if pkg.id == "iterm2-font-config" {
         taskPkgIdx.push(idx)
         taskKinds.push("iterm_font")
-        taskCmds.push("defaults read com.googlecode.iterm2 \"New Bookmarks\"")
+        taskArgvs.push(["defaults", "read", "com.googlecode.iterm2", "New Bookmarks"])
+        taskCmds.push("")
         taskTimeouts.push(PROBE_TIMEOUT_FAST)
         return
     }
     if pkg.id == "brogrammer-theme" {
         taskPkgIdx.push(idx)
         taskKinds.push("brogrammer")
-        taskCmds.push("defaults read com.googlecode.iterm2 \"Custom Color Presets\"")
+        taskArgvs.push(["defaults", "read", "com.googlecode.iterm2", "Custom Color Presets"])
+        taskCmds.push("")
         taskTimeouts.push(PROBE_TIMEOUT_FAST)
         return
     }
     if pkg.id == "chrome-default" {
         taskPkgIdx.push(idx)
         taskKinds.push("chrome_def")
-        taskCmds.push("defaults read com.apple.LaunchServices/com.apple.launchservices.secure LSHandlers")
+        taskArgvs.push(["defaults", "read", "com.apple.LaunchServices/com.apple.launchservices.secure", "LSHandlers"])
+        taskCmds.push("")
         taskTimeouts.push(PROBE_TIMEOUT_FAST)
         return
     }
@@ -398,7 +421,8 @@ func enqueueLiveProbeForPkg(
             pkg.installed = true
             taskPkgIdx.push(idx)
             taskKinds.push("git_rev")
-            taskCmds.push("git -C " + shellQuote(pkg.installPath) + " rev-parse --short HEAD")
+            taskArgvs.push(["git", "-C", pkg.installPath, "rev-parse", "--short", "HEAD"])
+            taskCmds.push("")
             taskTimeouts.push(PROBE_TIMEOUT_FAST)
         }
         return
@@ -412,7 +436,8 @@ func enqueueLiveProbeForPkg(
             pkg.installed = true
             taskPkgIdx.push(idx)
             taskKinds.push("bin_ver")
-            taskCmds.push(versionProbeCmd(pkg.binaryName))
+            taskArgvs.push(versionProbeArgv(pkg.binaryName))
+            taskCmds.push("")
             taskTimeouts.push(PROBE_TIMEOUT_FAST)
         } else if (pkg.artifactUrl != "" || pkg.pkgType == "artifact") && env.homeDir != "" {
             localArtBin = path.join(env.homeDir, ".local/bin/" + pkg.binaryName)
@@ -420,7 +445,8 @@ func enqueueLiveProbeForPkg(
                 pkg.installed = true
                 taskPkgIdx.push(idx)
                 taskKinds.push("bin_ver")
-                taskCmds.push(shellQuote(localArtBin) + " --version")
+                taskArgvs.push([localArtBin, "--version"])
+                taskCmds.push("")
                 taskTimeouts.push(PROBE_TIMEOUT_FAST)
             }
         }
@@ -434,7 +460,7 @@ func checkAllPackages(env: ExecEnv, pkgs: List<Package>) -> CheckSummary {
     if env.mockMode || len(pkgs) <= 1 {
         brewOutdated = Map<str, OutdatedEntry>()
         if needBrew {
-            outRes = env.captureTimed("brew outdated --json=v2", PROBE_TIMEOUT_BREW)
+            outRes = env.captureArgvTimed(["brew", "outdated", "--json=v2"], "", "brew outdated --json=v2", PROBE_TIMEOUT_BREW)
             if outRes.exitCode == 0 && outRes.output != "" {
                 brewOutdated = parseBrewOutdatedJson(outRes.output)
             }
@@ -447,21 +473,23 @@ func checkAllPackages(env: ExecEnv, pkgs: List<Package>) -> CheckSummary {
 
     taskPkgIdx = List<int>()
     taskKinds = List<str>()
+    taskArgvs = List<List<str>>()
     taskCmds = List<str>()
     taskTimeouts = List<int>()
 
     if needBrew {
         taskPkgIdx.push(-1)
         taskKinds.push("brew_outdated")
-        taskCmds.push("brew outdated --json=v2")
+        taskArgvs.push(["brew", "outdated", "--json=v2"])
+        taskCmds.push("")
         taskTimeouts.push(PROBE_TIMEOUT_BREW)
     }
 
     for i in range(len(pkgs)) {
-        enqueueLiveProbeForPkg(env, i, pkgs[i], taskPkgIdx, taskKinds, taskCmds, taskTimeouts)
+        enqueueLiveProbeForPkg(env, i, pkgs[i], taskPkgIdx, taskKinds, taskArgvs, taskCmds, taskTimeouts)
     }
 
-    results = runLiveProbesParallel(env.plat, taskCmds, taskTimeouts)
+    results = runLiveProbesWithArgvParallel(env.plat, taskArgvs, taskCmds, taskTimeouts)
     brewOutdated = Map<str, OutdatedEntry>()
 
     for ti in range(len(results)) {

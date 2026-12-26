@@ -216,7 +216,15 @@ func installPackageWithPreDownload(env: ExecEnv, pkg: Package, preDownloadedPath
     tx = SnapshotTransaction(env.homeDir, env.plat)
     snapshotPackageTargets(tx, env, pkg, true)
 
-    rc = env.run(cmd)
+    rc = 0
+    if !env.mockMode && pkg.installCmd == "" && (pkg.pkgType == TYPE_GIT_REPO || pkg.pkgType == TYPE_VIM_RUNTIME) && pkg.gitUrl != "" && pkg.installPath != "" {
+        rc = env.runArgv(["git", "clone", "--depth", "1", pkg.gitUrl, pkg.installPath], "", cmd)
+        if rc == 0 && pkg.pkgType == TYPE_VIM_RUNTIME {
+            rc = env.runArgv(["sh", path.join(pkg.installPath, "install_awesome_vimrc.sh")], "", cmd)
+        }
+    } else {
+        rc = env.run(cmd)
+    }
     if rc != 0 {
         rolled = tx.rollbackAll()
         msg = "Install command exited with code " + str(rc)
@@ -330,7 +338,12 @@ func updatePackages(env: ExecEnv, pkgs: List<Package>) -> List<InstallEvent> {
         if cmd == "" { continue }
         tx = SnapshotTransaction(env.homeDir, env.plat)
         snapshotPackageTargets(tx, env, p, false)
-        rc = env.run(cmd)
+        rc = 0
+        if !env.mockMode && p.updateCmd == "" && (p.pkgType == TYPE_GIT_REPO || p.pkgType == TYPE_VIM_RUNTIME || p.id == "oh-my-zsh") && p.installPath != "" {
+            rc = env.runArgv(["git", "-C", p.installPath, "pull", "--ff-only"], "", cmd)
+        } else {
+            rc = env.run(cmd)
+        }
         if rc == 0 {
             p.outdated = false
             tx.commit()

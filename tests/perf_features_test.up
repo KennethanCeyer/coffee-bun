@@ -8,8 +8,8 @@ import term
 import CAT_SYSTEM, CAT_TERMINAL, CAT_CLI_TOOLS, TYPE_BREW_FORMULA, TYPE_GIT_REPO, TYPE_FONT, TYPE_SCRIPT, TYPE_CUSTOM, Package, PackageGroup, CheckSummary, Hooks from model
 import allDefaultGroups, allDefaultPackages, selectCandidatePackagesForCheck, selectOutdatedUpdateTargets from registry
 import generateStarterBunYaml from yaml_config
-import ExecEnv, CmdResult, splitPathDirs, parseCapturedJson, runCaptureOnceLive from exec_env
-import checkAllPackages, runLiveProbesParallel, applyCheckProbeResult, hasAnyBrewPackage, versionProbeCmd from checker
+import ExecEnv, CmdResult, splitPathDirs, parseCapturedJson, runCaptureOnceLive, runCaptureArgvLive from exec_env
+import checkAllPackages, runLiveProbesParallel, applyCheckProbeResult, hasAnyBrewPackage, versionProbeCmd, versionProbeArgv from checker
 import planDryRunInstallAnnotated, planDryRunUpdate from installer
 import runDoctorDiagnosticsWithOptions, formatDoctorReport, formatDoctorReportJson, probeHttpReachable from doctor
 import validateCatalog, formatValidationReportJson, renderCatalogListJson from catalog_validator
@@ -60,6 +60,20 @@ test "ExecEnv PATH splitting, marker parsing, caching, and parallel UpFlow live 
     tRes = live.captureTimed("echo timed-ok", 2)
     assertEq(tRes.exitCode, 0)
     assertEq(tRes.output, "timed-ok")
+    aRes = live.captureArgvTimed(["echo", "argv-ok"], "", "echo argv-ok", 2)
+    assertEq(aRes.exitCode, 0)
+    assertEq(aRes.output, "argv-ok")
+    assertEq(live.runArgv(["true"], "", "true"), 0)
+    assertEq(len(versionProbeArgv("")), 0)
+    assertEq(versionProbeArgv("go")[1], "version")
+    assertEq(versionProbeArgv("java")[1], "-version")
+    assertEq(versionProbeArgv("git")[1], "--version")
+    aTout = runCaptureArgvLive(["sleep", "2"], "", 1)
+    assertGt(aTout.exitCode, 0)
+    # Live checkAllPackages single-package path and mock runArgv path
+    mEnv = ExecEnv("linux", root, root)
+    mEnv.setMockCmd("git pull", 0, "ok")
+    assertEq(mEnv.runArgv(["git", "pull"], "", "git pull"), 0)
 
     # Native process.run timeout enforcement and HTTP reachability helper
     tOut = runCaptureOnceLive("linux", "sleep 2", 1)
