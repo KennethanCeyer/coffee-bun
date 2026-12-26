@@ -54,20 +54,8 @@ func removeDirRecursive(dirPath: str, plat: str) {
 
 ## Recursively copies a directory tree.
 func copyDirRecursive(srcDir: str, dstDir: str, plat: str) -> bool {
-    if !file.isDir(srcDir) { return false }
-    if !file.mkdirAll(dstDir) { return false }
-    entries = file.listDir(srcDir)
-    for i in range(len(entries)) {
-        name = entries[i]
-        s = path.join(srcDir, name)
-        d = path.join(dstDir, name)
-        if file.isDir(s) {
-            if !copyDirRecursive(s, d, plat) { return false }
-        } else if !file.copy(s, d) {
-            return false
-        }
-    }
-    return true
+    _ = plat
+    return file.copyDir(srcDir, dstDir)
 }
 
 ## Atomically replaces `targetPath` with `newBinaryPath`, backing up the prior file and rolling back on failure.

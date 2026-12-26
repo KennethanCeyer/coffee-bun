@@ -13,6 +13,7 @@ import ExecEnv from exec_env
 import SnapshotTransaction, atomicSwapBinary, removeDirRecursive, snapshotPackageTargets from tx_rollback
 
 const DOWNLOAD_BATCH_SIZE = 4
+const MAX_GZIP_ARCHIVE_BYTES = 268435456
 
 ## Returns true if `s` is a valid 64-character lowercase/uppercase hexadecimal SHA-256 digest.
 func isValidSha256Hex(s: str) -> bool {
@@ -130,7 +131,7 @@ func readTarBytes(archivePath: str) -> Bytes {
     low = archivePath.toLower()
     if low.endsWith(".tar.gz") || low.endsWith(".tgz") {
         try {
-            return compress.gzipDecompress(raw)
+            return compress.gzipDecompressBounded(raw, MAX_GZIP_ARCHIVE_BYTES)
         } catch _ {
             return raw.slice(0, 0)
         }
