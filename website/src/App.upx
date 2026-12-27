@@ -67,12 +67,12 @@ export func App({ initialPath }) {
         const cur = document.documentElement.getAttribute("data-theme")
         let resolved = "light"
         if cur === "dark" || cur === "light" {
-            resolved = cur
+            resolved = cur === "dark" ? "dark" : "light"
         } else {
             let saved = null
             try { saved = localStorage.getItem("coffee-bun-theme") } catch (e) {}
             if saved === "dark" || saved === "light" {
-                resolved = saved
+                resolved = saved === "dark" ? "dark" : "light"
             } else if window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches {
                 resolved = "dark"
             }

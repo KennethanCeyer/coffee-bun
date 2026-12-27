@@ -231,7 +231,7 @@ export func HomePage({ navigate, theme }) {
     useEffect(() => {
         if typeof navigator === "undefined" { return }
         const ua = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || ""
-        if new RegExp("Win", "i").test(ua) {
+        if /Win/i.test(ua) {
             setBootOs("windows")
         }
     }, [])

@@ -30,12 +30,12 @@ jobs:
 
       - name: Install dependencies
         working-directory: website
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: Install uptrans compiler
         run: |
           mkdir -p "$HOME/.local/bin"
-          curl -fsSL "https://github.com/KennethanCeyer/uptrans/releases/download/v0.3.7/uptrans-linux-x86_64" \
+          curl -fsSL "https://github.com/KennethanCeyer/uptrans/releases/download/v0.3.8/uptrans-linux-x86_64" \
             -o "$HOME/.local/bin/uptrans"
           chmod +x "$HOME/.local/bin/uptrans"
           echo "UPTRANS_BIN=$HOME/.local/bin/uptrans" >> "$GITHUB_ENV"

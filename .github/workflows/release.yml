@@ -34,9 +34,9 @@ jobs:
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
-      - name: Install up v0.5.7 compiler
+      - name: Install up v0.5.8 compiler
         run: |
-          curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/up/v0.5.7/install.sh | UP_VERSION=0.5.7 sh
+          curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/up/v0.5.8/install.sh | UP_VERSION=0.5.8 sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           export PATH="$HOME/.local/bin:$PATH"
           up version --verbose

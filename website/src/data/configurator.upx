@@ -123,8 +123,8 @@ func hasId(list, id) {
 }
 
 func sanitizePkgId(raw) {
-    const cleaned = raw.trim().toLowerCase().replace(new RegExp("[^a-z0-9_-]+", "g"), "-")
-    return cleaned.replace(new RegExp("^-+|-+$", "g"), "")
+    const cleaned = raw.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "-")
+    return cleaned.replace(/^-+|-+$/g, "")
 }
 
 export func getOsTarget(osId) {
