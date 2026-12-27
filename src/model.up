@@ -104,16 +104,6 @@ func shellQuote(s: str) -> str {
     return process.shellQuote(s)
 }
 
-## Checks whether a string list contains `target`.
-func listContainsStr(items: List<str>, target: str) -> bool {
-    for i in range(len(items)) {
-        if items[i] == target {
-            return true
-        }
-    }
-    return false
-}
-
 ## Declarative specification for an installable developer workstation component.
 class Package {
     id: str
@@ -422,7 +412,7 @@ class DiagnosticReport {
 
     ## Appends a deduplicated actionable remediation command or hint.
     func addRemediation(hint: str) {
-        if hint != "" && !listContainsStr(this.remediations, hint) {
+        if hint != "" && !this.remediations.contains(hint) {
             this.remediations.push(hint)
         }
     }

@@ -3,7 +3,7 @@
 import os
 import file
 import path
-import BUN_VERSION, CAT_SYSTEM, CAT_TERMINAL, CAT_CLOUD, CAT_VIM, CAT_LANGUAGES, CAT_CLI_TOOLS, CAT_APPS, TYPE_BREW_FORMULA, TYPE_SCRIPT, Package, PackageGroup, BunConfig, DiagnosticReport, currentPlatform, normalizePlatform, platformDisplayName, userHomeDir, defaultFontsDir, expandHome, shellQuote, listContainsStr, subStr from model
+import BUN_VERSION, CAT_SYSTEM, CAT_TERMINAL, CAT_CLOUD, CAT_VIM, CAT_LANGUAGES, CAT_CLI_TOOLS, CAT_APPS, TYPE_BREW_FORMULA, TYPE_SCRIPT, Package, PackageGroup, BunConfig, DiagnosticReport, currentPlatform, normalizePlatform, platformDisplayName, userHomeDir, defaultFontsDir, expandHome, shellQuote, subStr from model
 import allDefaultGroups, allDefaultPackages, filterCatalogForOs, selectInstallTargets from registry
 import defaultConfigCandidates, findConfigFile, parseBunYaml, loadConfigFile, overridePackage, mergeWithDefaults, loadEffectiveCatalog from yaml_config
 
@@ -50,8 +50,8 @@ test "model platform helpers, paths, quoting, Package and DiagnosticReport" {
     items = List<str>()
     items.push("a")
     items.push("b")
-    assertTrue(listContainsStr(items, "b"))
-    assertFalse(listContainsStr(items, "z"))
+    assertTrue(items.contains("b"))
+    assertFalse(items.contains("z"))
 
     pkg = Package("git", "Git", "VCS", CAT_SYSTEM, TYPE_BREW_FORMULA)
     assertTrue(pkg.isSupportedOn("darwin"))

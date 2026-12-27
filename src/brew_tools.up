@@ -3,7 +3,7 @@
 import file
 import path
 import term
-import BUN_VERSION, Package, TYPE_BREW_FORMULA, TYPE_BREW_CASK, listContainsStr, subStr from model
+import BUN_VERSION, Package, TYPE_BREW_FORMULA, TYPE_BREW_CASK, subStr from model
 import ExecEnv from exec_env
 import firstLine, parseBrewOutdatedJson from checker
 import installPackage from installer
@@ -108,17 +108,17 @@ func generateBrewfile(pkgs: List<Package>) -> str {
             lastSlash = p.brewName.lastIndexOf("/")
             if lastSlash > slashIdx {
                 tapName = subStr(p.brewName, 0, lastSlash)
-                if !listContainsStr(taps, tapName) {
+                if !taps.contains(tapName) {
                     taps.push(tapName)
                 }
             }
         }
         if p.isCask || p.pkgType == TYPE_BREW_CASK {
-            if !listContainsStr(casks, p.brewName) {
+            if !casks.contains(p.brewName) {
                 casks.push(p.brewName)
             }
         } else {
-            if !listContainsStr(formulae, p.brewName) {
+            if !formulae.contains(p.brewName) {
                 formulae.push(p.brewName)
             }
         }

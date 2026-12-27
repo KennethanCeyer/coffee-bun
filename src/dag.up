@@ -1,6 +1,6 @@
 ##! Dependency DAG resolver: topological ordering, cycle path diagnostics, conflict detection, and reverse-dependency queries.
 
-import Package, listContainsStr from model
+import Package from model
 
 ## Result of resolving a dependency graph and conflict set for a batch of packages.
 class DagResult {
@@ -57,7 +57,7 @@ func dfsVisit(
         cycle.push(curId)
         res.cyclePath = cycle
         msg = "Circular dependency detected: " + cycle.join(" -> ")
-        if !listContainsStr(res.errors, msg) {
+        if !res.errors.contains(msg) {
             res.errors.push(msg)
         }
         return
@@ -71,7 +71,7 @@ func dfsVisit(
         depId = pkg.dependencies[di]
         if !idToIdx.has(depId) {
             errMsg = "Package '" + curId + "' depends on unknown package '" + depId + "'"
-            if !listContainsStr(res.errors, errMsg) {
+            if !res.errors.contains(errMsg) {
                 res.errors.push(errMsg)
             }
             continue
@@ -111,7 +111,7 @@ func detectPackageConflicts(pkgs: List<Package>, planned: List<Package>, res: Da
             if cid == "" || cid == p.id { continue }
             if activeIds.has(cid) {
                 msg = "Conflict: '" + p.id + "' conflicts with '" + cid + "'"
-                if !listContainsStr(res.conflicts, msg) {
+                if !res.conflicts.contains(msg) {
                     res.conflicts.push(msg)
                 }
             }
@@ -126,7 +126,7 @@ func detectPackageConflicts(pkgs: List<Package>, planned: List<Package>, res: Da
             cid = inst.conflictsWith[ci]
             if plannedIds.has(cid) {
                 msg = "Conflict: installed '" + inst.id + "' conflicts with '" + cid + "'"
-                if !listContainsStr(res.conflicts, msg) {
+                if !res.conflicts.contains(msg) {
                     res.conflicts.push(msg)
                 }
             }
@@ -156,7 +156,7 @@ func findReverseDependencies(pkgs: List<Package>, targetId: str, onlyInstalled: 
         p = pkgs[i]
         if p.id == targetId { continue }
         if onlyInstalled && !p.installed { continue }
-        if listContainsStr(p.dependencies, targetId) {
+        if p.dependencies.contains(targetId) {
             dependents.push(p.id)
         }
     }

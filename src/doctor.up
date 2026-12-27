@@ -4,7 +4,6 @@ import file
 import http
 import json
 import path
-import process
 import strings
 import term
 import Package, DiagnosticReport, platformDisplayName, defaultFontsDir from model
@@ -239,26 +238,23 @@ func repairDirSymlinksAndPerms(dirPath: str, plat: str, rep: DoctorFixReport) {
     }
     if plat == "windows" { return }
 
-    # Detect and remove broken symlinks inside dirPath
+    # Detect and remove broken symlinks and restore missing +x bit on direct regular files (non-recursive)
     entries = file.listDir(dirPath)
     for i in range(len(entries)) {
-        bp = path.join(dirPath, entries[i])
-        if file.isSymlink(bp) && !file.exists(bp) {
-            file.remove(bp)
-            rep.brokenSymlinksRemoved += 1
-            rep.actions.push("Removed broken symlink " + bp)
-        }
-    }
-
-    # Repair missing executable bit on regular files in bin/shims directory
-    permRes = process.run(["find", dirPath, "-maxdepth", "1", "-type", "f", "!", "-perm", "-111", "-print"])
-    plines = permRes.stdout().replace("\r\n", "\n").split("\n")
-    for i in range(len(plines)) {
-        fp = plines[i].trim()
-        if fp != "" {
-            file.chmod(fp, 0o755)
-            rep.permissionsFixed += 1
-            rep.actions.push("Restored executable permission on " + fp)
+        fp = path.join(dirPath, entries[i])
+        if file.isSymlink(fp) {
+            if !file.exists(fp) {
+                file.remove(fp)
+                rep.brokenSymlinksRemoved += 1
+                rep.actions.push("Removed broken symlink " + fp)
+            }
+        } else if file.isFile(fp) {
+            m = file.mode(fp)
+            if m >= 0 && (m & 0o111) == 0 {
+                file.chmod(fp, 0o755)
+                rep.permissionsFixed += 1
+                rep.actions.push("Restored executable permission on " + fp)
+            }
         }
     }
 }

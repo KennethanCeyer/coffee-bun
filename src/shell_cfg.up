@@ -4,7 +4,7 @@ import os
 import file
 import path
 import time
-import listContainsStr, subStr from model
+import subStr from model
 
 const MARKER_BEGIN = "# >>> coffee-bun >>>"
 const MARKER_END = "# <<< coffee-bun <<<"
@@ -173,10 +173,10 @@ class ShellConfigurator {
                 merged = List<str>()
                 for pi in range(len(parts)) {
                     tok = parts[pi].trim()
-                    if tok != "" && !listContainsStr(merged, tok) { merged.push(tok) }
+                    if tok != "" && !merged.contains(tok) { merged.push(tok) }
                 }
                 for ni in range(len(needed)) {
-                    if !listContainsStr(merged, needed[ni]) { merged.push(needed[ni]) }
+                    if !merged.contains(needed[ni]) { merged.push(needed[ni]) }
                 }
                 out.append("plugins=(" + merged.join(" ") + ")\n")
                 found = true

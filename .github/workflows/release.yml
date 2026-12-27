@@ -34,18 +34,9 @@ jobs:
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
-      - name: Install Zig 0.13.0 (LLVM 18 driver)
+      - name: Install up v0.5.7 compiler
         run: |
-          mkdir -p "$HOME/.local/opt" "$HOME/.local/bin"
-          curl -fsSL https://ziglang.org/download/0.13.0/zig-linux-x86_64-0.13.0.tar.xz \
-            | tar -xJ -C "$HOME/.local/opt"
-          ln -sf "$HOME/.local/opt/zig-linux-x86_64-0.13.0/zig" "$HOME/.local/bin/zig"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          "$HOME/.local/bin/zig" version
-
-      - name: Install up v0.5.5 compiler
-        run: |
-          curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/up/v0.5.5/install.sh | UP_VERSION=0.5.5 sh
+          curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/up/v0.5.7/install.sh | UP_VERSION=0.5.7 sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           export PATH="$HOME/.local/bin:$PATH"
           up version --verbose

@@ -329,14 +329,29 @@ test "Tar-Slip and Zip-Slip path traversal defense blocks malicious archives and
     assertTrue(downloadArtifactFile("http://127.0.0.1:1/unreachable.bin", staleDest, "linux").contains("Download failed"))
     assertFalse(file.exists(staleDest + ".part"))
 
-    # Real local HTTP server artifact download + resume + SHA-256 verification
+    # Real local HTTP server artifact download + HTTP Range 206 resume + SHA-256 verification
     httpPortFile = path.join(root, "http.port")
     httpPidFile = path.join(root, "http.pid")
     srvPy = "import http.server, socketserver, os, sys\n" +
         "os.chdir(sys.argv[1])\n" +
-        "h = http.server.SimpleHTTPRequestHandler\n" +
-        "httpd = socketserver.TCPServer(('127.0.0.1', 0), h)\n" +
+        "class RangeHandler(http.server.SimpleHTTPRequestHandler):\n" +
+        "    def do_GET(self):\n" +
+        "        rng = self.headers.get('Range')\n" +
+        "        if rng and rng.startswith('bytes='):\n" +
+        "            start = int(rng.split('=')[1].split('-')[0])\n" +
+        "            p = self.translate_path(self.path)\n" +
+        "            data = open(p, 'rb').read()\n" +
+        "            chunk = data[start:]\n" +
+        "            self.send_response(206)\n" +
+        "            self.send_header('Content-Length', str(len(chunk)))\n" +
+        "            self.send_header('Content-Range', f'bytes {start}-{len(data)-1}/{len(data)}')\n" +
+        "            self.end_headers()\n" +
+        "            self.wfile.write(chunk)\n" +
+        "            return\n" +
+        "        super().do_GET()\n" +
+        "httpd = socketserver.TCPServer(('127.0.0.1', 0), RangeHandler)\n" +
         "open(sys.argv[2], 'w').write(str(httpd.server_address[1]))\n" +
+        "httpd.handle_request()\n" +
         "httpd.handle_request()\n"
     srvPath = path.join(root, "one_shot_http.py")
     file.writeAll(srvPath, srvPy)
@@ -349,6 +364,15 @@ test "Tar-Slip and Zip-Slip path traversal defense blocks malicious archives and
             httpErr = downloadArtifactFile("http://127.0.0.1:" + portStr + "/safe-tool.tar.gz", httpDest, "linux")
             assertEq(httpErr, "")
             assertTrue(verifyFileSha256(httpDest, goodSha, "linux"))
+
+            # Partial .part file resumes via HTTP Range: bytes=<N>- (206) + file.appendBytes
+            resDest = path.join(root, "http-resumed.tar.gz")
+            fullBytes = file.readBytes(goodTar)
+            prefixLen = fullBytes.len() / 2
+            file.writeBytes(resDest + ".part", fullBytes.slice(0, prefixLen))
+            resErr = downloadArtifactFile("http://127.0.0.1:" + portStr + "/safe-tool.tar.gz", resDest, "linux")
+            assertEq(resErr, "")
+            assertTrue(verifyFileSha256(resDest, goodSha, "linux"))
         }
     }
 

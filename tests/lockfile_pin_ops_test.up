@@ -3,7 +3,6 @@
 import os
 import file
 import path
-import process
 import json
 import term
 import CAT_CLI_TOOLS, TYPE_ARTIFACT, TYPE_SCRIPT, STATUS_SUCCESS, STATUS_FAILED, Package, shellQuote from model
@@ -247,7 +246,7 @@ test "cross-shell profile idempotency (bash, zsh, fish, pwsh), cleanup, doctor -
     localBin = path.join(homeDir, ".local/bin")
     file.mkdirAll(localBin)
     brokenLink = path.join(localBin, "dangling-tool")
-    process.exec("ln -sf /nonexistent/target " + shellQuote(brokenLink))
+    assertTrue(file.symlink("/nonexistent/target", brokenLink))
     noExecFile = path.join(localBin, "nonexec-tool")
     file.writeAll(noExecFile, "#!/bin/sh\necho hi\n")
     _ = file.chmod(noExecFile, 0o644)

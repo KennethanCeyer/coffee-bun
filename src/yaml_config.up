@@ -3,7 +3,7 @@
 import os
 import file
 import path
-import Package, PackageGroup, BunConfig, listContainsStr from model
+import Package, PackageGroup, BunConfig from model
 import Catalog, allDefaultGroups, allDefaultPackages, filterCatalogForOs from registry
 import parseBunYamlWithSource, parseBunTomlWithSource from config_parser
 import buildStarterBunYaml from config_serialize
@@ -208,7 +208,7 @@ func mergeWithDefaults(defaultGroups: List<PackageGroup>, defaultPkgs: List<Pack
             gIdx = groupIdxMap[cg.category]
             for pidIdx in range(len(cg.packageIds)) {
                 pid = cg.packageIds[pidIdx]
-                if !listContainsStr(mergedGroups[gIdx].packageIds, pid) {
+                if !mergedGroups[gIdx].packageIds.contains(pid) {
                     mergedGroups[gIdx].packageIds.push(pid)
                 }
                 groupedPkgMap.add(pid)

@@ -215,7 +215,7 @@ func inspectArchiveSafety(archivePath: str, plat: str) -> str {
     return ""
 }
 
-## Downloads an artifact URL to `destPath` using native `http.request` (with curl `-C -` resume for partial files).
+## Downloads an artifact URL to `destPath` using native `http.request` (with HTTP Range resume via `file.appendBytes`).
 ## Returns `""` on success or an error message on failure.
 func downloadArtifactFile(url: str, destPath: str, plat: str) -> str {
     _ = plat
@@ -239,26 +239,42 @@ func downloadArtifactFile(url: str, destPath: str, plat: str) -> str {
         return ""
     }
 
-    # Resume existing partial download via curl byte-range (-C -); use native http.request for fresh downloads
-    if file.exists(partPath) && os.lookPath("curl") != "" {
-        rRes = process.run(["curl", "-fsSL", "-C", "-", "--retry", "3", "--retry-delay", "1", "--connect-timeout", "5", url, "-o", partPath], "", "", 60000)
-        if rRes.ok() {
-            if !file.rename(partPath, destPath) {
-                if file.exists(partPath) { file.remove(partPath) }
-                return "Failed to finalize downloaded artifact: " + destPath
+    # Resume existing partial download via native HTTP Range header + file.appendBytes
+    resumed = false
+    if file.exists(partPath) {
+        existingSize = file.size(partPath)
+        if existingSize > 0 {
+            hdrs = Map<str, str>()
+            hdrs["Range"] = "bytes=" + str(existingSize) + "-"
+            rResp = http.request("GET", url, hdrs, "", 30000)
+            if rResp.status() == 206 {
+                if file.appendBytes(partPath, rResp.bodyBytes()) < 0 {
+                    file.remove(partPath)
+                    return "Failed to append resumed artifact: " + partPath
+                }
+                resumed = true
+            } else if rResp.status() == 200 {
+                if file.writeBytes(partPath, rResp.bodyBytes()) < 0 {
+                    file.remove(partPath)
+                    return "Failed to write downloaded artifact: " + partPath
+                }
+                resumed = true
             }
-            return ""
         }
-        file.remove(partPath)
+        if !resumed {
+            file.remove(partPath)
+        }
     }
 
-    resp = http.request("GET", url, Map<str, str>(), "", 30000)
-    if !resp.ok() {
-        return "Download failed (HTTP " + str(resp.status()) + ") for " + url
-    }
-    if file.writeBytes(partPath, resp.bodyBytes()) < 0 {
-        if file.exists(partPath) { file.remove(partPath) }
-        return "Failed to write downloaded artifact: " + partPath
+    if !resumed {
+        resp = http.request("GET", url, Map<str, str>(), "", 30000)
+        if !resp.ok() {
+            return "Download failed (HTTP " + str(resp.status()) + ") for " + url
+        }
+        if file.writeBytes(partPath, resp.bodyBytes()) < 0 {
+            if file.exists(partPath) { file.remove(partPath) }
+            return "Failed to write downloaded artifact: " + partPath
+        }
     }
     if !file.rename(partPath, destPath) {
         if file.exists(partPath) { file.remove(partPath) }

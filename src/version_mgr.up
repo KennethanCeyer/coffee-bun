@@ -5,7 +5,7 @@ import json
 import os
 import path
 import time
-import BUN_VERSION, Package, shellQuote, subStr, listContainsStr from model
+import BUN_VERSION, Package, shellQuote, subStr from model
 import ExecEnv from exec_env
 import atomicWriteText from shell_cfg
 import removeDirRecursive from tx_rollback
@@ -409,7 +409,7 @@ func importMachineProfile(rawJson: str, env: ExecEnv, dryRun: bool) -> ImportSum
     if instArr.isValid() && instArr.kind() == "array" {
         for i in range(instArr.len()) {
             id = instArr.at(i).asStr()
-            if id != "" && !listContainsStr(sum.packagesListed, id) {
+            if id != "" && !sum.packagesListed.contains(id) {
                 sum.packagesListed.push(id)
             }
         }
