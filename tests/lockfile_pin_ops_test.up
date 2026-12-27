@@ -35,7 +35,7 @@ test "bun.lock serialization, frozen verification, drift detection, and reproduc
     # Create a real executable artifact file
     artSrc = path.join(root, "tool-1.2.3.bin")
     file.writeAll(artSrc, "#!/bin/sh\necho mycli 1.2.3\n")
-    process.exec("chmod +x " + shellQuote(artSrc))
+    _ = file.chmod(artSrc, 0o755)
     artSha = computeFileSha256(artSrc, "linux")
 
     lf = BunLockfile("linux")
@@ -163,7 +163,8 @@ test "version pin/unpin, upward .tool-versions discovery, and dynamic shim PATH 
     file.mkdirAll(path.dir(v2Bin))
     file.writeAll(v1Bin, "#!/bin/sh\necho demo-v1.0.0\n")
     file.writeAll(v2Bin, "#!/bin/sh\necho demo-v2.0.0\n")
-    process.exec("chmod +x " + shellQuote(v1Bin) + " " + shellQuote(v2Bin))
+    _ = file.chmod(v1Bin, 0o755)
+    _ = file.chmod(v2Bin, 0o755)
 
     shimPath = ensureToolShim(homeDir, "demo", "linux")
     assertTrue(file.exists(shimPath))
@@ -249,7 +250,7 @@ test "cross-shell profile idempotency (bash, zsh, fish, pwsh), cleanup, doctor -
     process.exec("ln -sf /nonexistent/target " + shellQuote(brokenLink))
     noExecFile = path.join(localBin, "nonexec-tool")
     file.writeAll(noExecFile, "#!/bin/sh\necho hi\n")
-    process.exec("chmod 644 " + shellQuote(noExecFile))
+    _ = file.chmod(noExecFile, 0o644)
 
     fixEnv = ExecEnv("linux", homeDir, workDir)
     fixEnv.setMockEnv("SHELL", "/bin/bash")
@@ -380,7 +381,7 @@ test "CLI subcommand text, JSON, and error branches for install/upgrade/remove/l
     # Create real artifact file and a YAML config with conflicts_with, depends_on, and artifact package
     artSrc = path.join(root, "demo-1.0.bin")
     file.writeAll(artSrc, "#!/bin/sh\necho demo-art 1.0.0\n")
-    process.exec("chmod +x " + shellQuote(artSrc))
+    _ = file.chmod(artSrc, 0o755)
     artSha = computeFileSha256(artSrc, "linux")
 
     baseOk = path.join(homeDir, "base.ok")
