@@ -153,7 +153,7 @@ func inspectTarSymlinks(tarBytes: Bytes) -> str {
             }
         }
         sz = tarHeaderOctal(tarBytes, off + 124, 12)
-        off = off + 512 + ((sz + 511) / 512) * 512
+        off += 512 + ((sz + 511) / 512) * 512
     }
     return ""
 }
