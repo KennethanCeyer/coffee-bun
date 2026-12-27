@@ -29,7 +29,7 @@ export func PlaygroundPage({ navigate }) {
     const [liveAnnouncement, setLiveAnnouncement] = useState("")
 
     const isSelected = (id) => {
-        for (let i = 0; i < selectedIds.length; i = i + 1) {
+        for (let i = 0; i < selectedIds.length; i += 1) {
             if selectedIds[i] === id { return true }
         }
         return false

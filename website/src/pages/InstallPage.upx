@@ -84,7 +84,7 @@ export func InstallPage({ navigate }) {
     }
 
     let current = INSTALL_TABS[0]
-    for (let i = 0; i < INSTALL_TABS.length; i = i + 1) {
+    for (let i = 0; i < INSTALL_TABS.length; i += 1) {
         if INSTALL_TABS[i].id === tabId {
             current = INSTALL_TABS[i]
             break

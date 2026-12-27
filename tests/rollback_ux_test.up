@@ -46,6 +46,10 @@ test "atomic swap and automatic rollback restore binaries, configs, and director
     assertTrue(atomicSwapBinary(newBin, targetBin, backupDir, "linux"))
     assertEq(file.readAll(targetBin), "#!/bin/sh\necho v2\n")
     assertFalse(atomicSwapBinary(path.join(root, "missing-bin"), targetBin, backupDir, "linux"))
+    dirAsTarget = path.join(root, "dir-as-target")
+    file.mkdirAll(dirAsTarget)
+    assertFalse(atomicCopyFile(newBin, dirAsTarget))
+    assertFalse(atomicSwapBinary(newBin, dirAsTarget, backupDir, "linux"))
 
     # 2. Failure simulation: live installPackage corrupts existing binary, ~/.zshrc, and installPath dir, then exits 1 -> automatic rollback restores all 3!
     zshrc = path.join(root, ".zshrc")

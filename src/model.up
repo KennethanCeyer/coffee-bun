@@ -3,6 +3,7 @@
 import os
 import file
 import path
+import process
 
 const BUN_VERSION = "1.0.0"
 
@@ -100,19 +101,7 @@ func expandHome(rawPath: str, homeDir: str) -> str {
 
 ## Safely single-quotes a string for POSIX shell execution.
 func shellQuote(s: str) -> str {
-    sb = StrBuf()
-    sb.append("'")
-    n = len(s)
-    for i in range(n) {
-        b = s.byteAt(i)
-        if b == 39 {
-            sb.append("'\\''")
-        } else {
-            sb.appendByte(byte(b))
-        }
-    }
-    sb.append("'")
-    return sb.str()
+    return process.shellQuote(s)
 }
 
 ## Checks whether a string list contains `target`.

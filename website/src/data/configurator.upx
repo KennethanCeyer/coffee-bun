@@ -116,7 +116,7 @@ export const CONFIG_PRESETS = [
 ]
 
 func hasId(list, id) {
-    for (let i = 0; i < list.length; i = i + 1) {
+    for (let i = 0; i < list.length; i += 1) {
         if list[i] === id { return true }
     }
     return false
@@ -128,7 +128,7 @@ func sanitizePkgId(raw) {
 }
 
 export func getOsTarget(osId) {
-    for (let i = 0; i < OS_TARGETS.length; i = i + 1) {
+    for (let i = 0; i < OS_TARGETS.length; i += 1) {
         if OS_TARGETS[i].id === osId { return OS_TARGETS[i] }
     }
     return OS_TARGETS[0]
@@ -150,7 +150,7 @@ export func generateOneLineInstallCmd(osId, selectedIds, customName) {
     if allSelected {
         tokens.push("all")
     } else {
-        for (let i = 0; i < activeGroups.length; i = i + 1) {
+        for (let i = 0; i < activeGroups.length; i += 1) {
             tokens.push(activeGroups[i].cliTarget)
         }
     }
@@ -215,9 +215,9 @@ export func generateBunYaml(osId, selectedIds, customName, customType) {
     lines.push("    packages:")
 
     const listed = []
-    for (let i = 0; i < activeGroups.length; i = i + 1) {
+    for (let i = 0; i < activeGroups.length; i += 1) {
         const g = activeGroups[i]
-        for (let j = 0; j < g.packageIds.length; j = j + 1) {
+        for (let j = 0; j < g.packageIds.length; j += 1) {
             const pid = g.packageIds[j]
             if osId !== "macos" && (pid === "xcode-cli" || pid === "homebrew" || pid === "iterm2") {
                 continue
@@ -273,7 +273,7 @@ export func generateBunYaml(osId, selectedIds, customName, customType) {
     if extraPackages.length > 0 || customId !== "" {
         lines.push("")
         lines.push("packages:")
-        for (let i = 0; i < extraPackages.length; i = i + 1) {
+        for (let i = 0; i < extraPackages.length; i += 1) {
             const p = extraPackages[i]
             lines.push("  - id: " + p.id)
             lines.push("    name: \"" + p.name + "\"")
@@ -326,11 +326,11 @@ export func generateDoctorReport(osId, selectedIds, customName) {
 
     const lines = []
     const addOk = (label, value) => {
-        passed = passed + 1
+        passed += 1
         lines.push("  [OK]    " + padLabel(label) + value)
     }
     const addWarn = (label, value) => {
-        warnings = warnings + 1
+        warnings += 1
         lines.push("  [WARN]  " + padLabel(label) + value)
     }
 
@@ -517,7 +517,7 @@ export func generateDryRunPreview(osId, selectedIds, customName) {
         "  [dry-run] Planned install for " + steps.length + " package(s) on " + platform + ":",
         ""
     ]
-    for (let i = 0; i < steps.length; i = i + 1) {
+    for (let i = 0; i < steps.length; i += 1) {
         lines.push(steps[i])
     }
     lines.push("")

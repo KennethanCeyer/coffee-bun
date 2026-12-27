@@ -30,16 +30,16 @@ func matchesChapter(ch, q) {
     if ch.description.toLowerCase().indexOf(q) >= 0 { return true }
     if ch.group.toLowerCase().indexOf(q) >= 0 { return true }
     if ch.commands {
-        for (let i = 0; i < ch.commands.length; i = i + 1) {
+        for (let i = 0; i < ch.commands.length; i += 1) {
             if ch.commands[i].toLowerCase().indexOf(q) >= 0 { return true }
         }
     }
-    for (let i = 0; i < ch.sections.length; i = i + 1) {
+    for (let i = 0; i < ch.sections.length; i += 1) {
         const sec = ch.sections[i]
         if sec.heading.toLowerCase().indexOf(q) >= 0 { return true }
         if sec.body && sec.body.toLowerCase().indexOf(q) >= 0 { return true }
         if sec.paragraphs {
-            for (let p = 0; p < sec.paragraphs.length; p = p + 1) {
+            for (let p = 0; p < sec.paragraphs.length; p += 1) {
                 if sec.paragraphs[p].toLowerCase().indexOf(q) >= 0 { return true }
             }
         }
@@ -57,7 +57,7 @@ export func DocsPage({ slug, navigate }) {
     const filtered = DOC_CHAPTERS.filter((ch) => matchesChapter(ch, q))
 
     let curIdx = 0
-    for (let i = 0; i < DOC_CHAPTERS.length; i = i + 1) {
+    for (let i = 0; i < DOC_CHAPTERS.length; i += 1) {
         if DOC_CHAPTERS[i].slug === chapter.slug {
             curIdx = i
             break

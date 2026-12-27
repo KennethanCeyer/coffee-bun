@@ -34,7 +34,7 @@ export func getRouteMeta(route) {
     }
     if p === "/docs" || p.startsWith("/docs/") {
         const slug = p === "/docs" ? "quick-start" : p.slice(6)
-        for (let i = 0; i < DOC_CHAPTERS.length; i = i + 1) {
+        for (let i = 0; i < DOC_CHAPTERS.length; i += 1) {
             if DOC_CHAPTERS[i].slug === slug {
                 return {
                     title: DOC_CHAPTERS[i].title + " | Coffee Bun Docs",

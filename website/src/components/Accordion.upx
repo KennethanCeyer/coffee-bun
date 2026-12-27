@@ -24,7 +24,7 @@ func renderInline(text, navigate) {
                 flush()
                 const codeText = s.slice(i + 1, close)
                 parts.push(<code key={"c" + key} className="inline-code">{codeText}</code>)
-                key = key + 1
+                key += 1
                 i = close + 1
                 continue
             }
@@ -57,14 +57,14 @@ func renderInline(text, navigate) {
                             className="inline-link"
                         >{label}</a>)
                     }
-                    key = key + 1
+                    key += 1
                     i = closeParen + 1
                     continue
                 }
             }
         }
         buf = buf + ch
-        i = i + 1
+        i += 1
     }
     flush()
     return parts

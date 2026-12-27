@@ -29,7 +29,7 @@ func buildIndex() {
             hash: ""
         }
     ]
-    for (let i = 0; i < DOC_CHAPTERS.length; i = i + 1) {
+    for (let i = 0; i < DOC_CHAPTERS.length; i += 1) {
         const ch = DOC_CHAPTERS[i]
         const cmdText = ch.commands ? ch.commands.join(" ") : ""
         items.push({
@@ -42,7 +42,7 @@ func buildIndex() {
             path: "/docs/" + ch.slug,
             hash: ""
         })
-        for (let j = 0; j < ch.sections.length; j = j + 1) {
+        for (let j = 0; j < ch.sections.length; j += 1) {
             const sec = ch.sections[j]
             const paraText = sec.paragraphs ? sec.paragraphs.join(" ") : ""
             const secBody = sec.body || paraText || ch.description
@@ -72,7 +72,7 @@ export func SearchModal({ open, onClose, navigate }) {
         if q === "" { return allItems.slice(0, 10) }
         const tokens = q.split(/\s+/).filter((t) => t.length > 0)
         return allItems.filter((it) => {
-            for (let i = 0; i < tokens.length; i = i + 1) {
+            for (let i = 0; i < tokens.length; i += 1) {
                 if it.searchText.indexOf(tokens[i]) < 0 && it.title.toLowerCase().indexOf(tokens[i]) < 0 { return false }
             }
             return true

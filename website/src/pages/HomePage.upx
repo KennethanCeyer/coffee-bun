@@ -252,7 +252,7 @@ export func HomePage({ navigate, theme }) {
     }
 
     let currentTab = PREVIEW_TABS[0]
-    for (let i = 0; i < PREVIEW_TABS.length; i = i + 1) {
+    for (let i = 0; i < PREVIEW_TABS.length; i += 1) {
         if PREVIEW_TABS[i].id === activeTab {
             currentTab = PREVIEW_TABS[i]
             break
