@@ -683,7 +683,7 @@ bun sync --frozen`,
 bun pin ripgrep 14.1.1
 
 # Pin a global default across all directories
-bun pin up 0.5.10 --global
+bun pin up 0.5.11 --global
 
 # Remove a project-level pin
 bun unpin ripgrep`,
