@@ -2,8 +2,8 @@
 
 import json
 import path
-import Package, CheckSummary, TYPE_BREW_FORMULA, TYPE_BREW_CASK, TYPE_GIT_REPO, TYPE_FONT, TYPE_ITERM_CONFIG, TYPE_VIM_RUNTIME, TYPE_CUSTOM, shellQuote from model
-import ExecEnv, CmdResult, runCaptureJsonLive, runCaptureArgvJsonLive, parseCapturedJson from exec_env
+import Package, CheckSummary, TYPE_GIT_REPO, TYPE_FONT, TYPE_VIM_RUNTIME, shellQuote from model
+import ExecEnv, CmdResult, runCaptureOnceLive, runCapturePackedArgvLive from exec_env
 
 const PROBE_BATCH_SIZE = 8
 const PROBE_TIMEOUT_FAST = 2
@@ -318,7 +318,7 @@ func summarizePackages(pkgs: List<Package>) -> CheckSummary {
     return summary
 }
 
-## Executes live probe tasks concurrently in bounded `UpFlow<str>` waves, preferring direct argv over shell.
+## Executes live probe tasks concurrently in bounded `UpFlow<CmdResult>` waves, preferring direct argv over shell.
 func runLiveProbesWithArgvParallel(plat: str, argvs: List<List<str>>, cmds: List<str>, timeouts: List<int>) -> List<CmdResult> {
     out = List<CmdResult>()
     total = len(cmds)
@@ -326,23 +326,23 @@ func runLiveProbesWithArgvParallel(plat: str, argvs: List<List<str>>, cmds: List
     while idx < total {
         endIdx = idx + PROBE_BATCH_SIZE
         if endIdx > total { endIdx = total }
-        flows = List<UpFlow<str>>()
+        flows = List<UpFlow<CmdResult>>()
         for j in range(idx, endIdx) {
             if j < len(argvs) && len(argvs[j]) > 0 {
-                flows.push(up runCaptureArgvJsonLive(argvs[j].join("\x1f"), "", timeouts[j]))
+                flows.push(up runCapturePackedArgvLive(argvs[j].join("\x1f"), "", timeouts[j]))
             } else {
-                flows.push(up runCaptureJsonLive(plat, cmds[j], timeouts[j]))
+                flows.push(up runCaptureOnceLive(plat, cmds[j], timeouts[j]))
             }
         }
         for k in range(len(flows)) {
-            out.push(parseCapturedJson(down flows[k]))
+            out.push(down flows[k])
         }
         idx = endIdx
     }
     return out
 }
 
-## Executes live probe commands concurrently in bounded `UpFlow<str>` waves.
+## Executes live probe commands concurrently in bounded `UpFlow<CmdResult>` waves.
 func runLiveProbesParallel(plat: str, cmds: List<str>, timeouts: List<int>) -> List<CmdResult> {
     return runLiveProbesWithArgvParallel(plat, List<List<str>>(), cmds, timeouts)
 }

@@ -1,7 +1,6 @@
 ##! Coffee Bun 6-line ASCII banner, status tables, JSON serializers, and progress formatting.
 
 import json
-import strings
 import term
 import BUN_VERSION, Package, CheckSummary, InstallEvent, STATUS_SUCCESS, STATUS_FAILED, STATUS_WAITING_ACTION, subStr from model
 
@@ -80,7 +79,7 @@ func uiTruncate(s: str, maxLen: int) -> str {
 func uiPadRight(s: str, width: int) -> str {
     vis = term.visibleLen(s)
     if vis >= width { return s }
-    return strings.padRight(s, len(s) + (width - vis), " ")
+    return s + " ".repeat(width - vis)
 }
 
 ## Formats a progress line cleanly for both interactive TTY and plain non-TTY/NO_COLOR logs.

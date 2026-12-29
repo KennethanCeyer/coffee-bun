@@ -355,15 +355,18 @@ func runInteractiveTui(groups: List<PackageGroup>, pkgs: List<Package>) -> List<
     model = TreeTuiModel(groups, pkgs)
     model.applyTerminalSize(term.width(), term.height())
     term.rawMode(true)
-    while !model.quitting && !model.startInstall {
+    try {
+        while !model.quitting && !model.startInstall {
+            term.clear()
+            io.print(model.render())
+            io.flush()
+            k = term.readKey()
+            model.handleKey(k)
+        }
+    } finally {
+        term.rawMode(false)
         term.clear()
-        io.print(model.render())
-        io.flush()
-        k = term.readKey()
-        model.handleKey(k)
     }
-    term.rawMode(false)
-    term.clear()
     if model.startInstall {
         return model.selectedPackages()
     }

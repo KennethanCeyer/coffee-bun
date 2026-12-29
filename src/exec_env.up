@@ -70,10 +70,9 @@ func runCaptureArgvLive(argv: List<str>, cwd: str, timeoutSec: int) -> CmdResult
     return CmdResult(rc, out)
 }
 
-## Pure, Sendable-return direct-argv live command capture usable inside `UpFlow<str>` workers (Unit-Separator packed argv).
-func runCaptureArgvJsonLive(packedArgv: str, cwd: str, timeoutSec: int) -> str {
-    res = runCaptureArgvLive(packedArgv.split("\x1f"), cwd, timeoutSec)
-    return "{\"rc\":" + str(res.exitCode) + ",\"out\":" + json.quote(res.output) + "}"
+## Pure, Sendable-return direct-argv live command capture usable inside `UpFlow<CmdResult>` workers (Unit-Separator packed argv).
+func runCapturePackedArgvLive(packedArgv: str, cwd: str, timeoutSec: int) -> CmdResult {
+    return runCaptureArgvLive(packedArgv.split("\x1f"), cwd, timeoutSec)
 }
 
 ## Pure, thread-safe single-invocation live command capture returning a structured CmdResult via native `process.run`.
@@ -93,12 +92,6 @@ func runCaptureOnceLive(plat: str, cmd: str, timeoutSec: int) -> CmdResult {
         return runCaptureArgvLive(["java", "-version"], "", timeoutSec)
     }
     return res
-}
-
-## Pure, Sendable-return single-invocation live command capture usable inside `UpFlow<str>` workers.
-func runCaptureJsonLive(plat: str, cmd: str, timeoutSec: int) -> str {
-    res = runCaptureOnceLive(plat, cmd, timeoutSec)
-    return "{\"rc\":" + str(res.exitCode) + ",\"out\":" + json.quote(res.output) + "}"
 }
 
 ## Encapsulates shell execution, cached binary lookup, and platform context.

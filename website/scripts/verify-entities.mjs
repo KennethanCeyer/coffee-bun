@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const ANY_ENTITY_RE = /&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z][a-zA-Z0-9]+);/g;
 const DOUBLE_ESCAPED_RE = /&amp;(#x[0-9a-fA-F]+|#\d+|[a-zA-Z][a-zA-Z0-9]+);/g;
@@ -53,7 +54,7 @@ function lineNumberAt(text, index) {
 export function verifyWebsiteEntities(options = {}) {
   const rootDir =
     options.rootDir ||
-    path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+    path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const srcDir = options.srcDir || path.join(rootDir, "src");
   const distDir = options.distDir || path.join(rootDir, "dist");
   const ssrDir = options.ssrDir || path.join(rootDir, ".ssr");
@@ -188,7 +189,7 @@ export function verifyWebsiteEntities(options = {}) {
 const isMain =
   process.argv[1] &&
   path.resolve(process.argv[1]) ===
-    path.resolve(new URL(import.meta.url).pathname);
+    path.resolve(fileURLToPath(import.meta.url));
 
 if (isMain) {
   const result = verifyWebsiteEntities();

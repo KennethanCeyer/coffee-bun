@@ -174,10 +174,14 @@ test "Tar-Slip and Zip-Slip path traversal defense blocks malicious archives and
     badList.push("safe/../../pwn.txt")
     assertTrue(validateArchiveListing(badList).contains("Parent directory traversal"))
 
-    # Create real malicious tar.gz (Tar-Slip), malicious symlink tar.gz, malicious zip (Zip-Slip), and safe tar.gz/zip via python3
+    # Create real malicious tar.gz (Tar-Slip), malicious symlink tar.gz, malicious tar.xz, malicious zip (Zip-Slip), and safe tar.gz/tar.xz/zip via python3
     badTar = path.join(root, "evil-tarslip.tar.gz")
     badSymTar = path.join(root, "evil-symlink.tar.gz")
     goodTar = path.join(root, "safe-tool.tar.gz")
+    badXz = path.join(root, "evil-tarslip.tar.xz")
+    badSymXz = path.join(root, "evil-symlink.tar.xz")
+    badHardXz = path.join(root, "evil-hardlink.tar.xz")
+    goodXz = path.join(root, "safe-tool.tar.xz")
     badZip = path.join(root, "evil-zipslip.zip")
     goodZip = path.join(root, "safe-tool.zip")
 
@@ -190,6 +194,15 @@ test "Tar-Slip and Zip-Slip path traversal defense blocks malicious archives and
         "with tarfile.open(r + '/safe-tool.tar.gz', 'w:gz') as tf:\n" +
         "    b = b'#!/bin/sh\\necho safe-tar 1.0.0\\n'\n" +
         "    ti = tarfile.TarInfo('bin/safetool'); ti.size = len(b); ti.mode = 0o755; tf.addfile(ti, io.BytesIO(b))\n" +
+        "with tarfile.open(r + '/evil-tarslip.tar.xz', 'w:xz') as tf:\n" +
+        "    ti = tarfile.TarInfo('../escape.txt'); b = b'evil'; ti.size = len(b); tf.addfile(ti, io.BytesIO(b))\n" +
+        "with tarfile.open(r + '/evil-symlink.tar.xz', 'w:xz') as tf:\n" +
+        "    ti = tarfile.TarInfo('badlink'); ti.type = tarfile.SYMTYPE; ti.linkname = '../../etc/passwd'; tf.addfile(ti)\n" +
+        "with tarfile.open(r + '/evil-hardlink.tar.xz', 'w:xz') as tf:\n" +
+        "    ti = tarfile.TarInfo('badhard'); ti.type = tarfile.LNKTYPE; ti.linkname = 'sub/../../etc/shadow'; tf.addfile(ti)\n" +
+        "with tarfile.open(r + '/safe-tool.tar.xz', 'w:xz') as tf:\n" +
+        "    b = b'#!/bin/sh\\necho safe-xz 1.0.0\\n'\n" +
+        "    ti = tarfile.TarInfo('bin/safexz'); ti.size = len(b); ti.mode = 0o755; tf.addfile(ti, io.BytesIO(b))\n" +
         "with zipfile.ZipFile(r + '/evil-zipslip.zip', 'w') as zf:\n" +
         "    zf.writestr('../../pwned.txt', 'evil')\n" +
         "with zipfile.ZipFile(r + '/safe-tool.zip', 'w') as zf:\n" +
@@ -200,6 +213,11 @@ test "Tar-Slip and Zip-Slip path traversal defense blocks malicious archives and
 
     assertTrue(inspectArchiveSafety(badTar, "linux").contains("Parent directory traversal"))
     assertTrue(inspectArchiveSafety(badSymTar, "linux").contains("Unsafe symlink target"))
+    assertTrue(inspectArchiveSafety(badXz, "linux").contains("Parent directory traversal"))
+    assertTrue(inspectArchiveSafety(badSymXz, "linux").contains("Unsafe symlink target"))
+    assertTrue(inspectArchiveSafety(badHardXz, "linux").contains("Unsafe symlink target"))
+    assertTrue(inspectArchiveSafety(path.join(root, "missing.tar.xz"), "linux").contains("Failed to inspect"))
+    assertEq(inspectArchiveSafety(goodXz, "linux"), "")
     assertTrue(inspectArchiveSafety(badZip, "linux").contains("Parent directory traversal"))
     assertEq(inspectArchiveSafety(goodTar, "linux"), "")
     assertEq(inspectArchiveSafety(goodZip, "linux"), "")

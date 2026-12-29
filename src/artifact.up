@@ -164,7 +164,36 @@ func inspectTarSafety(archivePath: str, plat: str) -> str {
     if archivePath.toLower().endsWith(".tar.xz") {
         res = process.run(["tar", "-tf", archivePath], "", "", 15000)
         if !res.ok() { return "Failed to inspect tar archive: " + archivePath }
-        return validateArchiveListing(res.stdout().replace("\r\n", "\n").split("\n"))
+        pErr = validateArchiveListing(res.stdout().replace("\r\n", "\n").split("\n"))
+        if pErr != "" { return pErr }
+        # Also inspect verbose tar listing to catch unsafe symlink / hardlink targets in .tar.xz
+        vRes = process.run(["tar", "-tvf", archivePath], "", "", 15000)
+        if !vRes.ok() { return "Failed to inspect tar archive metadata: " + archivePath }
+        if vRes.stderr().contains("Removing leading") {
+            return "Unsafe symlink target in tar archive: tar stripped leading path traversal"
+        }
+        vLines = vRes.stdout().replace("\r\n", "\n").split("\n")
+        for vi in range(len(vLines)) {
+            vl = vLines[vi].trim()
+            if len(vl) == 0 { continue }
+            b0 = vl.byteAt(0)
+            if b0 == b'l' || b0 == b'h' {
+                arrowIdx = vl.indexOf(" -> ")
+                if arrowIdx >= 0 {
+                    tgt = vl.readN(arrowIdx + 4, len(vl) - (arrowIdx + 4)).toStr().trim()
+                    tErr = validateArchiveEntryPath(tgt)
+                    if tErr != "" { return "Unsafe symlink target in tar archive: " + tErr }
+                } else {
+                    linkIdx = vl.indexOf(" link to ")
+                    if linkIdx >= 0 {
+                        tgt = vl.readN(linkIdx + 9, len(vl) - (linkIdx + 9)).toStr().trim()
+                        tErr = validateArchiveEntryPath(tgt)
+                        if tErr != "" { return "Unsafe symlink target in tar archive: " + tErr }
+                    }
+                }
+            }
+        }
+        return ""
     }
     tarBytes = readTarBytes(archivePath)
     if tarBytes.len() < 512 {

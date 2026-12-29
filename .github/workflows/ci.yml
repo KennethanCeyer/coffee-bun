@@ -1,4 +1,4 @@
-name: CI (up Lint, 90%+ Coverage, 3-OS Real Install & Homebrew Verification)
+name: CI (up Lint, 95%+ Coverage, 3-OS Real Install & Homebrew Verification)
 
 on:
   push:
@@ -10,16 +10,16 @@ on:
 
 jobs:
   build-and-test:
-    name: Linux Build, Lint, 90%+ Coverage & Cross-Compile
+    name: Linux Build, Lint, 95%+ Coverage & Cross-Compile
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Install up v0.5.11 compiler
+      - name: Install up v0.5.14 compiler
         run: |
-          curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors https://raw.githubusercontent.com/KennethanCeyer/up/v0.5.11/install.sh | UP_VERSION=0.5.11 sh
+          curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors https://raw.githubusercontent.com/KennethanCeyer/up/v0.5.14/install.sh | UP_VERSION=0.5.14 sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           export PATH="$HOME/.local/bin:$PATH"
           up version --verbose
@@ -84,14 +84,13 @@ jobs:
         working-directory: website
         run: npm install --no-audit --no-fund
 
-      - name: Install uptrans v0.3.11 compiler
+      - name: Install uptrans v0.3.14 compiler
         run: |
           mkdir -p "$HOME/.local/bin"
-          curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors "https://github.com/KennethanCeyer/uptrans/releases/download/v0.3.11/uptrans-linux-x86_64" \
+          curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors "https://github.com/KennethanCeyer/uptrans/releases/download/v0.3.14/uptrans-linux-x86_64" \
             -o "$HOME/.local/bin/uptrans"
           chmod +x "$HOME/.local/bin/uptrans"
           echo "UPTRANS_BIN=$HOME/.local/bin/uptrans" >> "$GITHUB_ENV"
-          echo "UPX_BIN=$HOME/.local/bin/uptrans" >> "$GITHUB_ENV"
 
       - name: Build website & verify zero HTML entity leaks
         working-directory: website

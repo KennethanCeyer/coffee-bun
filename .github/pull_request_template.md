@@ -32,12 +32,12 @@ List the commands executed and observed results:
 
 ```bash
 up lint src/ tests/
-up test --coverage --min-coverage 90 tests/
+up test --coverage --min-coverage 95 tests/
 make e2e
 ```
 
 - [ ] Added or updated tests covering the change
-- [ ] Verified locally with clean build, passing test suite (>= 90% coverage), and `make e2e`
+- [ ] Verified locally with clean build, passing test suite (>= 95% coverage), and `make e2e`
 - [ ] If UI or website files changed, verified both Light and Dark themes
 
 ## Checklist
