@@ -4,6 +4,7 @@ import os
 import file
 import path
 import process
+import time
 import bytes
 import compress
 import term
@@ -209,7 +210,7 @@ test "Tar-Slip and Zip-Slip path traversal defense blocks malicious archives and
         "    zf.writestr('bin/zippedtool', '#!/bin/sh\\necho zipped 1.0.0\\n')\n"
     pyPath = path.join(root, "make_archives.py")
     file.writeAll(pyPath, pyScript)
-    assertEq(process.exec("python3 " + shellQuote(pyPath) + " " + shellQuote(root)), 0)
+    assertEq(process.run(["python3", pyPath, root], "", "", 30000).code(), 0)
 
     assertTrue(inspectArchiveSafety(badTar, "linux").contains("Parent directory traversal"))
     assertTrue(inspectArchiveSafety(badSymTar, "linux").contains("Unsafe symlink target"))
@@ -349,7 +350,6 @@ test "Tar-Slip and Zip-Slip path traversal defense blocks malicious archives and
 
     # Real local HTTP server artifact download + HTTP Range 206 resume + SHA-256 verification
     httpPortFile = path.join(root, "http.port")
-    httpPidFile = path.join(root, "http.pid")
     srvPy = "import http.server, socketserver, os, sys\n" +
         "os.chdir(sys.argv[1])\n" +
         "class RangeHandler(http.server.SimpleHTTPRequestHandler):\n" +
@@ -368,29 +368,38 @@ test "Tar-Slip and Zip-Slip path traversal defense blocks malicious archives and
         "            return\n" +
         "        super().do_GET()\n" +
         "httpd = socketserver.TCPServer(('127.0.0.1', 0), RangeHandler)\n" +
+        "httpd.timeout = 10.0\n" +
         "open(sys.argv[2], 'w').write(str(httpd.server_address[1]))\n" +
         "httpd.handle_request()\n" +
         "httpd.handle_request()\n"
     srvPath = path.join(root, "one_shot_http.py")
     file.writeAll(srvPath, srvPy)
-    process.exec("python3 " + shellQuote(srvPath) + " " + shellQuote(root) + " " + shellQuote(httpPortFile) + " >/dev/null 2>&1 & echo $! > " + shellQuote(httpPidFile))
-    process.exec("for i in 1 2 3 4 5 6 7 8 9 10; do [ -s " + shellQuote(httpPortFile) + " ] && break; sleep 0.1; done")
-    if file.exists(httpPortFile) {
-        portStr = file.readAll(httpPortFile).trim()
-        if portStr != "" {
-            httpDest = path.join(root, "http-dl.tar.gz")
-            httpErr = downloadArtifactFile("http://127.0.0.1:" + portStr + "/safe-tool.tar.gz", httpDest, "linux")
-            assertEq(httpErr, "")
-            assertTrue(verifyFileSha256(httpDest, goodSha, "linux"))
+    with process.spawn(["python3", srvPath, root, httpPortFile]) as srvChild {
+        try {
+            for waitI in range(25) {
+                if file.exists(httpPortFile) && file.readAll(httpPortFile).trim() != "" { break }
+                time.sleepMs(100)
+            }
+            if file.exists(httpPortFile) {
+                portStr = file.readAll(httpPortFile).trim()
+                if portStr != "" {
+                    httpDest = path.join(root, "http-dl.tar.gz")
+                    httpErr = downloadArtifactFile("http://127.0.0.1:" + portStr + "/safe-tool.tar.gz", httpDest, "linux")
+                    assertEq(httpErr, "")
+                    assertTrue(verifyFileSha256(httpDest, goodSha, "linux"))
 
-            # Partial .part file resumes via HTTP Range: bytes=<N>- (206) + file.appendBytes
-            resDest = path.join(root, "http-resumed.tar.gz")
-            fullBytes = file.readBytes(goodTar)
-            prefixLen = fullBytes.len() / 2
-            file.writeBytes(resDest + ".part", fullBytes.slice(0, prefixLen))
-            resErr = downloadArtifactFile("http://127.0.0.1:" + portStr + "/safe-tool.tar.gz", resDest, "linux")
-            assertEq(resErr, "")
-            assertTrue(verifyFileSha256(resDest, goodSha, "linux"))
+                    # Partial .part file resumes via HTTP Range: bytes=<N>- (206) + file.appendBytes
+                    resDest = path.join(root, "http-resumed.tar.gz")
+                    fullBytes = file.readBytes(goodTar)
+                    prefixLen = fullBytes.len() / 2
+                    file.writeBytes(resDest + ".part", fullBytes.slice(0, prefixLen))
+                    resErr = downloadArtifactFile("http://127.0.0.1:" + portStr + "/safe-tool.tar.gz", resDest, "linux")
+                    assertEq(resErr, "")
+                    assertTrue(verifyFileSha256(resDest, goodSha, "linux"))
+                }
+            }
+        } finally {
+            _ = srvChild.wait()
         }
     }
 

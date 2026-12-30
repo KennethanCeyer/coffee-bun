@@ -127,7 +127,7 @@ func tarHeaderOctal(b: Bytes, off: int, maxLen: int) -> int {
 
 func readTarBytes(archivePath: str) -> Bytes {
     raw = file.readBytes(archivePath)
-    if raw.len() == 0 { return raw }
+    if raw.isEmpty() { return raw }
     low = archivePath.toLower()
     if low.endsWith(".tar.gz") || low.endsWith(".tgz") {
         try {
@@ -359,7 +359,7 @@ func extractNativeEntries(data: Bytes, entries: List<str>, isZip: bool, stageDir
         if sErr != "" { return sErr }
         clean = entry.replace("\\", "/")
         while clean.startsWith("./") {
-            clean = clean.readN(2, len(clean) - 2).toStr()
+            clean = clean.stripPrefix("./")
         }
         outPath = path.join(stageDir, clean)
         parent = path.dir(outPath)

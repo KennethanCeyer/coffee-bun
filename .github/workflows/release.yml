@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Resolve tag
         id: meta
@@ -34,9 +34,9 @@ jobs:
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
-      - name: Install up v0.5.14 compiler
+      - name: Install up v0.5.16 compiler
         run: |
-          curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors https://raw.githubusercontent.com/KennethanCeyer/up/v0.5.14/install.sh | UP_VERSION=0.5.14 sh
+          curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors https://raw.githubusercontent.com/KennethanCeyer/up/v0.5.16/install.sh | UP_VERSION=0.5.16 sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           export PATH="$HOME/.local/bin:$PATH"
           up version --verbose
@@ -80,7 +80,7 @@ jobs:
           cat dist/release/SHA256SUMS.txt
 
       - name: Attest build provenance (SLSA)
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: 'dist/release/coffee-bun-*'
 
